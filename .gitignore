@@ -34,3 +34,8 @@ web/public/play/hero.webm
 # generated test evidence (screenshots, proof frames): made again by the tests; only the showcase report is tracked
 artifacts/*
 !artifacts/showcase/
+
+# setup build: generated schemas and the landing art copied from web/public/play by desktop/setup/build-setup.mjs
+desktop/setup/src-tauri/target/
+desktop/setup/src-tauri/gen/
+desktop/setup/ui/art/

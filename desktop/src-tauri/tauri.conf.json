@@ -20,6 +20,12 @@
     "active": true,
     "targets": "all",
     "category": "Education",
+    "publisher": "gigacook",
+    "homepage": "https://github.com/gigacook/tnc-sim",
+    "copyright": "MIT licence, gigacook",
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    },
     "shortDescription": "HEIDENHAIN TNC 426/430 Klartext simulator",
     "longDescription": "Writes, checks and simulates HEIDENHAIN TNC 426/430 Klartext programs with live material removal. Not affiliated with HEIDENHAIN.",
     "license": "MIT",

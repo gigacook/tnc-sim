@@ -1,0 +1,40 @@
+/* Setup look, part 1 of 2: every colour of the setup window lives here and nowhere else.
+   Part 2 (font, sounds, lamps, texts, landing art, variants) is theme.json. Both are described in docs/INSTALLER.md.
+   The look follows a machine console: dark housing, light-grey panel lettering, the control's lamps. */
+:root {
+  color-scheme: dark;
+  --st-housing: #16191c;        /* window background */
+  --st-panel: #22272c;          /* cards, the status strip */
+  --st-panel-2: #2c3238;        /* a card under the pointer / chosen */
+  --st-edge: #3d454d;           /* card and button edges */
+  --st-ink: #e8eaec;            /* main text */
+  --st-ink-2: #aab3bb;          /* second text */
+  --st-screen: #07130c;         /* the NC screen behind the progress lines */
+  --st-screen-ink: #8fe3a5;     /* NC screen text */
+  --st-accent: #4aa3ff;         /* focus ring, the chosen card's edge, the progress bar */
+  --st-key: #d9dcd6;            /* a machine push-button face (RAL 7035-like) */
+  --st-key-ink: #15181b;        /* push-button lettering */
+  --st-key-shadow: #8b8f88;     /* push-button travel */
+  --st-shade: rgb(10 12 14 / .78); /* over the landing art, behind the text */
+  /* lamps: on / off of each colour */
+  --st-lamp-green: #3ee06d;
+  --st-lamp-green-off: #14361f;
+  --st-lamp-amber: #ffb020;
+  --st-lamp-amber-off: #3d2c0c;
+  --st-lamp-red: #ff4a3d;
+  --st-lamp-red-off: #3d1512;
+  --st-lamp-blue: #4aa3ff;
+  --st-lamp-blue-off: #102a45;
+  /* shapes, type and timing (setup.js replaces the font and the blink speed with theme.json's) */
+  --st-font-mono: "Share Tech Mono", ui-monospace, Consolas, monospace;
+  --st-font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --st-radius-s: 2px;
+  --st-radius: 3px;
+  --st-shadow-key: 0 4px 0 var(--st-key-shadow);
+  --st-shadow-key-down: 0 1px 0 var(--st-key-shadow);
+  --st-shadow-plain: 0 4px 0 var(--st-panel);
+  --st-glow: 0 0 8px;
+  --st-blink: 900ms;
+  --st-dur-cursor: 1s;
+  --st-dur-feed: .3s;
+}

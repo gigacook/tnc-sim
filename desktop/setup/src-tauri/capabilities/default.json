@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "setup-window",
+  "description": "The setup window: core IPC (invoke, events) for the bundled setup page only",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

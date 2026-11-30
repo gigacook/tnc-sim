@@ -1,0 +1,3 @@
+# The Tauri CLI looks for one app below the folder it runs in; the setup (desktop/setup) is a second app.
+# Hidden here so npm run desktop:* and CI find desktop/src-tauri; build-setup.mjs points the CLI at the setup with TAURI_APP_PATH.
+desktop/setup/

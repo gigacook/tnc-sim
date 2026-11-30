@@ -99,6 +99,17 @@ sections 1, 3 and 4.
 | anyhow, serde, serde_json, tracing, tracing-subscriber | as in section 4 | as in section 4 | as in section 4 |
 | url | 2.5.8 | https://github.com/servo/rust-url | MIT OR Apache-2.0 |
 
+### Windows setup (`desktop/setup/`)
+
+The setup window is its own small Tauri app (`desktop/setup/src-tauri/Cargo.lock`): tauri, tauri-build, serde and
+serde_json as above, plus `winreg` (https://github.com/gentoo90/winreg-rs, MIT) for its per-user Apps & features entry.
+Its sounds are synthesised at run time by `desktop/setup/ui/machine-feel.js` (own work, MIT): no audio file is shipped.
+
+| Item | Source | Licence | Modifications |
+|---|---|---|---|
+| Share Tech Mono Regular (`desktop/setup/ui/fonts/ShareTechMono-Regular.ttf`) | https://github.com/google/fonts/tree/main/ofl/sharetechmono, downloaded 2026-11-30; Carrois Type Design, Reserved Font Name "Share" | SIL Open Font License 1.1 (`desktop/setup/ui/fonts/OFL-ShareTechMono.txt`) | none; shipped unmodified under its own name inside the setup exe |
+| Landing picture of the setup (`desktop/setup/ui/art/landing.webp`, not tracked) | copied at build time from `web/public/play/hero-poster.webp` (section 6) | own work, MIT | none |
+
 ## 6. Assets
 
 | Item | Source | Licence |
@@ -107,7 +118,7 @@ sections 1, 3 and 4.
 | Showcase programs, manifest and thumbnails (`examples/showcase/`) | written by `scripts/showcase-gen.mjs`, pictures taken from this simulator by `scripts/showcase-thumbs.mjs` | own work, MIT. The lettering uses the generator's own single-stroke glyphs, no font file |
 | Play landing hero film (`web/public/play/hero.mp4`, `hero.webm`, `hero-poster.jpg`, `hero-poster.webp`), its source (`media/landing-hyperframes/`) and proof frames (`artifacts/hero/`) | rendered on this machine by `media/landing-hyperframes/render.mjs` from the composition in that folder; every shape, texture and screen in it is drawn by that code (no stock footage, no product artwork, no game material, no sound) | own work, MIT. The rendered pictures contain glyphs of two fonts, see the next table; no font file is in the repository |
 
-At the starting commit the repository tracks no third-party font, 3-D model, audio or video file
+Since the setup (section 5) the repository tracks one third-party font, Share Tech Mono, with its licence. At the starting commit the repository tracked no third-party font, 3-D model, audio or video file
 (`git ls-files` holds no `.woff`, `.woff2`, `.ttf`, `.otf`, `.glb`, `.gltf`, `.mp3`, `.ogg`, `.wav`, `.mp4`, `.webm`).
 
 ### Hero film tooling (`media/landing-hyperframes/package.json`, pinned exactly, not shipped)

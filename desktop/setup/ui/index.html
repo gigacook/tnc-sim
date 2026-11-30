@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="sv" data-blink="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNC 426-430 Simulator: setup</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="setup.css">
+</head>
+<body data-screen="landing">
+<header class="strip" aria-label="status">
+  <ol class="lamps" aria-label="lamps">
+    <li class="lamp" data-lamp="power"><span class="bulb" aria-hidden="true"></span><span data-t="lampPower">POWER</span></li>
+    <li class="lamp" data-lamp="ready"><span class="bulb" aria-hidden="true"></span><span data-t="lampReady">READY</span></li>
+    <li class="lamp" data-lamp="run"><span class="bulb" aria-hidden="true"></span><span data-t="lampRun">RUN</span></li>
+    <li class="lamp" data-lamp="alarm"><span class="bulb" aria-hidden="true"></span><span data-t="lampAlarm">ALARM</span></li>
+  </ol>
+  <div class="controls">
+    <div class="langs" role="group" aria-label="Language / Språk / Jezik"></div>
+    <button type="button" class="toggle" id="mute" data-feel="relay" aria-pressed="false"><span class="spk" aria-hidden="true"></span><span id="mute-label">SOUND ON</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- 1. landing -->
+  <section class="screen landing" data-screen="landing" aria-labelledby="t-title">
+    <div class="art" aria-hidden="true"></div>
+    <div class="hero">
+      <h1 id="t-title" class="mono" data-t="title">TNC 426 / 430 SIMULATOR</h1>
+      <p class="tagline" data-t="tagline"></p>
+      <p class="readout mono"><span data-t="version">VERSION</span> <span id="version">0.0.0</span></p>
+      <button type="button" class="key key--go" id="go" data-feel="crank"><span data-t="start">START</span></button>
+      <p class="fine" data-t="notAffiliated"></p>
+    </div>
+  </section>
+
+  <!-- 2. the three choices -->
+  <section class="screen choose" data-screen="choose" aria-labelledby="t-choose">
+    <h2 id="t-choose" class="mono" data-t="chooseTitle"></h2>
+    <p class="note" id="installed-note" hidden></p>
+    <div class="variants" role="radiogroup" aria-labelledby="t-choose"></div>
+    <div class="row">
+      <button type="button" class="key key--plain" id="back" data-feel="relay"><span data-t="back">BACK</span></button>
+      <button type="button" class="key key--go" id="install" data-feel="crank"><span data-t="install">INSTALL</span></button>
+    </div>
+  </section>
+
+  <!-- 3. running: progress as an NC program -->
+  <section class="screen run" data-screen="run" aria-labelledby="t-run">
+    <h2 id="t-run" class="mono" data-t="installingTitle"></h2>
+    <div class="nc mono" role="log" aria-live="polite" id="nc"></div>
+    <div class="feed" aria-hidden="true"><span id="feed-bar"></span></div>
+  </section>
+
+  <!-- 4. done -->
+  <section class="screen done" data-screen="done" aria-labelledby="t-done">
+    <h2 id="t-done" class="mono" data-t="doneTitle"></h2>
+    <p data-t="doneText"></p>
+    <div class="row wrap" id="launchers">
+      <button type="button" class="key" data-launch="business" data-feel="crank"><span data-t="openBusiness"></span></button>
+      <button type="button" class="key" data-launch="play" data-feel="crank"><span data-t="openPlay"></span></button>
+      <button type="button" class="key" data-launch="file" data-feel="crank"><span data-t="openFile"></span></button>
+    </div>
+    <div class="row"><button type="button" class="key key--plain" data-quit data-feel="relay"><span data-t="close">CLOSE</span></button></div>
+  </section>
+
+  <!-- 5. stopped -->
+  <section class="screen error" data-screen="error" aria-labelledby="t-err">
+    <h2 id="t-err" class="mono" data-t="errorTitle"></h2>
+    <pre class="nc mono" id="err" role="alert"></pre>
+    <div class="row">
+      <button type="button" class="key key--plain" data-quit data-feel="relay"><span data-t="close">CLOSE</span></button>
+      <button type="button" class="key key--go" id="retry" data-feel="crank"><span data-t="retry">TRY AGAIN</span></button>
+    </div>
+  </section>
+
+  <!-- uninstall -->
+  <section class="screen uninstall" data-screen="uninstall" aria-labelledby="t-un">
+    <h2 id="t-un" class="mono" data-t="uninstallTitle"></h2>
+    <p data-t="uninstallText"></p>
+    <div class="row">
+      <button type="button" class="key key--plain" data-quit data-feel="relay"><span data-t="close">CLOSE</span></button>
+      <button type="button" class="key key--stop" id="uninstall" data-feel="crank"><span data-t="uninstall">UNINSTALL</span></button>
+    </div>
+  </section>
+
+  <section class="screen removed" data-screen="removed" aria-labelledby="t-rm">
+    <h2 id="t-rm" class="mono" data-t="removedTitle"></h2>
+    <p data-t="removedText"></p>
+    <div class="row"><button type="button" class="key key--plain" data-quit data-feel="relay"><span data-t="close">CLOSE</span></button></div>
+  </section>
+</main>
+<script type="module" src="setup.js"></script>
+</body>
+</html>

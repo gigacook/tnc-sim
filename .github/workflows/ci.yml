@@ -171,3 +171,80 @@ jobs:
             desktop/src-tauri/target/release/bundle/**/*.msi
             desktop/src-tauri/target/release/bundle/**/*.exe
           if-no-files-found: warn
+
+  # ---- Release: only on a tag v<version> (e.g. git tag v0.1.0 && git push origin v0.1.0). Builds the Windows setup,
+  # the editions' installers and the zips, the macOS dmg and app zips (universal: Apple silicon and Intel), and puts
+  # them on a DRAFT release; publishing the draft stays a person's click. Unsigned: see docs/INSTALLER.md.
+  release-windows:
+    name: Release files, Windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\nweb/package-lock.json" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/src-tauri\ndesktop/setup/src-tauri" }
+      - run: npm ci
+      - name: The tag is the app's version
+        shell: bash
+        run: test "v$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")" = "${GITHUB_REF_NAME}"
+      - name: Setup, edition installers, portable and single-file zips
+        run: node desktop/setup/build-setup.mjs --out release-out
+      - name: Setup round trip (silent install, check, silent uninstall) in a scratch folder
+        run: node desktop/setup/roundtrip.mjs release-out
+      - uses: actions/upload-artifact@v4
+        with: { name: release-windows, path: "release-out/*.*", if-no-files-found: error }
+
+  release-macos:
+    name: Release files, macOS
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\nweb/package-lock.json" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop/src-tauri }
+      - run: npm ci
+      - name: Business and Play, dmg and app (universal), unsigned
+        run: |
+          set -e
+          V=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
+          mkdir -p release-out
+          for ED in business play; do
+            npx tauri build --ci --target universal-apple-darwin --bundles app,dmg --config desktop/src-tauri/tauri.$ED.conf.json
+            B=desktop/src-tauri/target/universal-apple-darwin/release/bundle
+            NAME=$(node -p "require('./desktop/src-tauri/tauri.$ED.conf.json').productName")
+            cp "$B/dmg/${NAME}_${V}_universal.dmg" "release-out/"
+            ditto -c -k --keepParent "$B/macos/${NAME}.app" "release-out/${NAME}_${V}_macos-universal.app.zip"
+          done
+          ls -la release-out
+      - uses: actions/upload-artifact@v4
+        with: { name: release-macos, path: "release-out/*", if-no-files-found: error }
+
+  release-draft:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release-windows, release-macos]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: release-out, merge-multiple: true }
+      - name: Checksums over every file, then a draft release with all of them
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd release-out
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          cd ..
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "TNC 426 / 430 Simulator $GITHUB_REF_NAME" --notes-file docs/release-notes.md release-out/*

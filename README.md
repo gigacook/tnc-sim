@@ -2,11 +2,33 @@
 
 **Svenska** · [English](#english) · Srpski: priručnik je u [docs/MANUAL.sr.md](docs/MANUAL.sr.md)
 
-Prova direkt: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) är simulatorfilen, hela simulatorn i en enda fil som fungerar utan internet och utan server. Sidan visar den här versionen först när grenen är sammanfogad.
+![Play: startsidan](docs/shots/play-landing.jpg)
 
-En simulator i webbläsaren för HEIDENHAIN Klartext-program på styrsystemen TNC 426 och TNC 430. Du skriver eller laddar ett program, kör det och ser verktyget ta bort material ur ämnet, tillsammans med de fel simulatorn hittar. Den är gjord för CNC-programmerare och elever som vill öva utan maskin.
+En simulator för HEIDENHAIN Klartext-program på styrsystemen TNC 426 och TNC 430. Du skriver eller laddar ett program, kör det och ser verktyget ta bort material ur ämnet, tillsammans med de fel simulatorn hittar. Den är gjord för CNC-programmerare och elever som vill öva utan maskin.
 
-![Business: programmet NAMEPLATE.H efter en hel körning i maskinvyn](docs/shots/business-workspace.png)
+Prova direkt i webbläsaren: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/).
+
+## Ladda ner
+
+Allt finns under [Releases](https://github.com/gigacook/tnc-sim/releases/latest).
+
+| Du har | Ta |
+|---|---|
+| Windows 10 eller 11 | `TNC-426-430-Simulator_<version>_x64-setup.exe`. Installationen frågar vad du vill ha: **Full** (Business, Play och simulatorfilen), **Business** eller **Play**. |
+| Windows med winget | `winget install gigacook.TNCSimulator` (Full). Bara Play: `winget install gigacook.TNCSimulator --custom "/VARIANT=play"`. |
+| Windows utan installation | `TNC-426-430-Simulator_<version>_windows-portable.zip`: packa upp och starta appen i sin mapp. |
+| Mac | `TNC 426-430 Business_<version>_universal.dmg` och `TNC 5511 Play_<version>_universal.dmg` (Apple silicon och Intel). |
+| iPhone eller iPad | Ingen app att installera, se nedan. |
+
+**iPhone och iPad.** Det finns ingen app i App Store och ingen zip att installera på en iPhone. Simulatorn finns i stället som en enda HTML-fil, *simulatorfilen*: hela simulatorn i en fil, som körs i webbläsaren. Öppna [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) i Safari, tryck på Dela och välj Lägg till på hemskärmen. Ikonen öppnar simulatorn i helskärm. Sidan hämtas från internet; utan nät fungerar den bara om Safari har den kvar sedan sist. På en dator fungerar filen helt utan internet: `..._single-file.zip` innehåller den.
+
+Filerna är inte kodsignerade. Windows visar "Windows skyddade datorn" första gången: välj **Mer information** och **Kör ändå**. På en Mac: högerklicka på appen och välj **Öppna**. Jämför gärna filen med `SHA256SUMS.txt`.
+
+![Installationen: startsidan med lampor och ljud](docs/shots/installer-landing.png)
+
+Installationen har en egen startsida, lampor som blinkar och verkstadsljud; knapparna låter som en maskin. **LJUD PÅ** uppe till höger stänger av ljudet. Tyst installation: `... /S` (Full), `... /S /VARIANT=business` eller `... /S /VARIANT=play`. Mer i [docs/INSTALLER.md](docs/INSTALLER.md); att bygga på en Mac: [docs/BUILD-MAC.md](docs/BUILD-MAC.md).
+
+![Installationen: välj Full, Business eller Play](docs/shots/installer-choose.png)
 
 ## Två utgåvor, samma simulator
 
@@ -17,11 +39,11 @@ En simulator i webbläsaren för HEIDENHAIN Klartext-program på styrsystemen TN
 
 Båda utgåvorna kör samma program på samma sätt. Play lägger bara till verkstaden runt simulatorn.
 
+![Business: programmet NAMEPLATE.H efter en hel körning i maskinvyn](docs/shots/business-workspace.png)
+
 ![Play: verkstaden med de två maskinerna](docs/shots/play-workshop.jpg)
 
-![Play: startsidan](docs/shots/play-landing.jpg)
-
-## Kom igång
+## Kom igång med källkoden
 
 Utan installation: öppna filen `index.html` i en webbläsare. Den fungerar utan internet och utan server.
 
@@ -71,9 +93,27 @@ En simulator för utbildning. Den är inte knuten till HEIDENHAIN och ska inte a
 
 ## English
 
-Try it now: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) is the offline single-file simulator, the whole simulator in one file that works without internet and without a server. The page shows this version once the branch is merged.
+A simulator for HEIDENHAIN Klartext programs on the TNC 426 and TNC 430 controls. You write or load a program, run it and watch the tool remove material from the blank, together with the errors the simulator finds. It is made for CNC programmers and students who want to practise without a machine. The picture at the top is the Play landing page.
 
-A browser simulator for HEIDENHAIN Klartext programs on the TNC 426 and TNC 430 controls. You write or load a program, run it and watch the tool remove material from the blank, together with the errors the simulator finds. It is made for CNC programmers and students who want to practise without a machine.
+Try it in the browser: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/).
+
+### Download
+
+Everything is under [Releases](https://github.com/gigacook/tnc-sim/releases/latest).
+
+| You have | Take |
+|---|---|
+| Windows 10 or 11 | `TNC-426-430-Simulator_<version>_x64-setup.exe`. The setup asks what you want: **Full** (Business, Play and the simulator file), **Business** or **Play**. |
+| Windows with winget | `winget install gigacook.TNCSimulator` (Full). Play only: `winget install gigacook.TNCSimulator --custom "/VARIANT=play"`. |
+| Windows, no install | `TNC-426-430-Simulator_<version>_windows-portable.zip`: unzip and start the app in its folder. |
+| Mac | `TNC 426-430 Business_<version>_universal.dmg` and `TNC 5511 Play_<version>_universal.dmg` (Apple silicon and Intel). |
+| iPhone or iPad | No app to install, see below. |
+
+**iPhone and iPad.** There is no App Store app and no zip to install on an iPhone. Instead the simulator comes as one HTML file, the *single-file version*: the whole simulator in one file that runs in the browser. Open [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) in Safari, tap Share and choose Add to Home Screen. The icon opens the simulator full-screen. The page loads from the internet; without a connection it only works if Safari still has it from last time. On a computer the file works fully offline: `..._single-file.zip` holds it.
+
+The files are not code-signed. Windows shows "Windows protected your PC" the first time: choose **More info**, then **Run anyway**. On a Mac: right-click the app and choose **Open**. You can check a file against `SHA256SUMS.txt`.
+
+The setup has its own landing page, blinking lamps and workshop sound; its buttons sound like a machine. **SOUND ON** at the top right turns the sound off. Silent install: `... /S` (Full), `... /S /VARIANT=business` or `... /S /VARIANT=play`. More in [docs/INSTALLER.md](docs/INSTALLER.md); building on a Mac: [docs/BUILD-MAC.md](docs/BUILD-MAC.md). The screenshots show the Swedish interface; the language is changed in the settings of both editions and with SV / EN / SR in the setup.
 
 ### Two editions, one simulator
 
@@ -82,9 +122,9 @@ A browser simulator for HEIDENHAIN Klartext programs on the TNC 426 and TNC 430 
 | **Business** | The machine workspace at once: program on the left, 3D graphics on the right, nothing in between. No landing page, no account and no server needed. |
 | **Play** | A landing page, then a workshop you walk around in yourself. Two machines stand there, one with a TNC 426 and one with a TNC 430. Opening the control on either gives you the same simulator as Business. Around it there is maintenance (tool change, power, oil), two characters who drop by, and a few Easter eggs. |
 
-Both editions run the same programs the same way. Play only adds the workshop around the simulator. The screenshots above show the Swedish interface; the language is changed in the settings of both editions.
+Both editions run the same programs the same way. Play only adds the workshop around the simulator.
 
-### Get started
+### Get started from source
 
 No install: open the file `index.html` in a browser. It works without internet and without a server.
 
