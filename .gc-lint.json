@@ -1,1 +1,1 @@
-{"pixelsAllowed": ["sim/sim-shell.html"], "ignore": ["index.html", "docs/index.html"]}
+{"pixelsAllowed": ["sim/sim-shell.html"], "ignore": ["index.html", "docs/index.html"], "parseIgnore": [{"path": ".github/workflows/ci.yml", "why": "the reader is GitHub Actions, which has no local parser here; PyYAML safe_load was used to check it parses"}]}
