@@ -200,7 +200,10 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
     });
     b.on('tnc:exit', () => dispatch({ type: 'EXIT_CONTROL' }, true));
     b.on('tnc:settings', ({ type: _type, ...p }) => change(p));
-    void loadPack().then((p) => (pack.current = p));
+    void loadPack().then((p) => {
+      pack.current = p;
+      scene.current?.setPlaque(p?.plaque ?? null);
+    });
     return () => {
       b.dispose();
       bridge.current = null;
@@ -227,6 +230,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
     scene.current = w;
     w.setGame(gameRef.current);
     w.setSim(sim.current);
+    w.setPlaque(pack.current?.plaque ?? null);
     (window as unknown as { __tncPlay?: unknown }).__tncPlay = {
       // diagnostics for the measured frame times in the test report, and a way to call a character in a test
       stats: () => w.stats(),
@@ -235,6 +239,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
       game: () => gameRef.current,
       pose: () => w.pose(),
       look: () => w.look(),
+      plaque: () => w.plaque(),
     };
     return () => {
       lastPose.current = w.pose(); // a new quality tier is a new scene, with the player where they stood

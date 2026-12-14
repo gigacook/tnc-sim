@@ -60,6 +60,10 @@ export interface Workshop {
   /** put characters in front of the player; `talking` is who speaks, `cheer` raises their arms (0..1) */
   showFigures(specs: FigureSpec[], talking: number, cheer: boolean): void;
   hideFigures(): void;
+  /** a small text plaque on the workbench board (from the content pack); null takes it down */
+  setPlaque(text: string | null): void;
+  /** the plaque's text, null when none hangs */
+  plaque(): string | null;
   lock(): void;
   /** where the player stands and looks (floor coordinates in metres, yaw in radians) */
   pose(): { x: number; z: number; yaw: number };
@@ -379,6 +383,7 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
   let talking = 0;
   let cheer = false;
   let cheerT = 0;
+  let plaque: { text: string; mesh: THREE.Mesh } | null = null;
   function clearFigures() {
     for (const f of figures) f.dispose();
     figures = [];
@@ -706,6 +711,23 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
       }
     },
     hideFigures: clearFigures,
+    setPlaque(text) {
+      if (plaque) {
+        plaque.mesh.removeFromParent();
+        plaque.mesh.geometry.dispose();
+        const m = plaque.mesh.material as THREE.MeshStandardMaterial;
+        m.map?.dispose();
+        m.dispose();
+        plaque = null;
+      }
+      if (!text) return;
+      // brass, low on the workbench's back board, facing into the hall: found by whoever looks closely
+      const tex = kit.plate([text], { w: 512, h: 128, bg: 'hsl(42 52% 42%)', fg: 'hsl(36 40% 12%)', border: 'hsl(40 45% 26%)' });
+      const mesh = kit.sign(scene, 0.34, 0.085, tex, -8.665, 1.22, -1.75);
+      mesh.rotation.y = Math.PI / 2;
+      plaque = { text, mesh };
+    },
+    plaque: () => plaque?.text ?? null,
     lock() {
       canvas.focus({ preventScroll: true });
       Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});

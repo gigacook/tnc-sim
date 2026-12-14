@@ -24,6 +24,11 @@ c.ok(!!son && son.name === 'Daniel' && son.beard === true && son.build >= 1.2, '
 const said = sc ? sc.lines.map((l) => l.sr ?? l.en) : [];
 c.ok(said.includes('Zdravo!') && said.includes('Bravo, majstore!'), 'they say "Zdravo!" and "Bravo, majstore!"', said.join(' / '));
 c.ok(!!sc && sc.gesture === 'highfive', 'and high-five on the last line');
+// the son-to-dad easter egg (owner 2026-12-14): the son has the last word, and a small plaque on the workbench
+const last = sc ? sc.lines[sc.lines.length - 1] : null;
+c.ok(!!last && last.who === 1 && last.sr === 'Hvala, tata!' && last.sv === 'Tack, pappa!', 'the son says the last line to his dad: "Hvala, tata!"', JSON.stringify(last));
+c.ok(r.ok && r.pack.plaque === 'Trifunović & sin', 'the pack carries the plaque "Trifunović & sin"', r.ok ? String(r.pack.plaque) : '');
+c.ok(!validatePack({ v: 1, id: 'x', plaque: '<b>' }).ok && !validatePack({ v: 1, id: 'x', plaque: 'x'.repeat(41) }).ok, 'a plaque with < > or over 40 characters rejects the pack');
 
 const site = await servePages();
 const { browser } = await launch(['--use-gl=swiftshader']);
@@ -39,6 +44,8 @@ try {
   await p.waitForTimeout(1500);
   const got = site.log.find((x) => x.path === `${PREFIX}/shop/play/pack/pack.json`);
   c.ok(!!got && got.status === 200, 'the workshop loads the pack from /tnc-sim/shop/play/pack/pack.json', JSON.stringify(got));
+  const plaque = await p.evaluate(() => window.__tncPlay.plaque?.() ?? null);
+  c.ok(plaque === 'Trifunović & sin', 'the workshop hangs the plaque on the workbench board', String(plaque));
   await p.keyboard.press('Escape');
   await p.evaluate(() => window.__tncPlay.visit('pack'));
   await p.waitForSelector('.npc', { timeout: 10000 }).catch(() => {});
@@ -47,6 +54,9 @@ try {
   await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   const cap2 = await p.locator('.npc').innerText().catch(() => '');
   c.ok(/Nebojša/.test(cap2) && /Bravo, majstore!/.test(cap2), 'then Nebojša says "Bravo, majstore!"', cap2.replace(/\s+/g, ' '));
+  await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  const cap3 = await p.locator('.npc').innerText().catch(() => '');
+  c.ok(/Daniel/.test(cap3) && /(Tack, pappa!|Thanks, Dad!|Hvala, tata!)/.test(cap3), 'and Daniel ends with thanks to his dad', cap3.replace(/\s+/g, ' '));
   await ctx.close();
 } catch (e) {
   c.ok(false, 'the test ran to its end', e.message);

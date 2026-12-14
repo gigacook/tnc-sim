@@ -1,6 +1,7 @@
 {
   "v": 1,
   "id": "nebojsa-daniel",
+  "plaque": "Trifunović & sin",
   "completion": {
     "figures": [
       { "name": "Nebojša", "height": 1.78, "build": 1.05, "skin": "#c99a7a", "hair": "#9a9a9a", "hairStyle": "short", "beard": false, "glasses": true, "top": "#2f4a66", "bottom": "#2b2f36" },
@@ -8,7 +9,8 @@
     ],
     "lines": [
       { "who": 1, "sv": "Zdravo!", "en": "Zdravo!", "sr": "Zdravo!" },
-      { "who": 0, "sv": "Bravo, majstore!", "en": "Bravo, majstore!", "sr": "Bravo, majstore!" }
+      { "who": 0, "sv": "Bravo, majstore!", "en": "Bravo, majstore!", "sr": "Bravo, majstore!" },
+      { "who": 1, "sv": "Tack, pappa!", "en": "Thanks, Dad!", "sr": "Hvala, tata!" }
     ],
     "gesture": "highfive"
   }

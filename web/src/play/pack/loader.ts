@@ -45,6 +45,8 @@ export interface Pack {
   id: string;
   /** played once after a program ran to its end without errors */
   completion?: PackScene;
+  /** a small text plaque on the workbench board (an easter egg), 1 to 40 characters */
+  plaque?: string;
 }
 
 export type PackResult = { ok: true; pack: Pack } | { ok: false; errors: string[] };
@@ -131,8 +133,12 @@ export function validatePack(raw: unknown): PackResult {
   const id = typeof raw.id === 'string' && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : '';
   if (!id) errors.push('id: 1 to 40 of a-z, 0-9 and -');
   const completion = raw.completion === undefined ? undefined : scene(raw.completion, 'completion', errors);
+  const plaque = raw.plaque === undefined ? undefined : text(raw.plaque, 40, 'plaque', errors);
   if (errors.length) return { ok: false, errors };
-  return { ok: true, pack: completion ? { v: 1, id, completion } : { v: 1, id } };
+  const pack: Pack = { v: 1, id };
+  if (completion) pack.completion = completion;
+  if (plaque) pack.plaque = plaque;
+  return { ok: true, pack };
 }
 
 /** The pack next to the build, or null when there is none or it is not valid. Never throws. */

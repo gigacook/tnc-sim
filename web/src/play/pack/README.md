@@ -15,6 +15,7 @@ The loader ([loader.ts](loader.ts)) rebuilds the pack field by field and drops a
 | `v` | number | `1` |
 | `id` | string | 1 to 40 of `a-z`, `0-9`, `-` |
 | `completion` | scene, optional | played once after a program ran to its end without errors, the next time the player is on the shop floor |
+| `plaque` | string, optional | 1 to 40 characters, no `<` or `>`: a small brass plaque on the workbench's back board |
 
 Scene:
 
