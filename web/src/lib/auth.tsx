@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './api';
 import type { Info, User } from './types';
+import { NO_SERVER } from './base';
 
 interface Auth {
   info: Info | undefined;
@@ -15,11 +16,12 @@ const Ctx = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
-  const info = useQuery({ queryKey: ['info'], queryFn: api.info, staleTime: 60_000 });
+  const info = useQuery({ queryKey: ['info'], queryFn: api.info, staleTime: 60_000, enabled: !NO_SERVER });
   const me = useQuery({
     queryKey: ['me'],
     queryFn: () => api.me().catch((e) => (e instanceof ApiError && e.status === 401 ? null : Promise.reject(e))),
     staleTime: 60_000,
+    enabled: !NO_SERVER,
   });
   const value: Auth = {
     info: info.data,

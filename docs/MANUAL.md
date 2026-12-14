@@ -229,6 +229,8 @@ Funktionstangenterna i PRG REDIGERA ligger i tre rader. Första raden har banfun
 
 Ett polärt block anger målet med radien `PR` och vinkeln `PA` från polen. Polen måste finnas först, i ett `CC`-block.
 
+Funktionstangenten `P POLAR` på raden PRG EDIT gör samma sak före blocket: tryck den (den lyser, och `L`, `C`, `CT` visar `LP`, `CP`, `CTP`), sedan banfunktionen, så öppnas den polära dialogen direkt. `APPR`/`DEP` öppnar sina polära former på samma sätt. Tryck `P POLAR` igen för att stänga av den; den slocknar själv efter nästa block.
+
 1. Skriv polen, till exempel `CC X+0 Y+0`.
 2. Tryck funktionstangenten `L`. Frågan gäller först vanliga koordinater.
 3. Tryck `P`. Dialogen byter till en polär linje och märks **Polära koordinater**.

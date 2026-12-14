@@ -231,6 +231,8 @@ Funkcijski tasteri u režimu PRG IZMENA raspoređeni su u tri reda. Prvi red ima
 
 Polarni blok zadaje cilj radijusom `PR` i uglom `PA` od pola. Pol mora da postoji pre toga, u bloku `CC`.
 
+Funkcijski taster `P POLAR` u redu PRG EDIT radi isto pre bloka: pritisnite ga (zasvetli, a `L`, `C`, `CT` pokazuju `LP`, `CP`, `CTP`), zatim taster putanje, i polarni dijalog se odmah otvara. `APPR`/`DEP` otvaraju svoje polarne oblike na isti način. Ponovo pritisnite `P POLAR` da ga isključite; sam se gasi posle sledećeg bloka.
+
 1. Upišite pol, na primer `CC X+0 Y+0`.
 2. Pritisnite funkcijski taster `L`. Pitanje se najpre odnosi na obične koordinate.
 3. Pritisnite `P`. Dijalog prelazi na polarnu liniju i dobija oznaku **Polarne koordinate**.

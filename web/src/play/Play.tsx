@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { htmlLang, type Present } from '../lib/bridge';
-import { browserStore, readSettings, watchSettings, writeSettings, type Settings } from '../lib/settings';
+import { browserStore, readSettings, SETTINGS_KEY, watchSettings, writeSettings, type Settings } from '../lib/settings';
 import { Landing } from './Landing';
 import { translator } from './strings';
 
@@ -21,7 +21,17 @@ function useReducedMotion(settings: Settings): boolean {
 }
 
 export function Play() {
-  const [settings, setSettings] = useState(() => readSettings(browserStore()));
+  const [settings, setSettings] = useState(() => {
+    const store = browserStore();
+    // a first visit: store the workshop's quality before the simulator stores its own default ('high'), which would
+    // otherwise come back through the shared key a moment after START and rebuild the scene under the player's feet
+    try {
+      if (store && store.getItem(SETTINGS_KEY) == null) store.setItem(SETTINGS_KEY, JSON.stringify({ v: 1, quality: readSettings(null).quality }));
+    } catch {
+      /* private mode: nothing is stored, nothing comes back */
+    }
+    return readSettings(store);
+  });
   const [started, setStarted] = useState(false);
   const reduced = useReducedMotion(settings);
   const t = useMemo(() => translator(settings.lang), [settings.lang]);

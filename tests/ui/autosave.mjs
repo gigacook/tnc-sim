@@ -2,7 +2,7 @@
 /* Autosave of the simulator's text boxes (#338): node tests/ui/autosave.mjs   (needs index.html: python3 build.py)
  * Types into the new-program name, the project name and the tool table, reloads, the text is back (the AI prompt is a
  * server-only view now: its draft is checked in tests/ai/dialog-e2e.mjs);
- * Create / Add clears it; the lint finds no unprotected box in index.html and docs/index.html.
+ * Create / Add clears it; the lint finds no unprotected box in index.html and docs/sim/index.html.
  * Playwright: `playwright` from node_modules, or PLAYWRIGHT_MODULE=<path>; BROWSERS=chromium,webkit. file:// only, no server. */
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -65,7 +65,7 @@ for (const bt of (process.env.BROWSERS || 'chromium').split(',')) {
   await browser.close();
 }
 const { lintPaths } = await import(pathToFileURL(join(ROOT, 'scripts', 'autosave-lint.mjs')).href);
-for (const f of ['index.html', 'docs/index.html', 'sim']) { const bad = lintPaths([join(ROOT, f)]); check(bad.length === 0, `lint ${f}: every writable text box has autosave (${bad.length} without)`); }
+for (const f of ['index.html', 'docs/sim/index.html', 'sim']) { const bad = lintPaths([join(ROOT, f)]); check(bad.length === 0, `lint ${f}: every writable text box has autosave (${bad.length} without)`); }
 if (errors.length) { failures++; console.log('FAIL errors:\n  ' + errors.slice(0, 10).join('\n  ')); }
 console.log(failures ? `\n${failures} failure(s)` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

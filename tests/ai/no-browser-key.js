@@ -8,7 +8,7 @@ let fails = 0, n = 0;
 const ok = (c, m, d) => { n++; if (!c) { fails++; console.log('  FAIL  ' + m + (d && d.length ? '\n          ' + d.slice(0, 8).join('\n          ') : '')); } else console.log('  ok    ' + m); };
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const sources = fs.readdirSync(path.join(ROOT, 'sim')).filter((f) => /\.(js|html)$/.test(f)).map((f) => 'sim/' + f).concat(['build.py']);
-const built = ['index.html', 'docs/index.html'].filter((f) => fs.existsSync(path.join(ROOT, f)));
+const built = ['index.html', 'docs/sim/index.html'].filter((f) => fs.existsSync(path.join(ROOT, f)));
 const VIEW = 'sim/aigen.js';
 const hits = (files, re, skip) => files.flatMap((f) => read(f).split('\n').map((l, i) => (re.test(l) && !(skip && skip(f, l)) ? `${f}:${i + 1}  ${l.trim().slice(0, 110)}` : null)).filter(Boolean));
 

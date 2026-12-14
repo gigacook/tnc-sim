@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- The site's front door (GitHub Pages, /docs on main): pick the simulator or the live shop.
+     Source: site/index.html; scripts/build-site.mjs copies it to docs/index.html with tokens.css beside it. -->
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNC 426/430 · välj ingång</title>
+<meta name="description" content="HEIDENHAIN TNC 426/430 simulator in the browser: the simulator itself, or the live shop you walk around in.">
+<link rel="icon" href="shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--gc-canvas); color: var(--gc-ink); font-family: var(--gc-font-sans); }
+  body { display: grid; min-height: 100dvh; grid-template-rows: auto 1fr auto; }
+  header, footer { padding: var(--gc-space-5) var(--gc-space-6); }
+  header p { margin: 0; color: var(--gc-muted); font: 600 var(--gc-text-xs)/1 var(--gc-font-mono); letter-spacing: 0.18em; text-transform: uppercase; }
+  h1 { margin: var(--gc-space-3) 0 0; font: 700 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-display); letter-spacing: var(--gc-tracking-tight); }
+  main { display: grid; gap: var(--gc-space-5); padding: 0 var(--gc-space-6) var(--gc-space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-content: center; max-width: 76rem; width: 100%; margin: 0 auto; }
+  a.door { position: relative; display: grid; grid-template-rows: auto 1fr; min-height: 44px; overflow: hidden; text-decoration: none; color: inherit;
+    background: var(--gc-surface); border: 1px solid var(--gc-line); border-radius: var(--gc-radius-lg); box-shadow: var(--gc-shadow-1);
+    transition: transform var(--gc-dur-2) var(--gc-ease-out), border-color var(--gc-dur-2) var(--gc-ease-out), box-shadow var(--gc-dur-2) var(--gc-ease-out); }
+  a.door:hover { transform: translateY(-3px); border-color: var(--gc-line-strong); box-shadow: var(--gc-shadow-3); }
+  a.door:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+  a.door img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 1px solid var(--gc-line-subtle); filter: saturate(0.9); }
+  .txt { padding: var(--gc-space-5); display: grid; gap: var(--gc-space-2); align-content: start; }
+  .tag { font: 600 var(--gc-text-xs)/1 var(--gc-font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gc-accent); }
+  h2 { margin: 0; font: 700 var(--gc-text-xl)/var(--gc-leading-xl) var(--gc-font-display); }
+  .txt p { margin: 0; color: var(--gc-ink-2); line-height: var(--gc-leading-base); }
+  .go { margin-top: var(--gc-space-3); font-weight: 600; color: var(--gc-ink); }
+  .go::after { content: ' →'; transition: margin var(--gc-dur-2) var(--gc-ease-out); }
+  a.door:hover .go::after { margin-left: 0.3em; }
+  footer { color: var(--gc-muted); font-size: var(--gc-text-sm); }
+  footer a { color: inherit; }
+  @media (prefers-reduced-motion: reduce) { a.door, .go::after { transition: none; } a.door:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <p>HEIDENHAIN TNC 426 / 430 · Klartext</p>
+  <h1>Välj ingång <span lang="en" style="color: var(--gc-muted); font-weight: 500">/ choose your way in</span></h1>
+</header>
+<main>
+  <a class="door" data-entry="sim" href="sim/">
+    <img src="shots/business-workspace.png" alt="" width="1600" height="900">
+    <span class="txt">
+      <span class="tag">Business</span>
+      <h2>Simulatorn <span lang="en">· Simulator</span></h2>
+      <p>Programmet till vänster, 3D-grafiken till höger. Skriv, kör och se verktyget ta bort material. Fungerar utan internet.</p>
+      <p lang="en">The control and the 3D view, straight away. Works offline.</p>
+      <span class="go">Öppna simulatorn</span>
+    </span>
+  </a>
+  <a class="door" data-entry="shop" href="shop/">
+    <img src="shots/play-workshop.jpg" alt="" width="1600" height="900">
+    <span class="txt">
+      <span class="tag">Play · live</span>
+      <h2>Verkstaden <span lang="en">· Live shop</span></h2>
+      <p>Gå runt i verkstaden, byt verktyg, fyll på olja och kör programmen på två maskiner med TNC 426 och TNC 430.</p>
+      <p lang="en">Walk the shop floor, change tools, keep the machines running.</p>
+      <span class="go">Gå in i verkstaden</span>
+    </span>
+  </a>
+</main>
+<footer>En simulator för utbildning, inte knuten till HEIDENHAIN · <a href="https://github.com/gigacook/tnc-sim">källkod</a> · made by gigacook</footer>
+</body>
+</html>

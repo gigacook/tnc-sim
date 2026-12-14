@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Machine, Tool } from '../lib/types';
+import { at } from '../lib/base';
 
 /** What the simulator (bridge.js) tells the app. */
 export type SimMessage =
@@ -52,7 +53,7 @@ export function SimFrame({ program, onMessage }: Props) {
       {!ready && <div className="simframe-loading">Loading the simulator…</div>}
       <iframe
         ref={frame}
-        src="/sim/"
+        src={at('sim/')}
         title="TNC simulator"
         allow="fullscreen; clipboard-read; clipboard-write"
         onLoad={() => post({ type: 'tnc:get', id: 'hello' })}

@@ -2,7 +2,7 @@
 """Bundle shell + libraries + modules into one standalone HTML. All files are UTF-8 (explicit: Windows defaults to cp1252).
 
   python3 build.py          -> index.html        (public, pushed; never contains a key)
-                            -> docs/index.html   (the same file, for GitHub Pages)
+                            -> docs/sim/index.html (the same file, for GitHub Pages)
   No build holds a key: the OpenRouter key lives on the server only (docs/AI_API.md).
   python3 build.py --wasm   first rebuilds the engine (server/crates/tnc-core -> sim/engine/tnc_core.wasm; needs
                             cargo and `rustup target add wasm32-unknown-unknown`). Without it the committed module is used.
@@ -204,6 +204,8 @@ key = env_key()
 if key and key in doc:   # a guard only: the key is read to prove it is NOT in the page, never to put it there
     sys.exit('build: the OpenRouter key leaked into the public build — aborting')
 (d / 'index.html').write_text(doc, encoding='utf-8', newline='\n')
-(d / 'docs' / 'index.html').write_text(doc, encoding='utf-8', newline='\n')  # GitHub Pages serves main -> /docs
+(d / 'docs' / 'sim').mkdir(parents=True, exist_ok=True)
+# GitHub Pages serves main -> /docs: /sim/ is the simulator; docs/index.html is the entry choice (scripts/build-site.mjs)
+(d / 'docs' / 'sim' / 'index.html').write_text(doc, encoding='utf-8', newline='\n')
 print(f'built index.html  {len(doc):,} bytes  modules: {" ".join(included)}' + (f'  showcase: {len(sc["sources"])} programs' if sc else ''))
 

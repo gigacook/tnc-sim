@@ -8,7 +8,7 @@ asset gets its own row here before it is used.
 "HEIDENHAIN" and "TNC" are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This project is not affiliated with
 HEIDENHAIN; it contains no HEIDENHAIN software, manual text or artwork.
 
-## 1. Inlined into the shipped simulator (`index.html`, `docs/index.html`)
+## 1. Inlined into the shipped simulator (`index.html`, `docs/sim/index.html`)
 
 `build.py` puts these into the single HTML file. Hashes are sha256 of the files in `.libcache/` on 2026-11-18.
 
@@ -106,6 +106,9 @@ sections 1, 3 and 4.
 | Icons (`assets/tnc-sim.ico`, `tnc-sim.ico`, `desktop/src-tauri/icons/*`, `web/public/favicon.svg`) and screenshots (`docs/shots/*`) | this repository | own work, MIT |
 | Showcase programs, manifest and thumbnails (`examples/showcase/`) | written by `scripts/showcase-gen.mjs`, pictures taken from this simulator by `scripts/showcase-thumbs.mjs` | own work, MIT. The lettering uses the generator's own single-stroke glyphs, no font file |
 | Play landing hero film (`web/public/play/hero.mp4`, `hero.webm`, `hero-poster.jpg`, `hero-poster.webp`), its source (`media/landing-hyperframes/`) and proof frames (`artifacts/hero/`) | rendered on this machine by `media/landing-hyperframes/render.mjs` from the composition in that folder; every shape, texture and screen in it is drawn by that code (no stock footage, no product artwork, no game material, no sound) | own work, MIT. The rendered pictures contain glyphs of two fonts, see the next table; no font file is in the repository |
+
+| Play workshop lighting: HDR studio "Ferndale Studio 04" (`web/public/play/assets/ferndale_studio_04_1k.hdr`, shipped in `docs/shop/play/assets/`) | taken unchanged on 2026-12-14 from the three.js examples, https://github.com/mrdoob/three.js/blob/dev/examples/textures/equirectangular/ferndale_studio_04_1k.hdr; made by Poly Haven (photography Dimitrios Savva, processing Jarod Guest), https://polyhaven.com/a/ferndale_studio_04 | CC0 1.0 (Poly Haven asset page) |
+| Play workshop steel: normal map "Scratched Gold 01" (`web/public/play/assets/scratched_gold_01_normal.png`, shipped in `docs/shop/play/assets/`) | taken unchanged on 2026-12-14 from the three.js examples, https://github.com/mrdoob/three.js/blob/dev/examples/textures/pbr/Scratched_gold/Scratched_gold_01_1K_Normal.png (renamed); made by cgbookcase, https://www.cgbookcase.com/textures/scratched-gold-01 | CC0 1.0 (cgbookcase asset page) |
 
 At the starting commit the repository tracks no third-party font, 3-D model, audio or video file
 (`git ls-files` holds no `.woff`, `.woff2`, `.ttf`, `.otf`, `.glb`, `.gltf`, `.mp3`, `.ogg`, `.wav`, `.mp4`, `.webm`).

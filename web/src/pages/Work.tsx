@@ -9,6 +9,7 @@ import { browserStore, readSettings, watchSettings } from '../lib/settings';
 import { WORK_STRINGS } from '../lib/work-strings';
 import '../tokens.css';
 import '../work.css';
+import { at } from '../lib/base';
 
 /**
  * Business: the machine, full-bleed, at once. No landing, no account needed, no server needed.
@@ -84,7 +85,7 @@ export function Work() {
     <main className="work">
       <iframe
         ref={frame}
-        src="/sim/?edition=business"
+        src={at('sim/?edition=business')}
         title={t.frame}
         allow="fullscreen; clipboard-read; clipboard-write"
         onLoad={() => bridge.current?.hello()}

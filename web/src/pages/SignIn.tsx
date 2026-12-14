@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { at } from '../lib/base';
 
 /** Sign in; or, on a new server, create the first (admin) account. */
 export function SignIn() {
@@ -78,7 +79,7 @@ export function SignIn() {
           </button>
         )}
         <p className="muted small">
-          The simulator also runs on its own, without an account: <a href="/sim/">open it</a>.
+          The simulator also runs on its own, without an account: <a href={at('sim/')}>open it</a>.
         </p>
       </form>
     </div>

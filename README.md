@@ -2,7 +2,7 @@
 
 **Svenska** · [English](#english) · Srpski: priručnik je u [docs/MANUAL.sr.md](docs/MANUAL.sr.md)
 
-Prova direkt: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) är simulatorfilen, hela simulatorn i en enda fil som fungerar utan internet och utan server. Sidan visar den här versionen först när grenen är sammanfogad.
+Prova direkt: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) frågar först vilken ingång du vill ha: **simulatorn** (`/sim/`, hela simulatorn i en enda fil som fungerar utan internet) eller **verkstaden** (`/shop/`, utgåvan Play där du går runt bland maskinerna).
 
 En simulator i webbläsaren för HEIDENHAIN Klartext-program på styrsystemen TNC 426 och TNC 430. Du skriver eller laddar ett program, kör det och ser verktyget ta bort material ur ämnet, tillsammans med de fel simulatorn hittar. Den är gjord för CNC-programmerare och elever som vill öva utan maskin.
 
@@ -71,7 +71,7 @@ En simulator för utbildning. Den är inte knuten till HEIDENHAIN och ska inte a
 
 ## English
 
-Try it now: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) is the offline single-file simulator, the whole simulator in one file that works without internet and without a server. The page shows this version once the branch is merged.
+Try it now: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) first asks which way in you want: the **simulator** (`/sim/`, the whole simulator in one file that works offline) or the **live shop** (`/shop/`, the Play edition where you walk among the machines). `python build.py && npm run build:site` rebuilds the site in `docs/`.
 
 A browser simulator for HEIDENHAIN Klartext programs on the TNC 426 and TNC 430 controls. You write or load a program, run it and watch the tool remove material from the blank, together with the errors the simulator finds. It is made for CNC programmers and students who want to practise without a machine.
 

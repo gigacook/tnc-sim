@@ -231,6 +231,8 @@ The soft keys in PRG EDIT come in three rows. The first row has the path functio
 
 A polar block gives the target by the radius `PR` and the angle `PA` from the pole. The pole has to exist first, in a `CC` block.
 
+The soft key `P POLAR` on the PRG EDIT row does the same before the block: press it (it lights up, and `L`, `C`, `CT` read `LP`, `CP`, `CTP`), then the path key, and the polar dialog opens at once. `APPR`/`DEP` open their polar forms the same way. Press `P POLAR` again to turn it off; it goes off by itself after the next block.
+
 1. Write the pole, for example `CC X+0 Y+0`.
 2. Press the soft key `L`. The question is about ordinary coordinates at first.
 3. Press `P`. The dialog switches to a polar line and is labelled **Polar coordinates**.

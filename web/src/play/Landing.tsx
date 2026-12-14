@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { htmlLang, LANG_NAMES, LANGS, type Lang } from '../lib/bridge';
 import type { T } from './strings';
+import { at } from '../lib/base';
 
 const TEETH = Array.from({ length: 12 }, (_, i) => i * 30);
 const FLUTES = [0, 90, 180, 270];
@@ -67,8 +68,8 @@ export function Landing({ t, lang, setLang, reduced, onStart }: Props) {
         {poster && (
           <picture>
             {/* half the bytes of the jpg; a browser without WebP takes the img below */}
-            <source srcSet="/play/hero-poster.webp" type="image/webp" />
-            <img className="land-poster" src="/play/hero-poster.jpg" alt="" onError={() => setPoster(false)} />
+            <source srcSet={at('play/hero-poster.webp')} type="image/webp" />
+            <img className="land-poster" src={at('play/hero-poster.jpg')} alt="" onError={() => setPoster(false)} />
           </picture>
         )}
         {!reduced && film !== 'none' && (
@@ -80,14 +81,14 @@ export function Landing({ t, lang, setLang, reduced, onStart }: Props) {
             playsInline
             autoPlay
             preload="metadata"
-            poster={poster ? '/play/hero-poster.jpg' : undefined}
+            poster={poster ? at('play/hero-poster.jpg') : undefined}
             onCanPlay={() => setFilm('ok')}
             onPlay={() => setPaused(false)}
             onPause={() => setPaused(true)}
           >
-            <source src="/play/hero.webm" type="video/webm" />
+            <source src={at('play/hero.webm')} type="video/webm" />
             {/* the last source failing means no film in this build: the drawn grid stays */}
-            <source src="/play/hero.mp4" type="video/mp4" onError={() => setFilm('none')} />
+            <source src={at('play/hero.mp4')} type="video/mp4" onError={() => setFilm('none')} />
           </video>
         )}
         <div className="land-shade" />

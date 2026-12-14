@@ -199,6 +199,8 @@
 
 .npc { position: absolute; z-index: 4; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(620px, calc(100% - 2 * var(--gc-space-3))); padding: var(--gc-space-4); background: var(--gc-elevated); border: var(--rule-strong); border-top: 3px solid var(--gc-accent); box-shadow: var(--gc-shadow-2); }
 .npc b { font: 700 var(--gc-text-xs) var(--gc-font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gc-accent); }
+/* the pack's two people: their names as they are written (Nebojša, Daniel), not as a role label */
+.npc-person b { text-transform: none; letter-spacing: 0.04em; font-size: var(--gc-text-sm); }
 .npc p { margin: 6px 0 var(--gc-space-3); font-size: var(--gc-text-md); line-height: var(--gc-leading-md); }
 .npc-btns, .st-acts, .view-list { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); }
 

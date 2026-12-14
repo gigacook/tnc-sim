@@ -3,6 +3,8 @@
 // state per frame, and React never re-renders because a frame was drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { at } from '../../lib/base.ts';
 import { Kit, type Solid } from './kit.ts';
 import { buildDmc125, buildFil15, buildPortal, type Drive, type Rig } from './machines.ts';
 import { buildFigure, type Figure, type FigureSpec } from './people.ts';
@@ -25,6 +27,8 @@ export interface WorkshopOptions {
   onInteract(t: TargetId): void;
   /** pointer lock was taken or released */
   onLock(locked: boolean): void;
+  /** where the player stands at the start (a rebuilt scene keeps the player's place); default: the door */
+  start?: { x: number; z: number; yaw: number };
 }
 
 export interface FrameStats {
@@ -59,6 +63,8 @@ export interface Workshop {
   lock(): void;
   /** where the player stands and looks (floor coordinates in metres, yaw in radians) */
   pose(): { x: number; z: number; yaw: number };
+  /** what is drawn: the environment map in use, where the camera is and where the player's head is (no walking is settled) */
+  look(): { env: string; camera: { x: number; y: number; z: number }; eye: { x: number; y: number; z: number } };
   stats(): FrameStats;
   resetStats(): void;
   dispose(): void;
@@ -84,10 +90,31 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
   const kit = new Kit(renderer.capabilities.getMaxAnisotropy());
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
-  const envMap = pmrem.fromScene(room, 0.04);
+  // the generated room lights the first frames; the HDR studio from the three.js examples (Poly Haven "Ferndale
+  // Studio 04", CC0) takes over once it has loaded. A failed load keeps the room.
+  let envMap = pmrem.fromScene(room, 0.04);
+  let envName = 'room';
   scene.environment = envMap.texture;
   scene.environmentIntensity = 0.32;
   room.dispose();
+  let gone = false;
+  new HDRLoader().load(
+    at('play/assets/ferndale_studio_04_1k.hdr'),
+    (hdr) => {
+      if (gone) return hdr.dispose();
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      const next = pmrem.fromEquirectangular(hdr);
+      hdr.dispose();
+      envMap.dispose();
+      envMap = next;
+      envName = 'ferndale_studio_04';
+      scene.environment = next.texture;
+      scene.environmentIntensity = 0.42;
+      scene.environmentRotation.set(0, 2.1, 0);
+    },
+    undefined,
+    () => {},
+  );
 
   const world: World = buildWorld(kit, scene, RACK);
   const rigs: Record<StationId, Rig> = { fil15: buildFil15(kit, scene, -6.3, -9.6), dmc125: buildDmc125(kit, scene, -1.7, -9.3) };
@@ -98,6 +125,29 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
   world.setEnv(env, o.quality !== 'low');
   const sun = scene.children.find((c): c is THREE.DirectionalLight => (c as THREE.DirectionalLight).isDirectionalLight);
   if (sun) sun.shadow.mapSize.setScalar(o.quality === 'high' ? 2048 : 1024);
+  if (sun) sun.shadow.radius = 3; // softer shadow edges
+
+  /* ---- worn steel: the scratched-metal normal map from the three.js examples (cgbookcase "Scratched Gold 01", CC0)
+     on every metal surface of the machines and the hall, so the light breaks on them as the player walks past ---- */
+  const scratches = new THREE.TextureLoader().load(at('play/assets/scratched_gold_01_normal.png'), (tx) => {
+    if (gone) return;
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    tx.repeat.set(2, 2);
+    tx.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const seen = new Set<THREE.Material>();
+    scene.traverse((ob) => {
+      const ms = (ob as THREE.Mesh).isMesh ? [(ob as THREE.Mesh).material].flat() : [];
+      for (const m of ms) {
+        if (seen.has(m) || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
+        seen.add(m);
+        const s = m as THREE.MeshStandardMaterial;
+        if (s.metalness < 0.45 || s.normalMap || s.transparent) continue;
+        s.normalMap = tx;
+        s.normalScale.setScalar(0.35);
+        s.needsUpdate = true;
+      }
+    });
+  });
 
   /* ---- outline, label and floor bracket on the two usable stations ---- */
   const marks = {} as Record<StationId, { lines: THREE.LineSegments; hull: THREE.Mesh; label: THREE.Sprite }>;
@@ -166,7 +216,18 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
   }
 
   /* ---- player ---- */
-  const player = { x: 0.9, z: 5.6, yaw: 0, pitch: -0.04 };
+  const player = { x: o.start?.x ?? 0.9, z: o.start?.z ?? 5.6, yaw: o.start?.yaw ?? 0, pitch: -0.04 };
+  /** the eased camera of the walk view (frame), and the head bob */
+  const eye = { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, amp: 0, phase: 0, lastX: player.x, lastZ: player.z };
+  const syncEye = () => {
+    eye.x = eye.lastX = player.x;
+    eye.z = eye.lastZ = player.z;
+    eye.yaw = player.yaw;
+    eye.pitch = player.pitch;
+    eye.amp = 0;
+  };
+  camera.position.set(player.x, EYE, player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0);
   const keys = new Set<string>();
   const stick = { x: 0, y: 0 };
   let inputOn = true;
@@ -437,6 +498,8 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
     // `dt` (at most 0.1 s a frame) drives only what is decoration; walking and camera moves follow the real clock
     settle();
 
+    // outside the walk the eased camera waits on the head, so walking on starts from where the player is
+    if (fly || view !== 'walk') syncEye();
     if (fly) {
       const t = Math.min(1, Math.max(0, (performance.now() - fly.t0) / (fly.dur * 1000)));
       if (t >= 1) endFly();
@@ -446,8 +509,30 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
         camera.quaternion.slerpQuaternions(fly.from.q, fly.to.q, e);
       }
     } else if (view === 'walk') {
-      camera.position.set(player.x, EYE, player.z);
-      camera.rotation.set(player.pitch, player.yaw, 0);
+      // the camera eases after the head (position, then the look) and bobs a little with the pace; it follows the
+      // real time like the walk does. Reduced motion: the camera is the head.
+      const real = Math.min(rawMs / 1000, 0.25);
+      const speed = real > 0 ? Math.hypot(player.x - eye.lastX, player.z - eye.lastZ) / real : 0;
+      eye.lastX = player.x;
+      eye.lastZ = player.z;
+      if (still) {
+        eye.x = player.x;
+        eye.z = player.z;
+        eye.yaw = player.yaw;
+        eye.pitch = player.pitch;
+        eye.amp = 0;
+      } else {
+        const ap = 1 - Math.exp(-12 * real);
+        const ar = 1 - Math.exp(-22 * real);
+        eye.x += (player.x - eye.x) * ap;
+        eye.z += (player.z - eye.z) * ap;
+        eye.yaw += Math.atan2(Math.sin(player.yaw - eye.yaw), Math.cos(player.yaw - eye.yaw)) * ar;
+        eye.pitch += (player.pitch - eye.pitch) * ar;
+        eye.amp += (Math.min(1, speed / 3.1) * 0.022 - eye.amp) * (1 - Math.exp(-8 * real));
+        eye.phase += speed * real * 2.4;
+      }
+      camera.position.set(eye.x, EYE + Math.sin(eye.phase * 2) * eye.amp, eye.z);
+      camera.rotation.set(eye.pitch + Math.sin(eye.phase * 2) * eye.amp * 0.25, eye.yaw, Math.sin(eye.phase) * eye.amp * 0.18);
     } else if (view === 'orbit') {
       const p = orbitPose();
       camera.position.copy(p.p);
@@ -629,6 +714,10 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
       settle(); // where the player is now, not where the last frame drew them
       return { x: player.x, z: player.z, yaw: player.yaw };
     },
+    look() {
+      const c = camera.position;
+      return { env: envName, camera: { x: c.x, y: c.y, z: c.z }, eye: { x: player.x, y: EYE, z: player.z } };
+    },
     stats() {
       const n = Math.min(ringN, ring.length);
       const a = Array.from(ring.subarray(0, n)).sort((x, y) => x - y);
@@ -654,6 +743,8 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
       if (document.pointerLockElement === canvas) document.exitPointerLock();
       clearFigures();
       kit.dispose(scene);
+      gone = true;
+      scratches.dispose();
       envMap.dispose();
       pmrem.dispose();
       renderer.dispose();

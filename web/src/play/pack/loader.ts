@@ -4,8 +4,9 @@
 // Plain TypeScript (no DOM at import time) so the validator runs under `node --test`.
 
 import { isObj, type Lang } from '../../lib/bridge.ts';
+import { at } from '../../lib/base.ts';
 
-const PACK_URL = '/play/pack/pack.json';
+const PACK_URL = at('play/pack/pack.json');
 
 export interface PackFigure {
   /** shown in the caption */

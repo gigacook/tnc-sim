@@ -81,6 +81,8 @@ export default defineConfig(({ mode }) => {
       : undefined;
   return {
     root: HERE,
+    // TNC_BASE: the path an edition build is served under (scripts/build-site.mjs: /tnc-sim/shop/ on GitHub Pages)
+    base: ed && process.env.TNC_BASE ? process.env.TNC_BASE : '/',
     plugins: [react(), ...(ed ? [edition(ed, outDir)] : [])],
     server: { host: '127.0.0.1', port: Number(process.env.PORT) || 5426, proxy },
     build: { outDir, emptyOutDir: true, sourcemap: !ed },

@@ -13,6 +13,7 @@ import { Pad } from './Pad';
 import { Panel } from './Panel';
 import { SECRETS, type SecretId } from './secrets';
 import type { Key, T } from './strings';
+import { at } from '../lib/base';
 
 interface Props {
   settings: Settings;
@@ -208,6 +209,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
   }, [dispatch, change, simLang]);
 
   /* ---------- the scene ---------- */
+  const lastPose = useRef<{ x: number; z: number; yaw: number } | null>(null);
   // the quality tier decides renderer options that cannot change later: a new tier is a new scene;
   // environment and motion are pushed into the running scene by the effects below
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the tier rebuilds the scene
@@ -220,6 +222,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
       onTarget: setTarget,
       onInteract: (id) => interactRef.current(id),
       onLock: setLocked,
+      start: lastPose.current ?? undefined,
     });
     scene.current = w;
     w.setGame(gameRef.current);
@@ -231,8 +234,10 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
       visit: (who: Npc | 'pack') => setNpc({ who, line: 0 }),
       game: () => gameRef.current,
       pose: () => w.pose(),
+      look: () => w.look(),
     };
     return () => {
+      lastPose.current = w.pose(); // a new quality tier is a new scene, with the player where they stood
       scene.current = null;
       w.dispose();
       delete (window as unknown as { __tncPlay?: unknown }).__tncPlay;
@@ -505,7 +510,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
   return (
     <div className="shop" data-mode={mode} data-env={settings.env}>
       <div className="shop-sim" data-show={show} inert={show === 'no'} style={show === 'compare' && liveBox ? liveBox : undefined}>
-        <iframe ref={frame} src="/sim/?edition=play" title={t('hud.simTitle')} allow="fullscreen; clipboard-read; clipboard-write" onLoad={() => bridge.current?.hello()} />
+        <iframe ref={frame} src={at('sim/?edition=play')} title={t('hud.simTitle')} allow="fullscreen; clipboard-read; clipboard-write" onLoad={() => bridge.current?.hello()} />
         {mode === 'machine' && !simOwnsExit && (
           <div className="shop-simbar">
             <button type="button" className="hud-btn hud-primary" onClick={() => dispatch({ type: 'EXIT_CONTROL' })}>
@@ -593,7 +598,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
         </div>
 
         {npc && caption && (
-          <section className="npc" aria-live="polite" aria-label={caption.who}>
+          <section className={npc.who === 'pack' ? 'npc npc-person' : 'npc'} aria-live="polite" aria-label={caption.who}>
             <b>{caption.who}</b>
             <p>{prefs.captions ? caption.text : t('n.capOff')}</p>
             <div className="npc-btns">

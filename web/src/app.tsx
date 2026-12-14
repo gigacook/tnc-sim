@@ -6,6 +6,7 @@ import { ApiError } from './lib/api';
 import { AuthProvider, useAuth } from './lib/auth';
 import { Work } from './pages/Work';
 import './styles.css';
+import { ROUTER_BASE } from './lib/base';
 
 // The signed-in pages are only useful with a server, so they load on demand: the machine workspace
 // (and the Play edition) never pay for the editor, the library or the admin page.
@@ -83,7 +84,7 @@ export function mount(home: string, extra: RouteObject[] = []) {
     },
     { path: '/simulator', element: <Navigate to="/work" replace /> },
     { path: '*', element: <Navigate to={home} replace /> },
-  ]);
+  ], ROUTER_BASE ? { basename: ROUTER_BASE } : undefined);
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

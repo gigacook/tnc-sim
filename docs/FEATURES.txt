@@ -178,6 +178,10 @@ PROGRAMMING DIALOGS AND UI (dialogs.js, viz.js, i18n.js, ui.js):
     point.
 
 POLAR BLOCKS (dialogs.js, ui.js; tests/polar.js, browser suite "polar"):
+  - P POLAR soft key on the PRG EDIT row (the keyboard's P key): pressed, it
+    lights and L / C / CT read LP / CP / CTP; the next path key opens the
+    polar dialog (APPR / DEP their P forms); off again after that block or
+    when pressed twice (tests/goals/g1-polar-key.mjs).
   - L then P gives the polar dialog LP (PR, PA, radius compensation, feed,
     M), labelled "Polära koordinater" / "Polar coordinates". A preview line
     shows the block as far as it is answered.
