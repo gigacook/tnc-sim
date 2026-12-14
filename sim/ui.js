@@ -824,7 +824,7 @@ function skClass(a){ const on=(a==='polar'&&S.polarArm)||(a==='rawt'&&S.raw)||(a
 /* the P key (426/430 keyboard: P = polar coordinates, manual 6.5): armed, the path keys show and open their polar form */
 const POLAR_OF={'w:L':'LP','w:C':'CP','w:CT':'CTP'};
 function renderSK(){ const tr=window.TNC_I18N?(x=>TNC_I18N.tr(x)):(x=>x);
-  sks.innerHTML=skRows().map(([l,a])=>{ if(S.polarArm&&POLAR_OF[a]) l=POLAR_OF[a]; else if(S.polarArm&&a==='apprdep') l='APPR P\nDEP P'; const k=skKey(a); return `<button class="sk${skClass(a)}" data-a="${esc(a)}">${esc(tr(l.replace(/\n/g,' '))===l.replace(/\n/g,' ')?l:tr(l.replace(/\n/g,' '))).replace(/\n/g,'<br>')}${k?`<small class="kh">${esc(k)}</small>`:''}</button>`; }).join('');
+  sks.innerHTML=skRows().map(([l,a])=>{ if(S.polarArm&&POLAR_OF[a]) l=POLAR_OF[a]; else if(S.polarArm&&a==='apprdep') l='APPR P\nDEP P'; const k=skKey(a); return `<button class="sk${skClass(a)}" data-a="${esc(a)}"${a==='polar'?` aria-pressed="${S.polarArm?'true':'false'}"`:''}>${esc(tr(l.replace(/\n/g,' '))===l.replace(/\n/g,' ')?l:tr(l.replace(/\n/g,' '))).replace(/\n/g,'<br>')}${k?`<small class="kh">${esc(k)}</small>`:''}</button>`; }).join('');
   pageSK(); renderPath(); }
 function renderPath(){
   const el=$('skpath'); if(!el) return; let path=null, back='';

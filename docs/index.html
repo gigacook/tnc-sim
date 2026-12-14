@@ -31,8 +31,10 @@
   .go::after { content: ' →'; transition: margin var(--gc-dur-2) var(--gc-ease-out); }
   a.door:hover .go::after { margin-left: 0.3em; }
   footer { color: var(--gc-muted); font-size: var(--gc-text-sm); }
-  footer a { color: inherit; }
-  @media (prefers-reduced-motion: reduce) { a.door, .go::after { transition: none; } a.door:hover { transform: none; } }
+  footer a { color: inherit; text-underline-offset: 0.2em; transition: color var(--gc-dur-2) var(--gc-ease-out); }
+  footer a:hover { color: var(--gc-ink); text-decoration-thickness: 2px; }
+  footer a:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { a.door, .go::after, footer a { transition: none; } a.door:hover { transform: none; } }
 </style>
 </head>
 <body>

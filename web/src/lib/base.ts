@@ -11,4 +11,8 @@ export const ROUTER_BASE = BASE.replace(/\/$/, '');
 
 /** A static build without tnc-server behind it (GitHub Pages: scripts/build-site.mjs sets VITE_TNC_NO_SERVER=1):
  *  the account and library calls are not made at all. */
+/** The landing film's formats this build has ('webm,mp4', or '' without public/play/hero.*): vite.config.ts sets it
+ *  from the files, so the landing never asks for a film that is not there (no 404 in the console). */
+export const FILM: string[] = ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TNC_FILM ?? '').split(',').filter(Boolean);
+
 export const NO_SERVER: boolean = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TNC_NO_SERVER === '1';

@@ -79,8 +79,11 @@ export default defineConfig(({ mode }) => {
           '^/sim(/|$)': { target: SERVER ?? 'http://127.0.0.1:8426', changeOrigin: false },
         }
       : undefined;
+  // the optional landing film (media/landing-hyperframes/render.mjs writes it to public/play/): its formats in this build
+  const film = ['webm', 'mp4'].filter((x) => existsSync(join(HERE, 'public', 'play', `hero.${x}`))).join(',');
   return {
     root: HERE,
+    define: { 'import.meta.env.VITE_TNC_FILM': JSON.stringify(film) },
     // TNC_BASE: the path an edition build is served under (scripts/build-site.mjs: /tnc-sim/shop/ on GitHub Pages)
     base: ed && process.env.TNC_BASE ? process.env.TNC_BASE : '/',
     plugins: [react(), ...(ed ? [edition(ed, outDir)] : [])],

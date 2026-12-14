@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { htmlLang, LANG_NAMES, LANGS, type Lang } from '../lib/bridge';
 import type { T } from './strings';
-import { at } from '../lib/base';
+import { at, FILM } from '../lib/base';
 
 const TEETH = Array.from({ length: 12 }, (_, i) => i * 30);
 const FLUTES = [0, 90, 180, 270];
@@ -16,13 +16,14 @@ interface Props {
 
 /**
  * The Play landing: a structural grid (exposed rails, ruled cells, registration marks) around one START.
- * Behind it a muted looping film, when the build has one at /play/hero.mp4 (+ .webm) with /play/hero-poster.jpg.
+ * Behind it a muted looping film, when the build has one at /play/hero.mp4 (+ .webm) with /play/hero-poster.jpg
+ * (FILM, from the files at build time: a build without them never asks for them).
  * Without those files the drawn grid is the background. Reduced motion shows the poster (or the grid) only.
  */
 export function Landing({ t, lang, setLang, reduced, onStart }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const start = useRef<HTMLButtonElement>(null);
-  const [film, setFilm] = useState<'unknown' | 'ok' | 'none'>('unknown');
+  const [film, setFilm] = useState<'unknown' | 'ok' | 'none'>(FILM.length ? 'unknown' : 'none');
   const [poster, setPoster] = useState(true);
   const [paused, setPaused] = useState(false);
 
@@ -86,9 +87,10 @@ export function Landing({ t, lang, setLang, reduced, onStart }: Props) {
             onPlay={() => setPaused(false)}
             onPause={() => setPaused(true)}
           >
-            <source src={at('play/hero.webm')} type="video/webm" />
-            {/* the last source failing means no film in this build: the drawn grid stays */}
-            <source src={at('play/hero.mp4')} type="video/mp4" onError={() => setFilm('none')} />
+            {FILM.map((x, i) => (
+              // the last source failing means the film does not play here: the drawn grid stays
+              <source key={x} src={at(`play/hero.${x}`)} type={`video/${x}`} onError={i === FILM.length - 1 ? () => setFilm('none') : undefined} />
+            ))}
           </video>
         )}
         <div className="land-shade" />
