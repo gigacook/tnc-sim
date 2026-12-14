@@ -1,1 +1,1 @@
-{"pixelsAllowed": ["sim/sim-shell.html"], "ignore": ["index.html", "docs/index.html"]}
+{"pixelsAllowed": ["sim/sim-shell.html"], "ignore": ["index.html", "docs/sim/index.html", "docs/shop/**", "web/public/play/assets/**"], "parseIgnore": [{"path": ".github/workflows/*.yml", "why": "read by GitHub Actions only; no local program reads it"}]}
