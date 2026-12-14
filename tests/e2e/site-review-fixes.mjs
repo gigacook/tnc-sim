@@ -55,7 +55,7 @@ try {
   const e = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   const q = await e.newPage();
   await q.goto(site.url);
-  const link = q.locator('footer a').first();
+  const link = q.locator('footer a:visible').first(); // one language shows at a time (entry language toggle)
   const look = () => link.evaluate((a) => { const s = getComputedStyle(a); return [s.color, s.textDecorationLine, s.textDecorationColor, s.textDecorationThickness, s.backgroundColor].join('|'); });
   const rest = await look();
   await link.hover(); await q.waitForTimeout(150);

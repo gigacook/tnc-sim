@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- The site's front door (GitHub Pages, /docs on main): pick the simulator or the live shop.
      Source: site/index.html; scripts/build-site.mjs copies it to docs/index.html with tokens.css beside it. -->
-<html lang="sv" data-theme="dark">
+<html lang="sv" data-lang="sv" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,36 +34,63 @@
   footer a { color: inherit; text-underline-offset: 0.2em; transition: color var(--gc-dur-2) var(--gc-ease-out); }
   footer a:hover { color: var(--gc-ink); text-decoration-thickness: 2px; }
   footer a:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+  /* one language at a time: html[data-lang] picks the [data-l] copies to show */
+  html[data-lang="sv"] [data-l="en"], html[data-lang="en"] [data-l="sv"] { display: none; }
+  .langs { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--gc-line); border-radius: var(--gc-radius-md); float: right; }
+  .langs button { min-width: 44px; min-height: 32px; padding: 0 var(--gc-space-2); border: 0; border-radius: var(--gc-radius-sm); background: transparent;
+    color: var(--gc-muted); font: 600 var(--gc-text-xs)/1 var(--gc-font-mono); letter-spacing: 0.12em; cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: var(--gc-surface); color: var(--gc-ink); }
+  .langs button:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 2px; }
+  /* the subheader is one row where the card is wide enough; a phone may wrap it rather than scroll sideways */
+  @media (min-width: 48rem) { .txt p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
   @media (prefers-reduced-motion: reduce) { a.door, .go::after, footer a { transition: none; } a.door:hover { transform: none; } }
 </style>
 </head>
 <body>
 <header>
+  <div class="langs" role="group" aria-label="Språk / Language">
+    <button type="button" data-set="sv" aria-pressed="true" lang="sv">SV</button>
+    <button type="button" data-set="en" aria-pressed="false" lang="en">EN</button>
+  </div>
   <p>HEIDENHAIN TNC 426 / 430 · Klartext</p>
-  <h1>Välj ingång <span lang="en" style="color: var(--gc-muted); font-weight: 500">/ choose your way in</span></h1>
+  <h1><span data-l="sv" lang="sv">Välj ingång</span><span data-l="en" lang="en">Choose your way in</span></h1>
 </header>
 <main>
   <a class="door" data-entry="sim" href="sim/">
     <img src="shots/business-workspace.png" alt="" width="1600" height="900">
     <span class="txt">
       <span class="tag">Business</span>
-      <h2>Simulatorn <span lang="en">· Simulator</span></h2>
-      <p>Programmet till vänster, 3D-grafiken till höger. Skriv, kör och se verktyget ta bort material. Fungerar utan internet.</p>
-      <p lang="en">The control and the 3D view, straight away. Works offline.</p>
-      <span class="go">Öppna simulatorn</span>
+      <h2><span data-l="sv" lang="sv">Simulatorn</span><span data-l="en" lang="en">Simulator</span></h2>
+      <p data-l="sv" lang="sv">Styrsystemet och 3D-vyn, direkt. Fungerar utan internet.</p>
+      <p data-l="en" lang="en">The control and the 3D view, straight away. Works offline.</p>
+      <span class="go"><span data-l="sv" lang="sv">Öppna simulatorn</span><span data-l="en" lang="en">Open the simulator</span></span>
     </span>
   </a>
   <a class="door" data-entry="shop" href="shop/">
     <img src="shots/play-workshop.jpg" alt="" width="1600" height="900">
     <span class="txt">
       <span class="tag">Play · live</span>
-      <h2>Verkstaden <span lang="en">· Live shop</span></h2>
-      <p>Gå runt i verkstaden, byt verktyg, fyll på olja och kör programmen på två maskiner med TNC 426 och TNC 430.</p>
-      <p lang="en">Walk the shop floor, change tools, keep the machines running.</p>
-      <span class="go">Gå in i verkstaden</span>
+      <h2><span data-l="sv" lang="sv">Verkstaden</span><span data-l="en" lang="en">Live shop</span></h2>
+      <p data-l="sv" lang="sv">Gå runt i verkstaden, byt verktyg, håll maskinerna igång.</p>
+      <p data-l="en" lang="en">Walk the shop floor, change tools, keep the machines running.</p>
+      <span class="go"><span data-l="sv" lang="sv">Gå in i verkstaden</span><span data-l="en" lang="en">Enter the shop</span></span>
     </span>
   </a>
 </main>
-<footer>En simulator för utbildning, inte knuten till HEIDENHAIN · <a href="https://github.com/gigacook/tnc-sim">källkod</a> · made by gigacook</footer>
+<footer><span data-l="sv" lang="sv">En simulator för utbildning, inte knuten till HEIDENHAIN · <a href="https://github.com/gigacook/tnc-sim">källkod</a></span><span data-l="en" lang="en">A training simulator, not affiliated with HEIDENHAIN · <a href="https://github.com/gigacook/tnc-sim">source</a></span> · made by gigacook</footer>
+<script>
+  // language: the saved choice, else the browser's (sv for Swedish, en otherwise); the buttons switch and remember it
+  (() => {
+    const root = document.documentElement, titles = { sv: 'TNC 426/430 · välj ingång', en: 'TNC 426/430 · choose your way in' };
+    const set = (l) => {
+      root.dataset.lang = l; root.lang = l; document.title = titles[l];
+      for (const b of document.querySelectorAll('.langs button')) b.setAttribute('aria-pressed', String(b.dataset.set === l));
+      try { localStorage.setItem('tnc-entry-lang', l); } catch {}
+    };
+    let saved = null; try { saved = localStorage.getItem('tnc-entry-lang'); } catch {}
+    set(saved === 'sv' || saved === 'en' ? saved : (navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
+    for (const b of document.querySelectorAll('.langs button')) b.addEventListener('click', () => set(b.dataset.set));
+  })();
+</script>
 </body>
 </html>
