@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The GitHub Pages site in docs/ (served from main at https://gigacook.github.io/tnc-sim/):
  *
- *   docs/index.html   the entry choice (source: site/index.html) with docs/tokens.css (from web/src/tokens.css)
+ *   docs/index.html   the entry choice (source: site/index.html; the design library is inlined by tools/sync-brand.mjs)
  *   docs/sim/         the single-file simulator (python build.py writes it)
  *   docs/shop/        the Play edition, the live shop, built for the path /tnc-sim/shop/
  *   docs/shop/play/pack/pack.json   the father-and-son scene (source: site/pack.json)
@@ -34,5 +34,4 @@ copyFileSync(join(ROOT, 'site', 'pack.json'), join(shop, 'play', 'pack', 'pack.j
 
 // the front door
 copyFileSync(join(ROOT, 'site', 'index.html'), join(DOCS, 'index.html'));
-copyFileSync(join(ROOT, 'web', 'src', 'tokens.css'), join(DOCS, 'tokens.css'));
 console.log(`site: docs/index.html (entry), docs/sim/ (simulator), docs/shop/ (live shop for ${SITE_BASE}shop/)`);
