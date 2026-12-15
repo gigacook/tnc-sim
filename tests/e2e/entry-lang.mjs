@@ -19,11 +19,11 @@ try {
   const p = await ctx.newPage();
   await p.goto(site.url);
   const sv = await shown(p);
-  c.ok(sv.length === 2 && sv[0].startsWith('Styrsystemet') && sv[1].startsWith('Gå runt'), 'a Swedish browser opens in Swedish, two subheaders', sv.join(' | '));
+  c.ok(sv.length === 2 && sv[0].startsWith('Styrsystemet') && sv[1].startsWith('Verkstadsgolv'), 'a Swedish browser opens in Swedish, two subheaders', sv.join(' | '));
   c.ok((await rows(p)).every((n) => n === 1), 'Swedish subheaders are one row at 1280 px', (await rows(p)).join(','));
   await p.click('.langs button[data-set="en"]');
   const en = await shown(p);
-  c.ok(en[0] === 'The control and the 3D view, straight away. Works offline.' && en[1] === 'Walk the shop floor, change tools, keep the machines running.', 'EN shows the English short lines', en.join(' | '));
+  c.ok(en[0] === 'Control and 3D view · offline' && en[1] === 'Shop floor, tools, machines', 'EN shows the English short lines', en.join(' | '));
   c.ok((await rows(p)).every((n) => n === 1), 'English subheaders are one row at 1280 px', (await rows(p)).join(','));
   c.ok((await p.getAttribute('.langs button[data-set="en"]', 'aria-pressed')) === 'true' && (await p.getAttribute('html', 'lang')) === 'en', 'aria-pressed and html lang follow the choice');
   await p.reload();
