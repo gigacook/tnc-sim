@@ -51,7 +51,7 @@ var TNC_CALLOUTS = (function () {
     function labelStyle(color) {
       return 'position:absolute;left:0;top:0;transform:translate(-99999px,-99999px);' +
         'max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;background:rgba(22,29,41,0.92);border-left:3px solid ' + color + ';' +
-        'color:#f2f6fb;font:600 11px/1.35 "IBM Plex Sans",-apple-system,sans-serif;' +
+        'color:#f2f6fb;font:600 12px/1.35 "IBM Plex Sans",-apple-system,sans-serif;' +
         'letter-spacing:.02em;padding:3px 8px;border-radius:2px;white-space:nowrap;' +
         'box-shadow:0 1px 6px rgba(0,0,0,.55);pointer-events:none;will-change:transform;';
     }

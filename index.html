@@ -86,7 +86,7 @@ button{cursor:pointer}
 svg.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter}
 svg.ic.solid{fill:currentColor;stroke:none}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
-.skip{position:absolute;left:8px;top:-60px;z-index:100;background:var(--gc-accent-fill);color:var(--gc-on-accent);padding:8px 12px;border-radius:var(--gc-radius-btn)}
+.skip{position:absolute;left:8px;top:-60px;z-index:100;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;background:var(--gc-accent-fill);color:var(--gc-on-accent);padding:8px 12px;border-radius:var(--gc-radius-btn)}
 .skip:focus{top:8px}
 a{color:var(--gc-accent)}
 
@@ -324,6 +324,7 @@ html[data-tips="off"] .tb small{display:none}
 /* the run position: a ruler with a tick every tenth */
 .scrub{width:100%;accent-color:var(--gc-accent);margin:0;height:18px;
   background:repeating-linear-gradient(90deg,var(--gc-line-strong) 0 1px,transparent 1px 10%) 0 100%/100% 4px no-repeat}
+@media (pointer:coarse){.scrub{height:44px}}  /* a finger-sized run-position slider on touch screens */
 .spd{display:flex;gap:1px;margin-left:auto}
 .spd button{font-family:var(--gc-font-mono);font-size:12.5px;padding:0 9px;background:transparent;border:1px solid var(--gc-line);color:var(--gc-ink-2);border-radius:var(--gc-radius-btn);min-height:28px}
 .spd button[data-on="1"]{background:var(--gc-fill);border-color:var(--gc-line-strong);color:var(--gc-ink);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
@@ -527,7 +528,7 @@ html[data-tips="off"] .sb-hint{display:none}
 .setup-bd .olist button[aria-pressed="true"]{font-weight:700;box-shadow:var(--gc-inset-l2-accent)}
 .setup-ft{display:flex;gap:8px;align-items:center;padding:10px 14px 12px}
 .setup-ft .grow{flex:1}
-.setup-nt{font-size:11px;line-height:15px;color:var(--gc-ink-2);padding:0 14px 12px;margin:0}
+.setup-nt{font-size:12px;line-height:16px;color:var(--gc-ink-2);padding:0 14px 12px;margin:0}
 /* AI model picker (ui.js mp*): recommended model, quick picks, sortable / filterable table, free id */
   background:transparent;border:1px solid var(--gc-line-strong);color:var(--gc-ink)}
 .ai-spin{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;margin-right:6px;vertical-align:-1px}
@@ -674,7 +675,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .ovl-tl{top:5px;left:6px}.ovl-tr{top:5px;right:6px}
   .ovl-dro{left:6px;bottom:24px;max-width:calc(100% - 12px);gap:2px 8px;padding:3px 6px}
   .ovl-dro .drow{font-size:12.5px;gap:3px;padding:0 0 0 4px;background:none}
-  .lgd{bottom:4px;left:6px;font-size:11px}
+  .lgd{bottom:4px;left:6px;font-size:12px}
 }
 @media (max-width:600px){ .hdr-menu [data-i18n="btn.menu"]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} .hdr-menu{min-width:48px;justify-content:center} }
 @media (min-width:601px) and (max-width:900px){
@@ -9187,7 +9188,7 @@ var TNC_CALLOUTS = (function () {
     function labelStyle(color) {
       return 'position:absolute;left:0;top:0;transform:translate(-99999px,-99999px);' +
         'max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;background:rgba(22,29,41,0.92);border-left:3px solid ' + color + ';' +
-        'color:#f2f6fb;font:600 11px/1.35 "IBM Plex Sans",-apple-system,sans-serif;' +
+        'color:#f2f6fb;font:600 12px/1.35 "IBM Plex Sans",-apple-system,sans-serif;' +
         'letter-spacing:.02em;padding:3px 8px;border-radius:2px;white-space:nowrap;' +
         'box-shadow:0 1px 6px rgba(0,0,0,.55);pointer-events:none;will-change:transform;';
     }
