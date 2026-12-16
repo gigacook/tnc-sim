@@ -45,7 +45,7 @@ const MARKERS = [
   'tnc.play.save.v1',
   'tnc.edition.play.v1',
   'edition=play',
-  '/play/pack',
+  'play/pack/pack.json',
   'hero-poster',
   'hero.mp4',
   'before-main',
