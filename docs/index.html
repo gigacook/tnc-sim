@@ -6,8 +6,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TNC 426/430 · välj ingång</title>
+<title>TNC 426/430 · simulator i webbläsaren</title>
 <meta name="description" content="HEIDENHAIN TNC 426/430 simulator in the browser: the simulator itself, or the live shop you walk around in.">
+<link rel="preload" as="image" href="hero/loop-poster.webp">
 <link rel="icon" href="shop/favicon.svg" type="image/svg+xml">
 <style id="gc-brand">
 /* ==== tokens.css from gigacook core brand/unified ==== */
@@ -82,6 +83,34 @@ html[data-theme="dark"], [data-theme="dark"], .dark,
   --gc-filetype-html: light-dark(#E6EFFF, #242B3B);
   --gc-filetype-md: light-dark(#F4EAFB, #302737);
   --gc-filetype-image: light-dark(#FDE8EF, #38252C);
+  /* Chart series (owner links 47, 52): series 1 is the accent, 2 to 6 are
+     IBM Carbon grades (@carbon/colors 11.63, Apache-2.0) in a fixed order:
+     magenta, yellow, purple, teal, orange. Light grades 50 to 70, dark 50 to
+     60: each mark >= 3:1 on canvas, adjacent pairs pass the dataviz
+     validator for colour-blind separation. Data marks only, never chrome or
+     text; a legend or direct labels always. */
+  --gc-chart-1: var(--gc-accent);
+  --gc-chart-2: light-dark(#D02670, #EE5396);
+  --gc-chart-3: light-dark(#B28600, #8E6A00);
+  --gc-chart-4: #8A3FFC;
+  --gc-chart-5: #009D9A;
+  --gc-chart-6: light-dark(#8A3800, #EB6200);
+  /* Sequential ramp, one hue (Carbon blue), 1 = least, 5 = most. Two grades
+     per step, as IBM counts contrast in steps: light 40 to 80, dark 70 to 30
+     (the anchor flips so most is brightest on dark). */
+  --gc-seq-1: light-dark(#78A9FF, #0043CE);
+  --gc-seq-2: light-dark(#4589FF, #0F62FE);
+  --gc-seq-3: light-dark(#0F62FE, #4589FF);
+  --gc-seq-4: light-dark(#0043CE, #78A9FF);
+  --gc-seq-5: light-dark(#002D9C, #A6C8FF);
+  /* Diverging ramp: 1 and 2 below the baseline (Carbon magenta), 3 the
+     neutral grey midpoint, 4 and 5 above (Carbon cyan). Equal steps per arm:
+     light 40 and 70, dark 60 and 30. */
+  --gc-div-1: light-dark(#9F1853, #FFAFD2);
+  --gc-div-2: light-dark(#FF7EB6, #D02670);
+  --gc-div-3: light-dark(#C6C6C6, #525252);
+  --gc-div-4: light-dark(#33B1FF, #0072C3);
+  --gc-div-5: light-dark(#00539A, #82CFFF);
   /* System faces only; serif is opt-in for a hero (D4). */
   --gc-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter",
     "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -129,6 +158,14 @@ html[data-theme="dark"], [data-theme="dark"], .dark,
   --gc-radius-xl: 5px;
   --gc-radius-btn: 2px;
   --gc-radius-pill: 999px;
+  /* UI icon sizes (owner links 49, 50): Carbon icons are drawn on a 32 px
+     grid and scale down linearly, so only these four sizes; sm inline with
+     13 to 15 px text, md in buttons and nav, lg in toolbars, xl for an empty
+     state glyph. */
+  --gc-icon-sm: 16px;
+  --gc-icon-md: 20px;
+  --gc-icon-lg: 24px;
+  --gc-icon-xl: 32px;
   /* Only floating things (menus, popovers, dialogs) cast one. */
   --gc-shadow-1: 0 1px 2px light-dark(rgb(0 0 0 / .06), rgb(0 0 0 / .5));
   --gc-shadow-2: 0 4px 16px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .55)),
@@ -498,57 +535,69 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
 }
 @media print { .gc-footer { margin-top: var(--gc-space-6); } .gc-footer__cols { display: none; } }
 /* gc-footer:css:end */
-.gc-footer__list a { min-width: 44px; } /* short link words (Källkod) still get a 44 px wide target */
 
 </style>
 <style>
-  /* Phone first, one column; the 2x grid spacing tokens only; IBM breakpoints md 672 px (42rem) and lg 1056 px (66rem). */
+  /* Phone first, one column; tokens only. Flat: tone steps and space, no boxes, rules or shadows. md 42rem, lg 66rem. */
   *, *::before, *::after { box-sizing: border-box; }
   html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
-  body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 16px/1.5 var(--gc-font-sans); overflow-x: clip; }
+  body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); overflow-x: clip; }
   .skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); z-index: 2; display: inline-flex; align-items: center;
-    min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-surface); color: var(--gc-ink); border: 1px solid var(--gc-line-strong); }
+    min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
   .skip:focus { top: var(--gc-space-2); }
   :focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
   .wrap { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
 
   /* top bar: name left, language switch right */
-  .bar { border-bottom: 1px solid var(--gc-line); }
   .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
   .name { color: var(--gc-ink-2); font-size: var(--gc-text-sm); line-height: var(--gc-leading-sm); }
-  .langs { display: inline-flex; border: 1px solid var(--gc-line); border-radius: var(--gc-radius-md); }
-  .langs button { min-width: 48px; min-height: 44px; padding: 0 var(--gc-space-3); border: 0; border-radius: var(--gc-radius-sm); background: transparent;
+  .langs { display: inline-flex; background: var(--gc-surface); border-radius: var(--gc-radius-btn); }
+  .langs button { min-width: 48px; min-height: 44px; padding: 0 var(--gc-space-3); border: 0; border-radius: var(--gc-radius-btn); background: transparent;
     color: var(--gc-muted); font: 500 var(--gc-text-sm)/1 var(--gc-font-sans); cursor: pointer; }
   .langs button[aria-pressed="true"] { background: var(--gc-fill); color: var(--gc-ink); }
 
-  /* hero: the light display headline with one accent word */
-  .hero { padding: var(--gc-space-8) 0 var(--gc-space-7); }
-  .kicker { margin: 0; color: var(--gc-ink-2); font-size: var(--gc-text-md); line-height: var(--gc-leading-md); }
-  h1 { margin: var(--gc-space-3) 0 0; max-width: 18ch; font: 300 clamp(var(--gc-text-2xl), 7vw, var(--gc-text-3xl))/1.1 var(--gc-font-display);
-    letter-spacing: var(--gc-tracking-display); }
-  h1 em { font-style: normal; color: var(--gc-accent); }
+  /* hero: the fact headline (only the number in the accent), one plain sentence, the real capture loop */
+  .hero { display: grid; gap: var(--gc-space-6); padding: var(--gc-space-6) 0 var(--gc-space-8); }
+  .copy { display: grid; gap: var(--gc-space-4); align-content: center; }
+  h1 { margin: 0; font: 600 clamp(var(--gc-text-xl), 7.6vw, calc(var(--gc-text-3xl) * 1.25))/1.04 var(--gc-font-display);
+    letter-spacing: var(--gc-tracking-display); text-wrap: balance; }
+  h1 b { font-weight: inherit; color: var(--gc-accent); font-variant-numeric: tabular-nums; }
+  .lede { margin: 0; max-width: 40ch; color: var(--gc-ink); }
+  .reel { margin: 0; background: var(--gc-surface); }
+  .reel video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--gc-surface); }
+  .reel figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-3); padding: 0 0 0 var(--gc-space-4);
+    color: var(--gc-ink-2); font-size: var(--gc-text-sm); line-height: var(--gc-leading-sm); }
+  .toggle { flex: none; min-width: 88px; min-height: 44px; padding: 0 var(--gc-space-4); border: 0; border-radius: var(--gc-radius-btn);
+    background: var(--gc-fill); color: var(--gc-ink); font: 500 var(--gc-text-sm)/1 var(--gc-font-sans); cursor: pointer;
+    transition: background-color var(--gc-dur-1) var(--gc-ease); }
+  .toggle:hover { background: var(--gc-hover); }
 
-  /* the two doors: flat tiles on a hairline, one column on a phone, two from md */
-  .doors { display: grid; gap: var(--gc-space-5); padding-bottom: var(--gc-space-8); }
-  a.door { display: grid; grid-template-rows: auto 1fr; text-decoration: none; color: inherit; background: var(--gc-surface);
-    border: 1px solid var(--gc-line); border-radius: var(--gc-radius-md); overflow: hidden;
-    transition: border-color var(--gc-dur-2) var(--gc-ease-out); }
-  a.door:hover { border-color: var(--gc-line-strong); }
-  a.door img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 1px solid var(--gc-line); }
-  .txt { display: grid; gap: var(--gc-space-2); align-content: start; padding: var(--gc-space-5) var(--gc-space-4) var(--gc-space-4); }
+  /* the two doors: their real posters are the links, flat on the canvas */
+  .doors { display: grid; gap: var(--gc-space-7); padding-bottom: var(--gc-space-8); }
+  a.door { display: grid; gap: var(--gc-space-4); align-content: start; text-decoration: none; color: inherit; }
+  .shot { display: block; overflow: hidden; background: var(--gc-surface); }
+  a.door img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+    transition: transform var(--gc-dur-3) var(--gc-ease-out); }
+  a.door:hover img { transform: scale(1.02); }
+  .txt { display: grid; gap: var(--gc-space-2); align-content: start; }
   .tag { color: var(--gc-ink-2); font-size: var(--gc-text-sm); line-height: var(--gc-leading-sm); }
-  h2 { margin: 0; font: 400 var(--gc-text-xl)/var(--gc-leading-xl) var(--gc-font-display); letter-spacing: var(--gc-tracking-tight); }
+  h2 { margin: 0; font: 400 var(--gc-text-xl)/var(--gc-leading-xl) var(--gc-font-serif); letter-spacing: var(--gc-tracking-tight); }
   .txt p { margin: 0; max-width: 66ch; color: var(--gc-ink); }
-  .go { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--gc-space-2); color: var(--gc-accent); font-weight: 500; }
+  .go { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-accent); font-weight: 500; }
   .go::after { content: '→'; margin-left: var(--gc-space-2); transition: transform var(--gc-dur-2) var(--gc-ease-out); }
   a.door:hover .go::after { transform: translateX(var(--gc-space-1)); }
 
-  /* footer: the library's gc-footer; the empty signature line reads --gc-signature from names.css */
-  .gc-footer { margin-top: auto; }
-  .gc-signature { font-size: var(--gc-text-xs); color: var(--gc-muted); }
-  [data-gc-signature]:empty::before { content: var(--gc-signature); }
-  .gc-footer__list a { color: var(--gc-ink-2); }
+  /* footer: the library's gc-footer on a tone step instead of rules; the name returns large over the signature line */
+  .gc-footer { margin-top: auto; border-top: 0; background: var(--gc-surface); }
+  .gc-footer__bottom { border-top: 0; }
+  .gc-footer__list a { min-width: 44px; color: var(--gc-ink-2); } /* short link words (Källkod) still get a 44 px wide target */
+  .big { max-width: 1080px; margin: 0 auto var(--gc-space-6); color: var(--gc-ink); font: 600 clamp(var(--gc-text-2xl), 10vw, calc(var(--gc-text-3xl) * 1.5))/1 var(--gc-font-display);
+    letter-spacing: var(--gc-tracking-display); }
   .note { max-width: 66ch; margin: 0; }
+
+  /* entrances: each part rises once; visible without script, still under reduced motion */
+  .rise { animation: rise var(--gc-dur-slow) var(--gc-ease-out) both; animation-delay: calc(var(--i, 0) * var(--gc-delay-stagger)); }
+  @keyframes rise { from { opacity: 0; transform: translateY(var(--gc-space-4)); } }
 
   /* one language at a time: html[data-lang] picks the [data-l] copies to show */
   html[data-lang="sv"] [data-l="en"], html[data-lang="en"] [data-l="sv"] { display: none; }
@@ -556,23 +605,24 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
   @media (min-width: 42rem) {
     .wrap { padding: 0 var(--gc-space-6); }
     .doors { grid-template-columns: 1fr 1fr; gap: var(--gc-space-6); }
-    .txt { padding: var(--gc-space-5); }
-    /* the subheader is one row where the card is wide enough; a phone wraps it rather than scroll sideways */
-    .txt p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
   @media (min-width: 66rem) {
-    .hero { padding: var(--gc-space-9) 0 var(--gc-space-8); }
+    .hero { gap: var(--gc-space-7); padding: var(--gc-space-8) 0 var(--gc-space-9); }
     .doors { padding-bottom: var(--gc-space-9); }
   }
-  @media (prefers-reduced-motion: reduce) { a.door, .go::after { transition: none; } a.door:hover .go::after { transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .rise { animation: none; }
+    a.door img, .go::after, .toggle { transition: none; }
+    a.door:hover img, a.door:hover .go::after { transform: none; }
+  }
 </style>
 </head>
 <body>
 <a class="skip" href="#main"><span data-l="sv" lang="sv">Till innehållet</span><span data-l="en" lang="en">Skip to content</span></a>
 <header class="bar">
   <div class="wrap">
-    <span class="name">TNC 426/430</span>
-    <div class="langs" role="group" aria-label="Språk / Language">
+    <span class="name rise">TNC 426/430</span>
+    <div class="langs rise" style="--i:1" role="group" aria-label="Språk / Language">
       <button type="button" data-set="sv" aria-pressed="true" lang="sv">SV</button>
       <button type="button" data-set="en" aria-pressed="false" lang="en">EN</button>
     </div>
@@ -580,13 +630,21 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
 </header>
 <main id="main" class="wrap">
   <section class="hero" aria-labelledby="title">
-    <p class="kicker">HEIDENHAIN TNC 426 / 430 · Klartext</p>
-    <h1 id="title"><span data-l="sv" lang="sv">Välj <em>ingång</em></span><span data-l="en" lang="en">Choose your <em>way in</em></span></h1>
+    <div class="copy">
+      <h1 id="title" class="rise"><span data-l="sv" lang="sv"><b>2&nbsp;807</b> riktiga program körs utan fel</span><span data-l="en" lang="en"><b>2,807</b> real programs run without errors</span></h1>
+      <p class="lede rise" style="--i:1"><span data-l="sv" lang="sv">En HEIDENHAIN TNC 426/430 i webbläsaren. Skriv Klartext, tryck Start och se verktyget skära, med styrningens egna felmeddelanden.</span><span data-l="en" lang="en">A HEIDENHAIN TNC 426/430 in the browser. Write Klartext, press Start and watch the tool cut, with the control's own error messages.</span></p>
+    </div>
+    <figure class="reel rise" style="--i:2">
+      <video id="reel" muted loop playsinline preload="metadata" poster="hero/loop-poster.webp" width="1920" height="1080"
+        aria-label="Film, 8 sekunder: simulatorn kör ett Klartext-program och fräser skylten i 3D">
+        <source src="hero/loop.webm" type="video/webm"><source src="hero/loop.mp4" type="video/mp4"></video>
+      <figcaption><span><span data-l="sv" lang="sv">Simulatorn fräser skylten, inspelad som den körs</span><span data-l="en" lang="en">The simulator mills the nameplate, recorded as it runs</span></span><button class="toggle" type="button" id="reeltoggle" aria-pressed="false" aria-controls="reel"></button></figcaption>
+    </figure>
   </section>
   <div class="doors">
     <a class="door" data-entry="sim" href="sim/">
-      <img src="shots/business-workspace.png" alt="" width="1600" height="900">
-      <span class="txt">
+      <span class="shot rise" style="--i:3"><img src="shots/business-workspace.png" alt="" width="1600" height="900"></span>
+      <span class="txt rise" style="--i:5">
         <span class="tag">Business</span>
         <h2><span data-l="sv" lang="sv">Simulatorn</span><span data-l="en" lang="en">Simulator</span></h2>
         <p data-l="sv" lang="sv">Styrsystemet och 3D-vyn · offline</p>
@@ -595,8 +653,8 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
       </span>
     </a>
     <a class="door" data-entry="shop" href="shop/">
-      <img src="shots/play-workshop.jpg" alt="" width="1600" height="900">
-      <span class="txt">
+      <span class="shot rise" style="--i:4"><img src="shots/play-workshop.jpg" alt="" width="1600" height="900"></span>
+      <span class="txt rise" style="--i:6">
         <span class="tag">Play · live</span>
         <h2><span data-l="sv" lang="sv">Verkstaden</span><span data-l="en" lang="en">Live shop</span></h2>
         <p data-l="sv" lang="sv">Verkstadsgolv, verktyg, maskiner</p>
@@ -607,6 +665,7 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
   </div>
 </main>
 <footer class="gc-footer">
+  <p class="big" aria-hidden="true">TNC 426/430</p>
   <div class="gc-footer__cols">
     <nav class="gc-footer__col" aria-label="Produkt / Product">
       <h2 class="gc-footer__head"><span data-l="sv" lang="sv">Produkt</span><span data-l="en" lang="en">Product</span></h2>
@@ -630,15 +689,27 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
 <script>
   // language: the saved choice, else the browser's (sv for Swedish, en otherwise); the buttons switch and remember it
   (() => {
-    const root = document.documentElement, titles = { sv: 'TNC 426/430 · välj ingång', en: 'TNC 426/430 · choose your way in' };
+    const root = document.documentElement, titles = { sv: 'TNC 426/430 · simulator i webbläsaren', en: 'TNC 426/430 · simulator in the browser' };
+    const words = { sv: ['Pausa', 'Spela'], en: ['Pause', 'Play'] };
+    const film = { sv: 'Film, 8 sekunder: simulatorn kör ett Klartext-program och fräser skylten i 3D', en: '8-second film: the simulator runs a Klartext program and mills the nameplate in 3D' };
+    const reel = document.getElementById('reel'), tog = document.getElementById('reeltoggle');
+    const setTog = () => { const p = reel.paused; tog.textContent = words[root.dataset.lang][p ? 1 : 0]; tog.setAttribute('aria-pressed', String(p)); };
     const set = (l) => {
-      root.dataset.lang = l; root.lang = l; document.title = titles[l];
+      root.dataset.lang = l; root.lang = l; document.title = titles[l]; reel.setAttribute('aria-label', film[l]);
       for (const b of document.querySelectorAll('.langs button')) b.setAttribute('aria-pressed', String(b.dataset.set === l));
       try { localStorage.setItem('tnc-entry-lang', l); } catch {}
+      setTog();
     };
     let saved = null; try { saved = localStorage.getItem('tnc-entry-lang'); } catch {}
     set(saved === 'sv' || saved === 'en' ? saved : (navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
     for (const b of document.querySelectorAll('.langs button')) b.addEventListener('click', () => set(b.dataset.set));
+
+    // hero loop: plays while on screen; the button holds it; under reduced motion it stays on the still poster until played
+    const rm = matchMedia('(prefers-reduced-motion: reduce)');
+    let held = false;
+    tog.addEventListener('click', () => { held = !reel.paused; held ? reel.pause() : reel.play().catch(() => {}); setTog(); });
+    reel.addEventListener('play', setTog); reel.addEventListener('pause', setTog);
+    new IntersectionObserver(([en]) => { if (rm.matches || held) return; en.isIntersecting ? reel.play().catch(() => {}) : reel.pause(); }, { threshold: .3 }).observe(reel);
   })();
 </script>
 </body>
