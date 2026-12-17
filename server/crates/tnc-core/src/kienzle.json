@@ -1,0 +1,36 @@
+{
+  "about": "Kienzle constants for the force model (force.rs). kc11 = specific cutting force for a 1 mm chip section, N/mm2; mc = chip thickness factor. Every row names its source row. 'check' is a second source's range for the same group; when kc11 lies outside it the two sources disagree and the engine answers a band. A row without mc cannot give a force: the engine answers unknown.",
+  "sources": {
+    "iscar": "ISCAR, Material groups according to DIN/ISO 513 and VDI 3323, p. 1112, https://www.iscar.com/lms/wp-content/uploads/2021/04/Materials-group.pdf",
+    "sandvik": "Sandvik Coromant, Workpiece materials, https://www.sandvik.coromant.com/en-gb/knowledge/materials/workpiece-materials"
+  },
+  "rows": [
+    { "id": "mild-steel", "label": "Mild steel", "presets": ["steel"], "iso": "P", "kc11": 1350, "mc": 0.21,
+      "source": "iscar: no. 1, P, non-alloy steel and cast steel, free cutting steel, < 0.25 %C, annealed: kc1 1350, mc 0.21",
+      "check": { "lo": 1400, "hi": 3100, "source": "sandvik: ISO P steel, specific cutting force kc1 1400-3100 N/mm2" } },
+    { "id": "low-alloy-steel", "label": "Low-alloy steel", "presets": [], "iso": "P", "kc11": 1775, "mc": 0.24,
+      "source": "iscar: no. 6, P, low alloy steel and cast steel (less than 5% of alloying elements), annealed: kc1 1775, mc 0.24",
+      "check": { "lo": 1400, "hi": 3100, "source": "sandvik: ISO P steel, specific cutting force kc1 1400-3100 N/mm2" } },
+    { "id": "stainless-304", "label": "Stainless 304", "presets": ["stainless"], "iso": "M", "kc11": 2150, "mc": 0.20,
+      "source": "iscar: no. 14, M, stainless steel, austenitic, duplex: kc1 2150, mc 0.20",
+      "check": { "lo": 1800, "hi": 2850, "source": "sandvik: ISO M stainless steel, specific cutting force 1800-2850 N/mm2" } },
+    { "id": "cast-iron", "label": "Cast iron", "presets": ["cast-iron", "cast"], "iso": "K", "kc11": 1350, "mc": 0.28,
+      "source": "iscar: no. 16, K, grey cast iron (GG), pearlitic: kc1 1350, mc 0.28",
+      "check": { "lo": 790, "hi": 1350, "source": "sandvik: ISO K cast iron, specific cutting force 790-1350 N/mm2" } },
+    { "id": "aluminium", "label": "Aluminium 6061, 7075-T6", "presets": ["aluminium", "aerospace"], "iso": "N", "kc11": 800, "mc": 0.25,
+      "source": "iscar: no. 22, N, aluminum wrought alloy, hardenable: kc1 800, mc 0.25",
+      "check": { "lo": 350, "hi": 700, "source": "sandvik: ISO N non-ferrous, specific cutting force 350-700 N/mm2" } },
+    { "id": "brass", "label": "Brass", "presets": ["brass"], "iso": "N", "kc11": 700, "mc": 0.27,
+      "source": "iscar: no. 27, N, copper alloys, brass: kc1 700, mc 0.27",
+      "check": { "lo": 350, "hi": 700, "source": "sandvik: ISO N non-ferrous, specific cutting force 350-700 N/mm2" } },
+    { "id": "titanium", "label": "Titanium Ti-6Al-4V", "presets": ["titanium"], "iso": "S", "kc11": 2110, "mc": 0.22,
+      "source": "iscar: no. 37, S, titanium alloys, alpha+beta alloys hardened, RM 1050: kc1 2110, mc 0.22",
+      "check": { "lo": 1300, "hi": 1400, "source": "sandvik: ISO S, specific cutting force 1300-1400 N/mm2 for titanium" } },
+    { "id": "inconel", "label": "Inconel (nickel based)", "presets": ["turbine"], "iso": "S", "kc11": 3300, "mc": 0.24,
+      "source": "iscar: no. 33-35, S, high temperature alloys, Ni or Co based, annealed / hardened / cast: kc1 3300, mc 0.24",
+      "check": { "lo": 2400, "hi": 3100, "source": "sandvik: ISO S, specific cutting force 2400-3100 N/mm2 for HRSA" } },
+    { "id": "hardened-steel-55hrc", "label": "Hardened steel 55 HRC", "presets": [], "iso": "H", "kc11": 4600, "mc": null,
+      "source": "iscar: no. 38, H, hardened steel, hardened, 55 HRC: kc1 4600, mc not given",
+      "check": { "lo": 2550, "hi": 4870, "source": "sandvik: ISO H hardened steel, specific cutting force 2550-4870 N/mm2" } }
+  ]
+}

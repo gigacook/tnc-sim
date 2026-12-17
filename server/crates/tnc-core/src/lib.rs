@@ -6,6 +6,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 pub mod exec;
+pub mod force;
 pub mod js;
 pub mod parse;
 pub mod sim;
@@ -70,8 +71,9 @@ pub fn machine(id: &str) -> Mach {
 /// A hash of the interpreter source compiled in (this crate + machines.js): stored with every server check,
 /// so a stale report can be told apart from a fresh one. FNV-1a 64, stable across builds and platforms.
 pub fn version() -> String {
-    const SRC: [&str; 9] = [include_str!("lib.rs"), include_str!("exec.rs"), include_str!("sl.rs"), include_str!("parse.rs"), include_str!("sim.rs"),
-        include_str!("stock.rs"), include_str!("js.rs"), include_str!("val.rs"), MACHINES_JS];
+    const SRC: [&str; 11] = [include_str!("lib.rs"), include_str!("exec.rs"), include_str!("sl.rs"), include_str!("parse.rs"), include_str!("sim.rs"),
+        include_str!("stock.rs"), include_str!("js.rs"), include_str!("val.rs"), MACHINES_JS,
+        include_str!("force.rs"), force::TABLE_JSON];
     let mut h: u64 = 0xcbf29ce484222325;
     for s in SRC { for b in s.bytes().filter(|b| *b != b'\r') { h ^= b as u64; h = h.wrapping_mul(0x100000001b3); } }
     format!("{h:016x}")
@@ -288,6 +290,19 @@ pub unsafe extern "C" fn tnc_parse(tp: *const u8, tl: usize) -> usize {
     *out = parse_json(text).into_bytes();
     out.len()
 }
+/// # Safety
+/// The cutting-force model (force.rs): {material, hm, ap, ae, vf, n, rake} as UTF-8 JSON from `tnc_alloc`;
+/// the answer {known, ...} or {known:false, answer:"unknown", reason} is read with `tnc_out`.
+#[no_mangle]
+pub unsafe extern "C" fn tnc_force(ip: *const u8, il: usize) -> usize {
+    let input = std::str::from_utf8_unchecked(std::slice::from_raw_parts(ip, il));
+    put_out(force::forces_json(input))
+}
+/// # Safety
+/// The force table with its sources as JSON, read with `tnc_out`.
+#[no_mangle]
+pub unsafe extern "C" fn tnc_force_table() -> usize { put_out(force::table_json()) }
+
 /// # Safety
 /// Pointer to the last result.
 #[no_mangle]

@@ -133,7 +133,13 @@ var TNC_ENGINE = (function () {
   };
 
   var SIM = { expand: expand, grid: STOCK.grid, analyse: analyse, isCone: function (t) { return !!CONE[t]; } };
-  var api = { init: init, load: load, ready: function () { return !!ex; }, run: run, parse: parse, TOOLS: TOOLS, SIM: SIM, STOCK: STOCK };
+  /* cutting forces (tnc-core force.rs, Kienzle, kienzle.json): forces({material, hm, ap, ae, vf, n, rake}) ->
+     {known:true, material, kc, force, power, torque, band, source} or {known:false, answer:'unknown', reason}; table() -> {rows} */
+  var FORCE = {
+    forces: function (cut) { return call('tnc_force', [JSON.stringify(cut || {})]); },
+    table: function () { if (!ex) throw new Error('TNC engine not loaded'); return result(ex.tnc_force_table()); },
+  };
+  var api = { init: init, load: load, ready: function () { return !!ex; }, run: run, parse: parse, TOOLS: TOOLS, SIM: SIM, STOCK: STOCK, FORCE: FORCE };
   /* node: load the module next to this file (tests, the server's build); TNC_WASM picks another build */
   if (typeof module !== 'undefined' && typeof require === 'function' && typeof process !== 'undefined') {
     try {
