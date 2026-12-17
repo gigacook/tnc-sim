@@ -172,7 +172,7 @@ Ako pritisnete Pokreni u režimu PRG IZMENA, simulator odgovara `REŽIM PROGRAMI
 
 1. Pritisnite `2` za TEST ili `4` za CEO PROGRAM.
 2. Pritisnite RAZMAK ili Pokreni. Pritisnite ponovo za pauzu.
-3. Izaberite brzinu tasterima `5` do `9`: 1×, 4×, 16×, 64× i MAX.
+3. Izaberite brzinu tasterima `5` do `9`: 1×, 4×, 16×, 50× i MAX (plaćeni plan; besplatno radi u 1×, realno vreme, a alat menjate ručno).
 4. Povucite klizač ispod grafike, ili pritisnite `←` i `→`, da se krećete napred i nazad kroz izvršavanje. Kada idete unazad, pripremak se ponovo izgrađuje.
 5. Pritisnite `R` ili Zaustavi da krenete od početka.
 
@@ -781,7 +781,7 @@ Prečice važe u radnom prostoru mašine dok nijedno polje za tekst nema fokus. 
 | `R` | zaustavlja i vraća na početak |
 | ESC | pauzira; zatvara alarm, dijalog ili tablu |
 | `←` `→` | kreće se nazad i napred kroz izvršavanje; sa SHIFT pet puta dalje |
-| `5` do `9` | brzina 1×, 4×, 16×, 64×, MAX |
+| `5` do `9` | brzina 1×, 4×, 16×, 50×, MAX (plaćeno; besplatno: 1×) |
 | `+` `-` | korekcija pomaka naviše i naniže u koracima od 10 % |
 | `G` | menja prikaz: 3D, odozgo, spreda, sa strane |
 | `V` | prikazuje program kao dijagram toka |

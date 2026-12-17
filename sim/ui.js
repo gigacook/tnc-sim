@@ -11,6 +11,8 @@
 const $=id=>document.getElementById(id);
 const T=k=>window.TNC_I18N?TNC_I18N.t(k):k;           // shell text (i18n.js SHELL)
 const TR=m=>window.TNC_I18N?TNC_I18N.tr(m):m;         // UPPERCASE control text (i18n.js TR)
+/* the plan tier (tier.js): free = the old machine (real time, tools by hand), paid = fast forward, jump, the tool changer */
+const TIER=window.TNC_TIER||{get:()=>'paid',paid:()=>true,speedOk:()=>true,on:null};
 /* text written here in English, shown in the interface language (i18n.js TX); v fills {name} places */
 const X=(m,v)=>window.TNC_I18N?TNC_I18N.x(m,v):(v?m.replace(/\{(\w+)\}/g,(a,k)=>v[k]==null?a:String(v[k])):m);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -629,16 +631,31 @@ function stepFor(block){                                 // the next time this b
   const E=EX(), from=S.k||0; for(let k=from;k<E.length;k++) if(E[k]===block) return k;
   for(let k=0;k<E.length;k++) if(E[k]===block) return k; return -1;
 }
-function reset(){ S.running=false; hideAlarm(); if(FXO) FXO.clear(); S.k=0; selectStep(0); setState('READY'); }
+function reset(){ S.running=false; S.stepTo=null; S.handAt=null; hideAlarm(); if(FXO) FXO.clear(); S.k=0; selectStep(0); setState('READY'); }
 /* interlock (bridge tnc:lock, the Play edition): while locked NC START is refused and the reason is shown. Not part of the interpreter. */
 function setLock(on,reason){ S.lock=on?{reason:String(reason||'').slice(0,160)}:null; if(S.lock&&S.running) stop();
   const el=$('sb-lock'), txt=S.lock?T('lock.title')+' · '+(S.lock.reason||T('lock.default')):'';
   if(el){ el.hidden=!S.lock; el.textContent=txt; } $('b-start').setAttribute('aria-disabled',S.lock?'true':'false');
   if(!S.lock) hideAlarm('warn'); return !!S.lock; }
+/* free tier (P3 part 2): a tool change is done by hand, on Play's walk (hand.js). Not in TEST RUN (no spindle moves
+   there) and not in the Play edition (its workshop is the hand change). S.inSpindle: the tool that is physically in. */
+function handNeeded(){ return !TIER.paid()&&S.mode!=='test'&&!!window.TNC_HAND&&((SET&&SET.edition)||'core')!=='play'; }
+function toolChanges(){ if(S._tcFor===S.segs) return S._tc; const out=[]; let prev=0;
+  for(const sg of S.segs){ if(sg.tool&&sg.tool!==prev){ out.push({t:sg.t0,tool:sg.tool}); prev=sg.tool; } }
+  S._tcFor=S.segs; S._tc=out; return out; }
+function handGate(from,to){ if(!handNeeded()) return null;
+  for(const c of toolChanges()){ if(c.t<from-1e-9) continue; if(c.t>to+1e-9) break; if(c.tool!==S.inSpindle) return c; }
+  return null; }
+function handHold(c){ S.running=false; S.handAt=c; setState(T('hand.state'));
+  TNC_HAND.open({tool:c.tool,from:S.inSpindle,machine:S.machine,label:M().label,tools:mtools()},()=>{
+    S.inSpindle=c.tool; S.handAt=null; say(T('hand.done')); hideAlarm();
+    if(locked()) return; S.running=true; setState(S.stepTo?'SINGLE BLOCK':(S.mode==='single'?'SINGLE BLOCK':'RUNNING')); }); }
 function locked(){ if(!S.lock) return false; showAlarm('warn',T('lock.title'),S.lock.reason||T('lock.default'),6000); beep('warn'); return true; }
 function start(){
   if(locked()) return;
   if(!S.segs.length){ say('NO MOVES TO RUN'); return; }
+  if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }   // free: the tool change by hand is not done yet
+  S.stepTo=null;
   if(S.t>=S.total-1e-6){ seek(0,false); if(FXO) FXO.clear(); }
   hideAlarm('crash'); S.running=true; setState(S.mode==='single'?'SINGLE BLOCK':'RUNNING');
   if(S.speed===0) runMax();
@@ -651,10 +668,16 @@ function stepBlock(){                                   // NC START in SINGLE-BL
   if(locked()) return;
   const E=EX(); if(!E.length) return;
   let k=S.k==null?stepFor(S.cursor):S.k; if(k<0) k=0;
-  if(E[k]!==S.cursor){ const k2=stepFor(S.cursor); if(k2>=0) k=k2; }
+  if(TIER.paid()&&E[k]!==S.cursor){ const k2=stepFor(S.cursor); if(k2>=0) k=k2; }   // free: no jump to a block, the next block is the next block
   if(k>=E.length){ setState('PROGRAM END'); return; }
+  if(!TIER.paid()){                                      // free: the block runs at real time (tick), tool change by hand included
+    if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }
+    S.stepTo={t:startT(k+1),k}; S.running=true; setState('SINGLE BLOCK'); return; }
   S.running=false; seek(startT(k+1),true);              // runs step k (crash events stop it where they happen)
   if(/CRASH/.test($('run-state').textContent)) return;
+  stepDone(k);
+}
+function stepDone(k){ const E=EX(); S.stepTo=null; S.running=false;
   S.k=k+1; S.cursor=S.k<E.length?E[S.k]:Math.max(0,S.res.blocks.length-1); S.execB=S.cursor; markRows(true); flowHighlight(); traceFor(S.cursor);
   setState(S.k>=E.length?'PROGRAM END':'SINGLE BLOCK');
 }
@@ -666,7 +689,7 @@ function runState(){ const s=S.seg, e=toolEntry(curToolT), p=S.pos, u=s?clamp((S
     pos:p?{x:+p.x.toFixed(4),y:+p.y.toFixed(4),z:+p.z.toFixed(4),a:+ax('a').toFixed(4),b:+ax('b').toFixed(4)}:null,
     spindle:{on:sp!==0,rpm:s&&s.sRpm!=null?+s.sRpm:Math.abs(sp)}, coolant:!!(s&&s.coolant),
     progress:S.total>0?+clamp(S.t/S.total,0,1).toFixed(4):0, errors:(S.res&&S.res.errors?S.res.errors.length:0)+S.events.filter(x=>x.sev==='crash').length,
-    done:S.total>0&&S.t>=S.total-1e-6, locked:!!S.lock}; }
+    done:S.total>0&&S.t>=S.total-1e-6, locked:!!S.lock, tier:TIER.get()}; }
 
 /* ================= alarms ================= */
 const alarmEl=$('alarm'); let alarmT=0;
@@ -729,7 +752,7 @@ function markRows(scroll){
 }
 /* TEST / SINGLE-BLOCK / FULL-RUN: moving the block cursor moves the machine to the end of that block */
 function followCursor(){                                // run modes: selecting a block puts the machine just before it
-  if(S.mode==='edit'||S.running) return;
+  if(S.mode==='edit'||S.running||!TIER.paid()) return;   // free: the cursor moves, the machine stays where it is
   const k=stepFor(S.cursor); if(k>=0) selectStep(k);
 }
 function moveCursor(i){ S.cursor=clamp(i,0,Math.max(0,S.res.blocks.length-1)); markRows(); }
@@ -761,7 +784,7 @@ function renderChecks(){
   $('elist').innerHTML=items.length?items.map((x,i)=>`<div class="${x.cls}" data-k="${i}">${T('chk.block')} ${nOf(x.block)} &nbsp;${esc(TR(x.msg))}</div>`).join('')
     :`<div class="ok">${T('chk.ok')}</div>`;
   $('elist').onclick=e=>{ const d=e.target.closest('[data-k]'); if(!d) return; const x=items[+d.dataset.k];
-    moveCursor(x.block); if(x.t!=null){ S.running=false; seek(Math.max(0,x.t-1e-3),false); } };
+    moveCursor(x.block); if(x.t!=null&&TIER.paid()){ S.running=false; seek(Math.max(0,x.t-1e-3),false); } };
 }
 const CMPF=[['cycleTime','kv.cycletime'],['pathFeed','kv.feed'],['pathRapid','kv.rapid'],['moveCount','kv.moves'],['minZ','kv.minz'],['removedVolume','kv.removed']];
 function statsNow(){ return Object.assign({},S.res.stats||{},{removedVolume:removedNow()}); }
@@ -1150,7 +1173,7 @@ function flowUpdate(){ if(FLOW&&S.flowView&&S.res) try{ FLOW.update(S.res,S.ex);
 function flowHighlight(){ if(FLOW&&S.flowView) try{ FLOW.highlight(S.running?S.execB:S.cursor); }catch(e){} }
 function toggleFlow(){
   if(!window.TNC_FLOW){ say('FLOW VIEW IS NOT IN THIS BUILD YET'); return; }
-  if(!FLOW){ try{ FLOW=TNC_FLOW.create($('flow'),{}); FLOW.onSelect=i=>{ moveCursor(i); const s=S.segs.find(x=>x.block===i); if(s&&!S.running) seek(s.t0+1e-6,false); }; }
+  if(!FLOW){ try{ FLOW=TNC_FLOW.create($('flow'),{}); FLOW.onSelect=i=>{ moveCursor(i); const s=S.segs.find(x=>x.block===i); if(s&&!S.running&&TIER.paid()) seek(s.t0+1e-6,false); }; }
     catch(e){ say('FLOW VIEW FAILED TO START'); return; } }
   S.flowView=!S.flowView; if(S.mgt) closeMgt();
   plist.hidden=S.flowView; $('flow').hidden=!S.flowView; $('b-view').setAttribute('aria-pressed',S.flowView);
@@ -1607,7 +1630,7 @@ function setMode(m){ if(m!=='edit'){ if(S.wiz) wizCancel(); S.pick=null; } S.mod
   const tps=$('tp-state'); if(tps) tps.textContent=T('tp.'+m); modeSync(m);
   if(!S.mgt) renderSK(); if(m==='edit'){ S.running=false; setState('EDITING'); } else setState('READY'); writePrefs(); }
 $('modes').addEventListener('click',e=>{ const b=e.target.closest('.mode'); if(b) setMode(b.dataset.m); });
-function setSpeed(v,quiet){ S.speed=v; [...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===v)?'1':'0'; }); writePrefs();
+function setSpeed(v,quiet){ if(!TIER.speedOk(v)){ if(!quiet) tierRefuse(); v=1; quiet=true; } S.speed=v; [...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===v)?'1':'0'; }); writePrefs();
   if(v===0&&S.running) runMax(); if(!quiet) say(v?'SPEED '+v+'×':'MAX — RUNS TO THE END OR THE FIRST CRASH'); }
 $('spd').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setSpeed(+b.dataset.s); });
 function syncToggles(){ $('b-fx').dataset.on=S.fx?'1':'0'; $('b-cool').dataset.on=S.fxCool?'1':'0'; $('b-fire').dataset.on=S.fxFire?'1':'0';
@@ -1620,13 +1643,22 @@ $('b-vice').onclick=()=>{ tog('vice','VICE'); compile(); };   // standard vice (
 if(!window.TNC_FX){ ['b-fx','b-cool','b-fire'].forEach(id=>{ $(id).hidden=true; }); }
 if(!window.TNC_CALLOUTS) $('b-labels').hidden=true;
 $('b-start').onclick=ncStart; $('b-stop').onclick=stop; $('b-reset').onclick=reset;      // run · pause (feed hold) · stop (reset to the start)
-scrub.addEventListener('input',()=>{ S.running=false; seek(+scrub.value/1000*S.total,false); });
+scrub.addEventListener('input',()=>{ if(!TIER.paid()){ scrub.value=S.total>0?Math.round(S.t/S.total*1000):0; tierRefuse(); return; }
+  S.running=false; seek(+scrub.value/1000*S.total,false); });
+/* ---- the plan tier (tier.js, P3 part 2): free = the old machine. The locked controls stay in view with one plain line. ---- */
+function tierRefuse(){ showAlarm('warn',T('tier.free'),T('tier.speed'),6000); say(T('tier.speed')); }
+function tierSync(){ const free=!TIER.paid();
+  [...$('spd').children].forEach(b=>{ const lock=!TIER.speedOk(+b.dataset.s); if(lock){ b.setAttribute('aria-disabled','true'); b.title=T('tier.speed'); } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); } });
+  $('spd-note').hidden=!free; if(free) scrub.setAttribute('aria-disabled','true'); else scrub.removeAttribute('aria-disabled');
+  document.documentElement.dataset.tier=TIER.get();
+  if(!TIER.speedOk(S.speed)) setSpeed(1,true); }
+if(TIER.on) TIER.on(tierSync);
 
 const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],['ENTER','Step one block · edit in EDIT mode'],['ESC','Stop · cancel · close'],
   ['SPACE','NC START (what the mode does) / NC STOP'],['S · R','Single block · reset'],['E I D C','Edit · insert · delete · copy'],['CTRL+Z','Undo  (CTRL+SHIFT+Z / CTRL+Y redo)'],
   ['CTRL+S','Save as .H'],['CTRL+O','Load .H from your computer'],['TAB','Raw text editor (when no control has the focus; otherwise TAB moves the focus)'],['M','Programs'],['N','New program (manual or AI)'],['H','Help, lessons, manual'],
   [',','Settings'],['F2','A path block as its dialog (while editing a block) · back to text'],
-  ['V','Flowchart view'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['5 – 9','Speed 1× 4× 16× 64× MAX'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
+  ['V','Flowchart view'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['5 – 9','Speed 1× 4× 16× 50× MAX (paid; free runs at 1×, real time)'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
   ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],
   ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder while running: shown · hidden · outline'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
 
@@ -1655,8 +1687,8 @@ addEventListener('keydown',e=>{
   switch(k){
     case 'ArrowUp': e.preventDefault(); moveCursor(S.cursor-1); followCursor(); break;
     case 'ArrowDown': e.preventDefault(); moveCursor(S.cursor+1); followCursor(); break;
-    case 'ArrowLeft': e.preventDefault(); S.running=false; seek(S.t-(e.shiftKey?5:1),false); break;
-    case 'ArrowRight': e.preventDefault(); S.running=false; seek(S.t+(e.shiftKey?5:1),false); break;
+    case 'ArrowLeft': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } S.running=false; seek(S.t-(e.shiftKey?5:1),false); break;
+    case 'ArrowRight': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } S.running=false; seek(S.t+(e.shiftKey?5:1),false); break;
     case 'Enter': e.preventDefault(); if(S.mode==='edit') beginEdit(); else stepBlock(); break;
     case 'Escape': e.preventDefault(); if(!alarmEl.hidden) hideAlarm(); else stop(); break;
     case ' ': e.preventDefault(); S.running?stop():ncStart(); break;
@@ -1672,7 +1704,7 @@ addEventListener('keydown',e=>{
     default:{
       const K=k.toLowerCase();
       if(/^[1-4]$/.test(k)) setMode(['edit','test','single','full'][+k-1]);
-      else if(/^[5-9]$/.test(k)) setSpeed([1,4,16,64,0][+k-5]);
+      else if(/^[5-9]$/.test(k)) setSpeed([1,4,16,50,0][+k-5]);
       else if(/^F[1-4]$/.test(k)){ e.preventDefault(); setMode(['edit','test','single','full'][+k[1]-1]); }
       else if(K==='t') act('tt'); else if(K==='f') toggleFocus(); else if(k===',') openSettings();
       else if(K==='n'&&!S.lesson){ e.preventDefault(); openNew(); }
@@ -1882,6 +1914,7 @@ if(SET) SET.on((keys,o)=>{
 });
 /* everything written by script follows a language change */
 function langSync(){
+  tierSync();
   document.documentElement.lang=(LOCALES[LANG()]||{html:LANG()}).html; renderSK(); if(S.res){ renderList(); renderChecks(); renderKV(); renderCompare(); } viewLabel();
   const st=TR(setState.last||''); $('run-state').textContent=st; $('sb-state').textContent=st; $('hdr-stat').dataset.t=''; hdrStat();
   $('tp-state').textContent=T('tp.'+S.mode); $('sb-hint').textContent=T('sb.hint'); lockText(); profChip(); renderUserPrograms(); if(S.sideTab==='ref') renderRef();
@@ -2008,8 +2041,13 @@ let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
 function frameShown(){ try{ const fe=window.frameElement; if(!fe) return true; return getComputedStyle(fe).visibility!=='hidden'&&!fe.closest('[inert]'); }catch(e){ return true; } }
 function tick(now){
   const dt=Math.min(.1,(now-last)/1000); last=now;
-  if(S.running&&S.speed>0){ const nt=S.t+dt*S.speed*(S.ovr/100);
-    if(nt>=S.total){ seek(S.total,true); if(S.running){ S.running=false; setState('PROGRAM END · M2'); } } else seek(nt,true); }
+  if(S.running&&S.speed>0){ let nt=S.t+dt*S.speed*(S.ovr/100);
+    if(S.stepTo&&nt>=S.stepTo.t) nt=S.stepTo.t;
+    const tc=handGate(S.t,nt); if(tc) nt=tc.t;           // free: the machine stops at a tool change, you change it by hand
+    if(nt>=S.total&&!tc){ seek(S.total,true); if(S.running){ S.running=false; S.stepTo=null; setState('PROGRAM END · M2'); } } else seek(nt,true);
+    if(S.running){ const sg=S.segs[segAt(S.t)]; if(sg&&sg.tool&&!tc) S.inSpindle=sg.tool; }
+    if(tc&&S.running) handHold(tc);
+    else if(S.stepTo&&S.running&&S.t>=S.stepTo.t-1e-9) stepDone(S.stepTo.k); }
   if(hmDirty){ paintAcc+=dt; if(paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
   if(gPath){ const n=S.segs.length?segAt(S.t)+1:0; gPath.geometry.setDrawRange(0,S.t>0?n*2:0); }
   renderDro(now);
@@ -2049,7 +2087,9 @@ if(!PROF){ PROF=PSTORE.legacy()||PSTORE.blank(''); fresh=true; }
 loadStore();
 if(fresh) persist();
 raw.value=S.text;
+if(!TIER.speedOk(S.speed)) S.speed=1;
 [...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===S.speed)?'1':'0'; });
+tierSync();
 modeSync(S.mode);
 inspSync();
 if(window.TNC_I18N) try{ TNC_I18N.set(TNC_I18N.lang||'sv'); }catch{}

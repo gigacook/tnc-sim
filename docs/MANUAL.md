@@ -170,7 +170,7 @@ Om du trycker Kör i PRG REDIGERA svarar simulatorn `PROGRAMLÄGE — NC-START F
 
 1. Tryck `2` för TEST eller `4` för HELKÖRNING.
 2. Tryck MELLANSLAG eller Kör. Tryck igen för att pausa.
-3. Välj hastighet med `5` till `9`: 1×, 4×, 16×, 64× och MAX.
+3. Välj hastighet med `5` till `9`: 1×, 4×, 16×, 50× och MAX (betald plan; gratis kör i 1×, realtid, och du byter verktyg för hand).
 4. Dra i reglaget under grafiken, eller tryck `←` och `→`, för att gå fram och tillbaka i körningen. Går du bakåt byggs ämnet upp igen.
 5. Tryck `R` eller Stopp för att börja om från början.
 
@@ -779,7 +779,7 @@ Kortkommandona gäller i maskinvyn när ingen textruta har fokus. I Play gäller
 | `R` | stoppar och går till början |
 | ESC | pausar; stänger ett larm, en dialog eller en panel |
 | `←` `→` | går bakåt och framåt i körningen; med SKIFT fem gånger så långt |
-| `5` till `9` | hastighet 1×, 4×, 16×, 64×, MAX |
+| `5` till `9` | hastighet 1×, 4×, 16×, 50×, MAX (betald; gratis: 1×) |
 | `+` `-` | matningsoverride upp och ner i steg om 10 % |
 | `G` | byter vy: 3D, uppifrån, framifrån, från sidan |
 | `V` | visar programmet som flödesschema |

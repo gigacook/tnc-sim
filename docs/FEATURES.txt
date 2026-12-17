@@ -1,6 +1,22 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
 Updated 2026-12-17
 
+2026-12-17: FREE TIER, "the old machine" (P3 part 2; sim/tier.js, sim/hand.js).
+Free runs at real time only (1x; 4x 16x 50x MAX stay in view, locked, with one
+line saying what paid gives), no jump to a block (scrub bar, arrow keys, picking
+a block or a check do not move the machine; single block runs the block at real
+time), and a tool change is done by hand on Play's own walk (open the door, lock
+out, wrench, loosen, take out, hang back, take the new holder from the rack, fit,
+clamp, unlock, close): Play's state machine, actions and sentences, bundled by
+build.py. Not in TEST RUN and not in the Play edition. Free also: aluminium and
+mild steel (the rest listed, marked paid), the force load bars (the numbers and
+the zone map paid), jobs 1 and 2 (no skip to the result). Paid: fast forward to
+50x and MAX, jump to a block, the tool changer, every material, the numbers and
+the map. The plan is the account kit's (kit.plans.can('no-wait')), sent by the
+web app as tnc:plan {paid}; no account (the offline file) = free. The 64x
+button is now 50x. No engine change. Tests: node tests/ui/free-tier.mjs,
+node --test tests/kit/plan.test.ts.
+
 2026-12-17: JOBS, job 1 "nameplate, aluminium" (sim/jobs/). Help > Jobs opens an
 order at one machine in five units: it runs, the fault is found (a datum shift left
 in: every feature 2 mm off in X), too deep (REP 2 for REP 1), the truck (half the

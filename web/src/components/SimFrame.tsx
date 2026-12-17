@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Machine, Tool } from '../lib/types';
 import { at } from '../lib/base';
+import { followPlan } from '../kit-tnc/follow-plan';
 
 /** What the simulator (bridge.js) tells the app. */
 export type SimMessage =
@@ -40,6 +41,12 @@ export function SimFrame({ program, onMessage }: Props) {
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
   }, []);
+
+  // the plan (P3 part 2): from the account kit, once the simulator listens and again on every change
+  useEffect(() => {
+    if (!ready) return;
+    return followPlan((paid) => frame.current?.contentWindow?.postMessage({ type: 'tnc:plan', paid }, location.origin));
+  }, [ready]);
 
   // open the program when the sim is ready or a different program is handed in
   const key = program ? `${program.machine}:${program.name}` : '';

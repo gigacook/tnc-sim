@@ -260,6 +260,10 @@ var TNC_JOBS_UI = (function () {
     $('jbb-task').textContent = waiting ? S('running') : ut.task;
     $('jbb-sheet').textContent = S('sheet');
     $('jbb-run').textContent = waiting ? S('skip') : S('run');
+    /* free tier (P3 part 2): no skipping the run, it plays at real time; the button stays in view with the plain line */
+    let noSkip = waiting && !paid();
+    if (noSkip) { $('jbb-run').setAttribute('aria-disabled', 'true'); $('jbb-run').title = TT('tier.speed'); }
+    else { $('jbb-run').removeAttribute('aria-disabled'); $('jbb-run').removeAttribute('title'); }
     if (tab) tab.textContent = S('tab');
   }
   function showSheet() { renderSheet(); if (ui) ui.modal('m-job'); }
@@ -272,6 +276,7 @@ var TNC_JOBS_UI = (function () {
   function open(id) {
     let j = JOBS.byId(id); if (!j || !ui) return;
     if (JOBS.program(j, 'reference') == null) { ui.say(S('noShowcase')); return; }
+    if (!j.free && !paid()) { ui.say(TT('tier.jobs')); return; }   // free: jobs 1 and 2 (P3 part 2)
     job = j; st = stateOf(j); api.state = st; waiting = false; pending = null;
     ui.modal(null);
     ui.open(job.programName, st.text || JOBS.program(job, 'handover'), { machine: job.machine });
@@ -280,8 +285,11 @@ var TNC_JOBS_UI = (function () {
   }
   function leave() { waiting = false; pending = null; job = null; st = null; api.state = null; if (ui) ui.modal(null); renderBar(); }
   function goUnit(i) { if (!job || !JOBS.canOpen(st, i)) return; st.unit = i; save(); renderBar(); renderSheet(); }
+  function paid() { return !window.TNC_TIER || TNC_TIER.paid(); }
+  function TT(k) { return window.TNC_I18N ? TNC_I18N.t(k) : k; }
   function run() {
     if (!job || !ui) return;
+    if (waiting && !paid()) { ui.say(TT('tier.speed')); return; }
     if (waiting) return finish();
     ensureProgram();
     let text = ui.program.text; st.text = text;
@@ -310,6 +318,7 @@ var TNC_JOBS_UI = (function () {
   if (!window.TNC_UI_PLUGINS) window.TNC_UI_PLUGINS = [];
   window.TNC_UI_PLUGINS.push(function (u) {
     ui = u;
+    if (window.TNC_TIER && TNC_TIER.on) TNC_TIER.on(function () { if (job) renderBar(); });
     ui.on('tick', function () {
       if (!waiting) return;
       let rs = ui.runState();

@@ -1,6 +1,6 @@
 // What can be done at each thing in the workshop, given the game state. One list feeds both the 3-D
 // interaction (E does the first enabled action) and the text station list, so the two can never differ.
-import { ITEMS, RACK, STATION_IDS, type Game, type GameEvent, type Item, type StationId } from './machine.ts';
+import { ITEMS, RACK, STATION_IDS, type Game, type GameEvent, type Item, type RackTool, type StationId } from './machine.ts';
 
 export type TargetId = StationId | 'big' | 'rack' | 'wrench' | 'oil' | 'gauge' | 'computer' | 'cabinet' | 'arm';
 export const TARGET_IDS: readonly TargetId[] = ['fil15', 'dmc125', 'big', 'rack', 'wrench', 'oil', 'gauge', 'computer', 'cabinet', 'arm'];
@@ -20,7 +20,8 @@ export interface Action {
 
 const isStation = (t: TargetId): t is StationId => (STATION_IDS as readonly string[]).includes(t);
 
-export function actionsFor(target: TargetId, g: Game): Action[] {
+/** `rack`: the tools on the rack, Play's own by default (the simulator's free tier passes its tool table). */
+export function actionsFor(target: TargetId, g: Game, rack: readonly RackTool[] = RACK): Action[] {
   if (isStation(target)) {
     const s = g.stations[target];
     const a: Action[] = [];
@@ -55,7 +56,7 @@ export function actionsFor(target: TargetId, g: Game): Action[] {
     const a: Action[] = [];
     if (g.carrying) a.push({ id: 'rackPut', do: { type: 'RACK_PUT' } });
     // only what hangs on the rack: not the one in the hand, not the ones sitting in a spindle
-    for (const t of RACK) if (t.id !== g.carrying && !STATION_IDS.some((k) => g.stations[k].equipped === t.id)) a.push({ id: 'rackTake', arg: t.id, do: { type: 'RACK_TAKE', tool: t.id } });
+    for (const t of rack) if (t.id !== g.carrying && !STATION_IDS.some((k) => g.stations[k].equipped === t.id)) a.push({ id: 'rackTake', arg: t.id, do: { type: 'RACK_TAKE', tool: t.id } });
     return a;
   }
   if ((ITEMS as readonly string[]).includes(target)) {

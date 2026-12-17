@@ -172,7 +172,7 @@ If you press Run in PRG EDIT, the simulator answers `PROGRAM MODE — NC START W
 
 1. Press `2` for TEST or `4` for FULL-RUN.
 2. Press SPACE or Run. Press again to hold.
-3. Choose the speed with `5` to `9`: 1×, 4×, 16×, 64× and MAX.
+3. Choose the speed with `5` to `9`: 1×, 4×, 16×, 50× and MAX (the paid plan; free runs at 1×, real time, and you change tools by hand).
 4. Drag the slider under the graphics, or press `←` and `→`, to move back and forth in the run. Going back rebuilds the blank.
 5. Press `R` or Stop to start again from the beginning.
 
@@ -781,7 +781,7 @@ The shortcuts apply in the machine workspace while no text box has the focus. In
 | `R` | stops and goes to the start |
 | ESC | holds; closes an alarm, a dialog or a panel |
 | `←` `→` | moves back and forth in the run; with SHIFT five times as far |
-| `5` to `9` | speed 1×, 4×, 16×, 64×, MAX |
+| `5` to `9` | speed 1×, 4×, 16×, 50×, MAX (paid; free: 1×) |
 | `+` `-` | feed override up and down in steps of 10 % |
 | `G` | changes the view: 3D, top, front, side |
 | `V` | shows the program as a flowchart |

@@ -54,13 +54,27 @@ function ok(cond, name, detail = '') {
 function skipped(name, why) { skip++; console.log('  SKIP  ' + name + '  (' + why + ')'); }
 
 /* ---------- browsers ---------- */
+/* This suite checks the whole simulator: every page runs on the paid plan (fast forward, jump to a block, the tool changer),
+   set the moment tier.js makes TNC_TIER, as a web app holding a paid account would. The free tier, "the old machine"
+   (P3 part 2), has its own file: tests/ui/free-tier.mjs. */
+function paidPlan(b) {
+  const make = b.newContext.bind(b);
+  b.newContext = async (o) => {
+    const ctx = await make(o);
+    await ctx.addInitScript(() => {
+      Object.defineProperty(window, 'TNC_TIER', { configurable: true, set(v) {
+        Object.defineProperty(window, 'TNC_TIER', { value: v, writable: true, configurable: true }); v.set('paid'); } });
+    });
+    return ctx;
+  };
+}
 async function launch(type) {
   const tries = type === chromium
     ? [{}, { executablePath: process.env.PW_CHROMIUM || '' }, { executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }]   // PW_CHROMIUM: an already-installed chrome when the pinned one is missing
     : [{}];
   for (const t of tries) {
     if ('executablePath' in t && !(t.executablePath && existsSync(t.executablePath))) continue;
-    try { const b = await type.launch({ ...t, args: type === chromium ? ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [] }); return { b, exe: t.executablePath || type.executablePath() }; }
+    try { const b = await type.launch({ ...t, args: type === chromium ? ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : [] }); paidPlan(b); return { b, exe: t.executablePath || type.executablePath() }; }
     catch (e) { if (!/Executable doesn't exist|browserType.launch/.test(String(e))) throw e; }
   }
   return null;

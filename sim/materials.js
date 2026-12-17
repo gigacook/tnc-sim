@@ -40,6 +40,10 @@ var TNC_MATERIALS = (function () {
   }
 
   var api = { presets: PRESETS, byId: byId, current: byId(DEFAULT_ID) };
+  /* the free tier (tier.js, P3 part 2): aluminium and mild steel; the rest stay in the list, marked paid */
+  var FREE = ['aluminium', 'steel'];
+  api.free = FREE;
+  api.allowed = function (id) { return !(typeof window !== 'undefined' && window.TNC_TIER && !TNC_TIER.paid()) || FREE.indexOf(id) >= 0; };
 
   function applyTo(mesh, preset) {
     if (!mesh || !mesh.material) return;
@@ -67,6 +71,8 @@ var TNC_MATERIALS = (function () {
   if (typeof window !== 'undefined') {
     (window.TNC_UI_PLUGINS = window.TNC_UI_PLUGINS || []).push(function (ui) {
       var saved = loadSaved(), preset = byId(saved) || byId(DEFAULT_ID);
+      var TT = function (k) { return window.TNC_I18N ? TNC_I18N.t(k) : k; };
+      if (!api.allowed(preset.id)) preset = byId(DEFAULT_ID);
       api.current = preset;
 
       var latestScene = null;
@@ -85,6 +91,7 @@ var TNC_MATERIALS = (function () {
 
       api.select = function (id) {
         var p = byId(id); if (!p) return;
+        if (!api.allowed(p.id)) { ui.say(TT('tier.mat')); let s0 = document.getElementById('mat-sel'); if (s0) s0.value = preset.id; return; }
         preset = p; api.current = p; saveChoice(p.id);
         applyAll();
         ui.say('MATERIAL: ' + p.label.toUpperCase());
@@ -109,6 +116,14 @@ var TNC_MATERIALS = (function () {
           });
           sel.addEventListener('change', function () { api.select(sel.value); });
           host.parentNode.insertBefore(sel, host.nextSibling);
+          let mark = function () {          /* free: the paid materials stay in the list, disabled, with the word that says why */
+            [].forEach.call(sel.options, function (o) { var p = byId(o.value), lock = !api.allowed(o.value); o.disabled = lock; o.textContent = p.label + (lock ? ' · ' + TT('tier.paid') : ''); });
+            sel.title = window.TNC_TIER && !TNC_TIER.paid() ? TT('tier.mat') : '';
+            if (!api.allowed(preset.id)) api.select(DEFAULT_ID);
+          };
+          mark();
+          if (window.TNC_TIER && TNC_TIER.on) TNC_TIER.on(mark);
+          if (window.TNC_SETTINGS && TNC_SETTINGS.on) TNC_SETTINGS.on(function () { setTimeout(mark, 0); });
         }
       } catch (e) {}
     });

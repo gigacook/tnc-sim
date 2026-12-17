@@ -32,6 +32,9 @@ async function sim({ width, height, lang }) {
   page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) requests.push(r.url()); });
   await page.goto(pathToFileURL(SIM).href);
   await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 30000 });
+  /* this file walks all five units the quick way (50x, skip to the result): the paid plan, as the web app would send it.
+     The free tier's own run of units 1 and 2 at real time is tests/ui/free-tier.mjs */
+  await page.evaluate(() => TNC_TIER.set('paid'));
   return { ctx, page, errors, requests };
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, name) }); };
@@ -72,7 +75,7 @@ async function play(width, height, lang, tag) {
   ok(await page.evaluate(() => !!document.querySelector('#m-job svg.jb-draw path') && document.querySelector('#m-job details').open), 'the order opens with the drawing');
   ok(await page.evaluate(() => TNC_UI.program.name === 'JOB1.H' && /CYCL DEF 7\.1 X\+2/.test(TNC_UI.program.text) && !document.getElementById('jobbar').hidden), 'the handed-over program is loaded as JOB1.H and the job bar shows');
   ok(await page.evaluate(() => document.activeElement && document.getElementById('m-job').contains(document.activeElement)), 'the focus is inside the job sheet');
-  await page.evaluate(() => { const b = document.querySelector('#spd [data-s="64"]'); if (b) b.click(); });
+  await page.evaluate(() => { const b = document.querySelector('#spd [data-s="50"]'); if (b) b.click(); });
 
   // U1: the real run, played by the simulator to the end
   await runUnit(page, { skip: width <= 900 });

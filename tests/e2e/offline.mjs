@@ -46,6 +46,8 @@ try {
   check(engineErrors.length === 0, `${PROGRAM} is open on the ${p.machine} and the engine (WebAssembly, inlined) reports no error`, engineErrors.slice(0, 3));
 
   const done = () => page.evaluate(() => { const s = window.TNC_UI.state; return s.total > 0 && s.t >= s.total - 1e-6; });
+  // MAX is the paid plan's (P3 part 2); the offline file has no account, so this test sets the plan as a host would
+  await page.evaluate(() => window.TNC_TIER && TNC_TIER.set('paid'));
   for (let attempt = 0; attempt < 3 && !(await done()); attempt++) {
     await page.evaluate(() => { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); });
     await page.keyboard.press('Escape'); await page.keyboard.press('4'); await page.keyboard.press('9'); await page.keyboard.press('Space');

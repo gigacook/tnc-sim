@@ -57,6 +57,7 @@ try {
   await page.waitForSelector('#m-new', { state: 'hidden', timeout: 5000 });
 
   // last, so the run's messages are in no other picture
+  await page.evaluate(() => window.TNC_TIER && TNC_TIER.set('paid'));   // MAX is the paid plan's (P3 part 2)
   await page.click('#spd [data-s="0"]');
   await page.click('#b-start');
   await page.waitForFunction(() => window.TNC_UI.runState().done === true, null, { timeout: 180000 });

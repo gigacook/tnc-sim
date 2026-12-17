@@ -14,6 +14,7 @@ import { Panel } from './Panel';
 import { SECRETS, type SecretId } from './secrets';
 import type { Key, T } from './strings';
 import { at } from '../lib/base';
+import { followPlan } from '../kit-tnc/follow-plan';
 
 interface Props {
   settings: Settings;
@@ -177,6 +178,13 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
     bridge.current = b;
     simLang.current = () => b.simLang;
     b.onLevel(setLevel);
+    // the plan (P3 part 2): from the account kit; sent again on every ready
+    let paid = false;
+    const offPlan = followPlan((p) => {
+      paid = p;
+      b.plan(p);
+    });
+    b.on('tnc:ready', () => b.plan(paid));
     b.on('tnc:ready', (m) => {
       setSimOwnsExit(m.v === 2 && m.edition === 'play');
       const s = settingsRef.current;
@@ -205,6 +213,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
       scene.current?.setPlaque(p?.plaque ?? null);
     });
     return () => {
+      offPlan();
       b.dispose();
       bridge.current = null;
       simLang.current = () => undefined;

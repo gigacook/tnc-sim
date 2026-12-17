@@ -3,8 +3,8 @@
 // The machine (/work) and the simulator never need it. Styled by brand-scoped.css, so nothing leaks into the workspace.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { NO_SERVER } from '../lib/base';
-import { pickKit, type KitMode } from './accounts';
+import type { KitMode } from './accounts';
+import { sharedKit } from './follow-plan';
 import { mountAccount } from './mount-account';
 import { tncFooter } from './pages';
 import { KIT_STRINGS, pageLang } from './strings';
@@ -23,7 +23,7 @@ export function KitAccount() {
   useEffect(() => {
     let undo: (() => void) | undefined;
     let gone = false;
-    pickKit({ noServer: NO_SERVER })
+    sharedKit()
       .then(async ({ kit, mode }) => {
         if (gone || !host.current) return;
         undo = await mountAccount(host.current, kit, mode, kitLang);

@@ -68,6 +68,8 @@ export type AppMessage =
   | { type: 'tnc:camera'; view: CameraView }
   | { type: 'tnc:lock'; locked: boolean; reason?: string }
   | { type: 'tnc:inspect'; panel: InspectPanel }
+  /** the account kit's plan (kit-tnc/plan.ts): paid = fast forward, jump to a block, the tool changer; free = the old machine */
+  | { type: 'tnc:plan'; paid: boolean }
   | { type: 'tnc:tools:get'; id: string }
   | { type: 'tnc:tools:set'; tools: BridgeTool[] };
 
@@ -248,6 +250,8 @@ export interface Bridge {
   lock(locked: boolean, reason?: string): void;
   /** Open the simulator's inspector on that tab. */
   inspect(panel: InspectPanel): void;
+  /** Tell the simulator the plan (P3 part 2): paid or free. No message = free. */
+  plan(paid: boolean): void;
   tools(timeoutMs?: number): Promise<BridgeTool[]>;
   setTools(tools: BridgeTool[]): void;
   dispose(): void;
@@ -374,6 +378,7 @@ export function createBridge(target: () => Window | null | undefined, origin: st
     camera: (view) => post({ type: 'tnc:camera', view }),
     lock: (locked, reason) => post(reason ? { type: 'tnc:lock', locked, reason } : { type: 'tnc:lock', locked }),
     inspect: (panel) => post({ type: 'tnc:inspect', panel }),
+    plan: (paid) => post({ type: 'tnc:plan', paid }),
     tools: (timeoutMs = 3000) => ask<'tnc:tools'>((id) => ({ type: 'tnc:tools:get', id }), timeoutMs).then((m) => m.tools),
     setTools: (tools) => post({ type: 'tnc:tools:set', tools }),
     dispose() {
