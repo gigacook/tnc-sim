@@ -243,7 +243,7 @@ Implement explicit game state transitions, not disconnected click animations:
 - Include occasional fictional boss interruptions and a melodramatic office woman in a dress complaining tearfully about “personell”. Make these short, skippable, captioned, and individually disableable.
 - Use bounded event scheduling, initially no more than one interruption per five active minutes. Never interrupt setup, modal editing, or error recovery.
 
-A private content pack may add a personalised scene to Play; its details are kept outside the repository, public Play uses generic characters, and nothing of it belongs in Business.
+A content pack (data only, `play/pack/pack.json`, format in `web/src/play/pack/README.md`) may add a personalised scene to Play; without one Play uses its generic characters. The one pack in the repository is the owner-approved father-and-son scene (`site/pack.json`, 2026-12-14), shipped with the public shop; any other personalised pack stays outside the repository, and nothing of it belongs in Business, which never loads a pack.
 
 Game fixture: oil `50%`, simulated consumption `2 percentage points/minute`, cutting time `120 seconds` → `46%`; paused wall time adds no consumption; refill → `100%`. Treat these as tunable game values, not physical-machine specifications.
 

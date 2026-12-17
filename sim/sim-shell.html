@@ -115,8 +115,8 @@ h1.ttlbox{margin:0;font:inherit}
 .mode b{color:var(--gc-muted);font-weight:400;margin-right:6px}
 .mode .lg{display:none}
 .mode:hover{border-color:var(--gc-line-strong)}
-.mode[aria-pressed="true"]{background:var(--gc-accent-soft);color:var(--gc-ink);border-color:var(--gc-accent);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
-.mode[aria-pressed="true"] b{color:var(--gc-accent)}
+.mode[aria-checked="true"]{background:var(--gc-accent-soft);color:var(--gc-ink);border-color:var(--gc-accent);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
+.mode[aria-checked="true"] b{color:var(--gc-accent)}
 .runbox{display:flex;gap:4px}
 .rb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;min-height:32px;padding:0 9px;font-size:13px;font-weight:500;
   background:transparent;color:var(--gc-ink);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-btn)}
@@ -251,7 +251,7 @@ html[data-skin="430"] .sk:nth-child(8n+5){margin-left:10px}
 html[data-skin="430"] .sk.go{border-top-color:var(--gc-accent);box-shadow:none;background:var(--gc-accent-soft)}
 html[data-skin="430"] .sk.on{border-top-color:var(--gc-accent)}
 html[data-skin="430"] .mode{font-family:var(--gc-font-sans);border-width:0 0 2px;border-radius:0;border-color:var(--gc-line-strong)}
-html[data-skin="430"] .mode[aria-pressed="true"]{box-shadow:none;border-color:var(--gc-accent)}
+html[data-skin="430"] .mode[aria-checked="true"]{box-shadow:none;border-color:var(--gc-accent)}
 @media (min-width:901px){
   html[data-skin="430"] .col-gfx{order:-1}
   html[data-skin="430"] .main{grid-template-columns:minmax(440px,1.6fr) minmax(420px,1fr) 300px}
@@ -690,11 +690,11 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
  <a class="skip" href="#crt" data-i18n="skip.program">Till programmet</a>
  <header class="bar">
    <span class="brand" aria-hidden="true">TNC</span>
-   <div class="modes" id="modes" role="group" aria-label="Driftart" data-i18n-label="aria.modes">
-     <button class="mode" data-m="edit"   aria-pressed="false"><b>1</b><span class="lg" data-i18n="mode.edit">PRG EDIT</span><span class="sm" data-i18n="mode.edit.s">PRG EDIT</span></button>
-     <button class="mode" data-m="test"   aria-pressed="true"><b>2</b><span class="lg" data-i18n="mode.test">TEST</span><span class="sm" data-i18n="mode.test.s">TEST</span></button>
-     <button class="mode" data-m="single" aria-pressed="false"><b>3</b><span class="lg" data-i18n="mode.single">SINGLE-BLOCK</span><span class="sm" data-i18n="mode.single.s">SINGLE</span></button>
-     <button class="mode" data-m="full"   aria-pressed="false"><b>4</b><span class="lg" data-i18n="mode.full">FULL-RUN</span><span class="sm" data-i18n="mode.full.s">FULL</span></button>
+   <div class="modes" id="modes" role="radiogroup" aria-label="Driftart" data-i18n-label="aria.modes">
+     <button class="mode" type="button" role="radio" data-m="edit"   aria-checked="false" tabindex="-1"><b>1</b><span class="lg" data-i18n="mode.edit">PRG EDIT</span><span class="sm" data-i18n="mode.edit.s">PRG EDIT</span></button>
+     <button class="mode" type="button" role="radio" data-m="test"   aria-checked="true" tabindex="0"><b>2</b><span class="lg" data-i18n="mode.test">TEST</span><span class="sm" data-i18n="mode.test.s">TEST</span></button>
+     <button class="mode" type="button" role="radio" data-m="single" aria-checked="false" tabindex="-1"><b>3</b><span class="lg" data-i18n="mode.single">SINGLE-BLOCK</span><span class="sm" data-i18n="mode.single.s">SINGLE</span></button>
+     <button class="mode" type="button" role="radio" data-m="full"   aria-checked="false" tabindex="-1"><b>4</b><span class="lg" data-i18n="mode.full">FULL-RUN</span><span class="sm" data-i18n="mode.full.s">FULL</span></button>
    </div>
    <!-- run · pause · stop: the simulator's own NC START, NC STOP (feed hold) and RESET -->
    <div class="runbox" id="runbox" role="group" aria-label="Körning" data-i18n-label="aria.run">

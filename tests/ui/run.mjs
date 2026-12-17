@@ -350,7 +350,34 @@ async function desktopFlows(browser, tag) {
   const L = `[${tag}] desktop`;
   await page.locator('body').click({ position: { x: 700, y: 400 } }).catch(() => {});
   await page.keyboard.press('2');
-  ok(await page.getAttribute('.mode[data-m="test"]', 'aria-pressed') === 'true', `${L}: key 2 = TEST`);
+  ok(await page.getAttribute('.mode[data-m="test"]', 'aria-checked') === 'true', `${L}: key 2 = TEST`);
+  // the four modes are one radio group (WAI-ARIA APG): role, label, aria-checked, roving tabindex, arrows move and choose, Space chooses
+  {
+    const mg = () => page.evaluate(() => {
+      const g = document.getElementById('modes'), rs = [...g.querySelectorAll('[role=radio]')];
+      return { role: g.getAttribute('role'), label: g.getAttribute('aria-label') || '', n: rs.length, pressed: g.querySelectorAll('[aria-pressed]').length,
+        checked: rs.filter((r) => r.getAttribute('aria-checked') === 'true').map((r) => r.dataset.m).join(), tab: rs.map((r) => r.tabIndex).join(),
+        focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.m || '' : '', mode: window.TNC_UI.state.mode };
+    });
+    let g = await mg();
+    ok(g.role === 'radiogroup' && g.label.length > 0 && g.n === 4 && g.pressed === 0, `${L}: the modes are a labelled radiogroup of 4 radios (no aria-pressed)`, JSON.stringify(g));
+    ok(g.checked === 'test' && g.tab === '-1,0,-1,-1', `${L}: one radio checked, roving tabindex (only the checked one is in the Tab order)`, JSON.stringify(g));
+    await page.focus('.mode[data-m="test"]');
+    await page.keyboard.press('ArrowRight'); g = await mg();
+    ok(g.checked === 'single' && g.focus === 'single' && g.mode === 'single' && g.tab === '-1,-1,0,-1', `${L}: ArrowRight moves focus and selects the next mode`, JSON.stringify(g));
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); g = await mg();
+    ok(g.checked === 'edit' && g.focus === 'edit' && g.mode === 'edit', `${L}: arrows wrap from the last mode to the first`, JSON.stringify(g));
+    await page.keyboard.press('ArrowLeft'); g = await mg();
+    ok(g.checked === 'full' && g.focus === 'full' && g.mode === 'full', `${L}: ArrowLeft wraps from the first mode to the last`, JSON.stringify(g));
+    await page.keyboard.press('ArrowUp'); g = await mg();
+    ok(g.checked === 'single' && g.focus === 'single', `${L}: ArrowUp moves back`, JSON.stringify(g));
+    await page.focus('.mode[data-m="test"]');   // focus only, no selection yet
+    g = await mg();
+    ok(g.checked === 'single' && g.focus === 'test', `${L}: moving focus alone does not select`, JSON.stringify(g));
+    await page.keyboard.press(' '); g = await mg();
+    ok(g.checked === 'test' && g.mode === 'test' && g.tab === '-1,0,-1,-1' && !(await page.evaluate(() => window.TNC_UI.runState().running)), `${L}: Space selects the focused mode (and does not start the run)`, JSON.stringify(g));
+    await page.evaluate(() => document.activeElement.blur());
+  }
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
   ok(await page.evaluate(() => document.querySelector('#plist .blk.cur').dataset.i) === '2', `${L}: ↑↓ move the block cursor`);
   await page.keyboard.press(' ');
@@ -374,7 +401,7 @@ async function desktopFlows(browser, tag) {
   const rawOpen = await page.evaluate(() => !document.getElementById('raw').hidden && document.activeElement.id === 'raw');
   if (rawOpen) {
     await page.keyboard.type('1');
-    ok(await page.getAttribute('.mode[data-m="test"]', 'aria-pressed') === 'true', `${L}: typing "1" in the raw editor does not switch to PRG EDIT`);
+    ok(await page.getAttribute('.mode[data-m="test"]', 'aria-checked') === 'true', `${L}: typing "1" in the raw editor does not switch to PRG EDIT`);
     await page.keyboard.press('Backspace'); await page.keyboard.press('Tab');
   } else skipped(`${L}: raw editor typing`, 'TAB did not open the raw editor from this focus');
   // status tabs: arrow keys
@@ -628,7 +655,7 @@ async function ioFlows(browser, tag) {
       ok(modes.join('|') === '1 PRG EDIT|2 TEST|3 SINGLE-BLOCK|4 FULL-RUN', `${L} 1: header modes`, modes.join(' | '));
       const bad = [];
       for (const [k, m] of [['1', 'edit'], ['3', 'single'], ['4', 'full'], ['2', 'test']]) { await p.keyboard.press(k); await p.waitForTimeout(80); if ((await S(p)).mode !== m) bad.push(k + '→' + m); }
-      ok(!bad.length && await p.getAttribute('#modes [data-m=test]', 'aria-pressed') === 'true', `${L} 1: keys 1–4 switch modes, aria-pressed follows`, bad.join());
+      ok(!bad.length && await p.getAttribute('#modes [data-m=test]', 'aria-checked') === 'true', `${L} 1: keys 1–4 switch modes, aria-checked follows`, bad.join());
       const tabs = await p.$$eval('#stabs [data-tab]', (bs) => bs.map((b) => b.textContent));
       ok(tabs[2] === NAME + "'s programs", `${L} 1: programs tab carries the profile name`, tabs.join(' | '));
     });

@@ -1593,8 +1593,10 @@ $('mach-seg').addEventListener('click',e=>{ const b=e.target.closest('[data-m]')
 $('mach-seg').hidden=Object.keys(MACHINES).length<2;
 
 /* ================= modes, toggles, keyboard ================= */
+/* the four modes are one radio group: aria-checked on the chosen one, roving tabindex (only it is in the Tab order) */
+function modeSync(m){ [...document.querySelectorAll('.mode')].forEach(b=>{ const on=b.dataset.m===m; b.setAttribute('aria-checked',String(on)); b.tabIndex=on?0:-1; }); }
 function setMode(m){ if(m!=='edit'){ if(S.wiz) wizCancel(); S.pick=null; } S.mode=m; document.body.dataset.mode=m;
-  const tps=$('tp-state'); if(tps) tps.textContent=T('tp.'+m); [...document.querySelectorAll('.mode')].forEach(b=>{ b.setAttribute('aria-pressed',b.dataset.m===m); });
+  const tps=$('tp-state'); if(tps) tps.textContent=T('tp.'+m); modeSync(m);
   if(!S.mgt) renderSK(); if(m==='edit'){ S.running=false; setState('EDITING'); } else setState('READY'); writePrefs(); }
 $('modes').addEventListener('click',e=>{ const b=e.target.closest('.mode'); if(b) setMode(b.dataset.m); });
 function setSpeed(v,quiet){ S.speed=v; [...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===v)?'1':'0'; }); writePrefs();
@@ -1946,8 +1948,8 @@ function setPick(root,e){ const b=e.target.closest('[data-v]'), g=b&&b.closest('
 $('set-body').addEventListener('click',e=>{ setPick($('set-body'),e); });
 /* radio groups: arrow keys move and choose (WAI-ARIA radio group) */
 document.addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('[role=radiogroup]'); if(!g||e.altKey||e.ctrlKey||e.metaKey) return;
-  const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]; if(!d) return; const rs=[...g.querySelectorAll('[role=radio]')], i=rs.indexOf(e.target); if(i<0) return;
-  e.preventDefault(); e.stopPropagation(); rs[(i+d+rs.length)%rs.length].click(); },true);
+  const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1,' ':0}[e.key]; if(d==null) return; const rs=[...g.querySelectorAll('[role=radio]')], i=rs.indexOf(e.target); if(i<0) return;
+  e.preventDefault(); e.stopPropagation(); const r=rs[(i+d+rs.length)%rs.length]; r.focus(); r.click(); },true);   // Space chooses the focused one; arrows move and choose
 
 /* ================= first-run setup: language → controller → motion and graphics → a first program =================
    A compact card over the open workspace, never a wall: Skip or ESC closes it for good, Help brings it back. No key, no account. */
@@ -2031,7 +2033,7 @@ loadStore();
 if(fresh) persist();
 raw.value=S.text;
 [...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===S.speed)?'1':'0'; });
-[...document.querySelectorAll('.mode')].forEach(b=>{ b.setAttribute('aria-pressed',b.dataset.m===S.mode); });
+modeSync(S.mode);
 inspSync();
 if(window.TNC_I18N) try{ TNC_I18N.set(TNC_I18N.lang||'sv'); }catch{}
 settingsApply();
