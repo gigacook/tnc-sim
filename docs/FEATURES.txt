@@ -105,6 +105,19 @@ MATERIALS AND LOOK (materials.js, look.js):
     tone mapping, FXAA through EffectComposer - all wired through the
     TNC_UI plugin bus's ui.render hook.
 
+CUTTING FORCES AND ZONES (force.rs, zones.js):
+  - Kienzle model with a sourced table (kienzle.json); the mean chip
+    thickness hm from fz, ae, D and the entering angle (Machinery's
+    Handbook, equivalent chip thickness; Sandvik for sin kr).
+  - Three zones per cut (FINE, NEVER FINE, UNKNOWN) on a speed x feed map in
+    the Inspector's Cutting forces card, lit while the tool cuts; load bars
+    for force, power and torque against their limits.
+  - The simulator holds no spindle or tool limits: each is unknown until
+    typed from the machine plate and the tool maker's data (tnc.zones.v1).
+    Power or torque over the spindle's stalls it, force over the tool's
+    breaking load snaps it: feed hold and one plain line with the number.
+  - Ball mills, drills, plunges and the 5-axis profiles answer unknown.
+
 THREE.JS: r186, bundled with its addons and the three.quarks particle
 library by esbuild (sim/vendor/three-entry.mjs) into one classic script
 (window.THREE, window.QUARKS). ColorManagement kept disabled to preserve

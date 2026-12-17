@@ -302,6 +302,14 @@ pub unsafe extern "C" fn tnc_force(ip: *const u8, il: usize) -> usize {
 /// The force table with its sources as JSON, read with `tnc_out`.
 #[no_mangle]
 pub unsafe extern "C" fn tnc_force_table() -> usize { put_out(force::table_json()) }
+/// # Safety
+/// The three zones (force.rs zone): {material, tool, d, fz, n, ae, ap, rake, engage, limits, window} as UTF-8 JSON
+/// from `tnc_alloc`; the answer {zone, stop, hm, vc, forces, checks} is read with `tnc_out`.
+#[no_mangle]
+pub unsafe extern "C" fn tnc_zone(ip: *const u8, il: usize) -> usize {
+    let input = std::str::from_utf8_unchecked(std::slice::from_raw_parts(ip, il));
+    put_out(force::zone_json(input))
+}
 
 /// # Safety
 /// Pointer to the last result.

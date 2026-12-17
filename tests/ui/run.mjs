@@ -11,7 +11,8 @@
  * AI generation against a MOCKED OpenRouter (never a real key); axe-core scans; the workspace (default layout without the
  * inspector and without a DEV control, the settings behind the gear and that they persist, both languages, both controller
  * skins, both environments, reduced motion, the one New dialog, the first-run setup, the help drawer, tooltips, and the
- * polar block LP through the real dialog: create, save, reload, reopen, run); and — when the Rust server is
+ * polar block LP through the real dialog: create, save, reload, reopen, run); the cutting-force zones (unknown without data,
+ * fine, stall and snapped tool with the plain reason, a ball mill unknown, Swedish, 390 px); and — when the Rust server is
  * built — the simulator and web app served with the desktop shell's CSP. Ported from the old untracked .tools/qa/qa.mjs:
  * profile name in IndexedDB, undo / redo and I / E edit keys, Ctrl+S listing, project and profile zips, uploads
  * (Windows-1252, CRLF, lower case, drag-drop, zip, _2 rename, TOOL.T), the tool table, single block in execution order,
@@ -1460,6 +1461,66 @@ async function polarFlow(browser, tag) {
   finally { await ctx.close(); try { rmSync(out, { recursive: true, force: true }); } catch {} }
 }
 
+/* ---- cutting-force zones (sim/zones.js, tnc-core force.rs zone): map, load bars, stall, snapped tool, unknown ---- */
+async function zoneChecks(browser, tag) {
+  const L = `[${tag}] zones`;
+  const slot = (t) => `BEGIN PGM ZONE MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+80 Z+0\nTOOL CALL ${t} Z S2000\nL Z+50 R0 FMAX M3\nL X-10 Y+40 R0 FMAX\nL Z-5 R0 FMAX\nL X+110 Y+40 R0 F600\nL Z+50 R0 FMAX M2\nEND PGM ZONE MM`;
+  const win = { vc: [50, 150], fz: [0.05, 0.15] };
+  async function cut(o) {
+    const storage = { 'tnc426.material': o.mat || 'steel' }; if (o.data) storage['tnc.zones.v1'] = JSON.stringify(o.data);
+    const sp = await simPage(browser, { width: o.w || 1440, height: o.w ? 844 : 900, lang: o.lang || 'en', storage });
+    const { page } = sp;
+    await page.evaluate((p) => TNC_UI.open('ZONE', p, {}), slot(o.tool || 5)); await page.waitForTimeout(200);
+    await page.evaluate(() => { TNC_UI.state.speed = 2; TNC_UI.exec('start'); });
+    await page.waitForFunction(() => !TNC_UI.state.running || (TNC_UI.state.pos.z < -4 && TNC_UI.state.pos.x > 30), null, { timeout: 30000 }).catch(() => {});
+    await page.evaluate(() => TNC_UI.exec('stop')); await page.waitForTimeout(250);
+    const st = await page.evaluate(() => ({ zone: TNC_ZONES.last && TNC_ZONES.last.zone, forces: !!(TNC_ZONES.last && TNC_ZONES.last.forces), tag: document.getElementById('z-tag').textContent,
+      why: document.getElementById('z-why').textContent, bars: [...document.querySelectorAll('#z-bars .zbar')].map((b) => b.dataset.s + ':' + b.querySelector('.zv').textContent),
+      map: document.getElementById('z-map').getAttribute('aria-label'), state: document.getElementById('run-state').textContent,
+      alarm: document.getElementById('alarm').hidden ? '' : document.getElementById('alarm').textContent, shake: TNC_UI.state.shake, x: TNC_UI.state.pos.x }));
+    return { ...sp, st };
+  }
+  try {
+    /* no data: every limit unknown, the reason names what would settle it */
+    let r = await cut({});
+    ok(r.st.zone === 'unknown' && r.st.forces && /^UNKNOWN$/.test(r.st.tag) && /No data here — would settle it: .*spindle power/.test(r.st.why), `${L}: a steel slot with no machine or tool data is UNKNOWN and says what would settle it`, JSON.stringify(r.st));
+    ok(r.st.bars.length === 3 && r.st.bars.every((b) => /^unknown:.*limit unknown$/.test(b)) && /UNKNOWN/.test(r.st.map), `${L}: the load bars carry the force numbers and "limit unknown"; the map's name carries the zone`, r.st.bars.join(' | '));
+    ok(await r.page.evaluate(() => { const m = document.getElementById('z-map'); m.focus(); return document.activeElement === m && m.getAttribute('role') === 'img'; }), `${L}: the map is reachable by keyboard and has a text name`);
+    ok(r.errors.length === 0, `${L}: no page errors`, r.errors.slice(0, 3).join(' | '));
+    await r.ctx.close();
+    /* a ball mill: the force answer is unknown, so map and bars say unknown, never a number */
+    r = await cut({ tool: 22, data: { spindle: { 426: { power: 0.01, torque: 0.01 } }, tool: { 22: { force: 1 } } } });
+    ok(r.st.zone === 'unknown' && !r.st.forces && r.st.bars.every((b) => b === 'unknown:unknown') && /ball mills/.test(r.st.why) && !/STALL|BROKEN/.test(r.st.state), `${L}: a ball mill cut answers unknown on the map and the bars, and stops nothing`, JSON.stringify(r.st));
+    await r.ctx.close();
+    /* FINE: stainless (one number from both sources), every limit and the tool maker's window typed in */
+    r = await cut({ mat: 'stainless', data: { spindle: { 426: { power: 5, torque: 20 } }, tool: { 5: { force: 2000, ...win } } } });
+    ok(r.st.zone === 'fine' && /^FINE$/.test(r.st.tag) && r.st.bars.every((b) => /^under:/.test(b)) && /PROGRAM END|FEED HOLD/.test(r.st.state) && !/STALL|BROKEN/.test(r.st.state), `${L}: stainless inside the window and under every limit is FINE`, JSON.stringify(r.st));
+    await r.ctx.close();
+    /* stall: power over the spindle's */
+    r = await cut({ data: { spindle: { 426: { power: 1.2, torque: 20 } }, tool: { 5: { force: 2000, ...win } } } });
+    ok(r.st.zone === 'never' && r.st.state === 'SPINDLE STALLED · FEED HOLD' && /Spindle stalls: power [\d.–]+ kW, this spindle has 1\.20\./.test(r.st.alarm) && r.st.x < 30, `${L}: power over the spindle's stalls it: feed hold, the plain line with the number`, JSON.stringify(r.st));
+    ok(r.st.bars.some((b) => /^over:.*\/ 1\.20 kW$/.test(b)), `${L}: the power bar is over its limit`, r.st.bars.join(' | '));
+    await r.ctx.close();
+    /* snap: force over the tool's breaking load, no camera shake in reduced motion */
+    r = await cut({ data: { spindle: { 426: { power: 5, torque: 20 } }, tool: { 5: { force: 700, ...win } } } });
+    ok(r.st.state === 'TOOL BROKEN · FEED HOLD' && /Tool snaps: force [\d–]+ N, this tool takes 700\./.test(r.st.alarm) && r.st.shake === 0, `${L}: force over the tool's breaking load snaps it: the plain line, no shake in reduced motion`, JSON.stringify(r.st));
+    await r.ctx.close();
+    /* Swedish */
+    r = await cut({ lang: 'sv', data: { spindle: { 426: { power: 1.2 } } } });
+    ok(/Spindeln stannar: effekt [\d,–]+ kW, spindeln har 1,20\./.test(r.st.alarm) && /SPINDELN STANNADE/.test(r.st.state), `${L}: Swedish: the reason and the state, with a decimal comma`, JSON.stringify(r.st));
+    await r.ctx.close();
+    /* phone: the card in the Status workspace, no sideways scroll; typing a limit is kept */
+    r = await cut({ w: 390, data: { spindle: { 426: { power: 1.2 } } } });
+    await r.page.click('#mt-side'); await r.page.waitForTimeout(200);
+    await r.page.evaluate(() => document.getElementById('zcard').scrollIntoView());
+    const o = await overflow(r.page);
+    ok(o.sw <= o.cw && await r.page.evaluate(() => { const c = document.getElementById('zcard').getBoundingClientRect(); return c.width > 300 && c.right <= innerWidth; }), `${L}: 390 px: the card fits, no sideways scroll`, JSON.stringify(o));
+    await r.page.click('#z-data summary'); await r.page.fill('#z-kw', '7,5'); await r.page.press('#z-kw', 'Tab');
+    ok(await r.page.evaluate(() => JSON.parse(localStorage.getItem('tnc.zones.v1')).spindle['426'].power === 7.5), `${L}: a typed spindle power (decimal comma) is kept`);
+    await r.ctx.close();
+  } catch (e) { ok(false, `${L} crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+}
+
 /* TNC_UI_ONLY=io,regress,… runs only those sections (development); unset = everything */
 const want = (n) => !process.env.TNC_UI_ONLY || process.env.TNC_UI_ONLY.split(',').includes(n);
 /* no browser is a failure, not "0 failed": TNC_UI_ALLOW_NO_BROWSER=1 turns a missing Chromium into a skip (WebKit is optional) */
@@ -1481,6 +1542,7 @@ for (const [type, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
     if (want('regress')) await regressionChecks(b, tag);
     if (want('business')) { await businessChecks(b, tag); await reachChecks(b, tag); await serbianChecks(b, tag); }
     if (want('polar')) await polarFlow(b, tag);
+    if (want('zones')) await zoneChecks(b, tag);
     if (want('axe')) await axeScan(b, tag);
     if (want('server')) await serverChecks(b, tag);
   } catch (e) { fail++; failures.push(`[${tag}] crashed: ${e.stack || e}`); console.log(e); }

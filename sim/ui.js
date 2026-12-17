@@ -266,7 +266,13 @@ const UIAPI={ THREE, scene, camera, renderer, controls, lights:{key:keyL,fill:fi
   lock:(on,reason)=>setLock(on,reason), cameraPreset:v=>camPreset(v), setMachine:id=>setMachine(id),
   tools:{ get:()=>mtools().map(t=>({t:t.t,name:t.name,l:t.l,r:t.r})), set:list=>setTools(list) },
   inspect:panel=>inspPanel(panel),
-  runState:()=>runState(), get lang(){ return LANG(); } };
+  runState:()=>runState(), get lang(){ return LANG(); },
+  /* the cutting-force zones (zones.js): the 3-axis height field is there to measure the cut on (5-axis profiles keep their
+     own material model), and a stall or a snapped tool stops the machine with the plain reason */
+  hasHeightField:()=>!!HM,
+  halt:(kind,text)=>{ const snap=kind==='snap'; S.running=false; setState(snap?'TOOL BROKEN · FEED HOLD':'SPINDLE STALLED · FEED HOLD');
+    showAlarm(snap?'crash':'warn',snap?'TOOL BROKEN':'SPINDLE STALLED',text); beep(snap?'crash':'warn');
+    if(snap){ S.shake=REDUCED?0:1; if(FXO&&S.pos) try{ FXO.crash(toWorld(S.pos)); }catch(e){} } } };
 window.TNC_UI=UIAPI;
 
 let world=null, partRoot=null, toolRoot=null, rig=null, stockH=null;

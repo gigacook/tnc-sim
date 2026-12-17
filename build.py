@@ -76,6 +76,7 @@ MODULES = [
     ('flow.js',      'Flow view'),
     ('fx.js',        'Effects'),
     ('materials.js', 'Materials'),
+    ('zones.js',     'Cutting-force zones: speed x feed map, load bars, stall and snapped tool (tnc-core force.rs)'),
     ('look.js',      'Look: environment, antialiasing'),
     ('profile.js',   'User profile storage'),
     ('part.js',      'Part spec: target geometry, lettering, measured comparison (AI loop)'),

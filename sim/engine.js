@@ -138,6 +138,9 @@ var TNC_ENGINE = (function () {
   var FORCE = {
     forces: function (cut) { return call('tnc_force', [JSON.stringify(cut || {})]); },
     table: function () { if (!ex) throw new Error('TNC engine not loaded'); return result(ex.tnc_force_table()); },
+    /* zone({material, tool, d, fz, n, ae, ap, rake, engage:'side'|'centred', limits:{power,torque,force}, window:{vc:[a,b],fz:[a,b]}})
+       -> {zone:'fine'|'never'|'unknown', stop:'snap'|'stall'|null, hm, vc, forces, checks:[{what,state,lo,hi,limit,why}]} */
+    zone: function (cut) { return call('tnc_zone', [JSON.stringify(cut || {})]); },
   };
   var api = { init: init, load: load, ready: function () { return !!ex; }, run: run, parse: parse, TOOLS: TOOLS, SIM: SIM, STOCK: STOCK, FORCE: FORCE };
   /* node: load the module next to this file (tests, the server's build); TNC_WASM picks another build */

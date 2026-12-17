@@ -373,6 +373,27 @@ body.focus .col-side{display:none}
 .pnew input{flex:1;min-width:0;background:var(--gc-canvas);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);padding:5px 7px;font-size:13px}
 .pnew button{background:transparent;border:1px solid var(--gc-line-strong);color:var(--gc-ink);border-radius:var(--gc-radius-btn);padding:0 10px;font-size:13px;min-height:30px}
 .note{font-size:12.5px;color:var(--gc-ink-2);margin:6px 0 0;line-height:1.5}
+/* cutting-force zones (zones.js): the speed x feed map, load bars, the plain reason. Zone = word + pattern, never colour alone */
+.zmap{display:block;width:100%;height:auto;aspect-ratio:16/10;background:var(--gc-canvas);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md)}
+.zmap:focus-visible{outline:2px solid var(--gc-focus);outline-offset:2px}
+.zleg{display:flex;flex-wrap:wrap;gap:4px 12px;list-style:none;margin:6px 0 0;padding:0;font-size:12px;color:var(--gc-ink-2)}
+.zleg li{display:flex;align-items:center;gap:5px}.zleg canvas{width:18px;height:12px;border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-xs)}
+.ztag[data-z=fine]{color:var(--gc-success)}.ztag[data-z=never]{color:var(--gc-danger)}.ztag[data-z=unknown]{color:var(--gc-muted)}
+.zbars{display:grid;gap:5px;margin-top:8px}
+.zbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;font-size:12.5px;align-items:baseline}
+.zbar .zl{color:var(--gc-muted)}.zbar .zv{font-family:var(--gc-font-mono);color:var(--gc-ink);font-variant-numeric:tabular-nums;text-align:right}
+.zbar .zt{grid-column:1/-1;position:relative;height:8px;background:var(--gc-fill);border-radius:var(--gc-radius-xs);overflow:hidden}
+.zbar .zf{position:absolute;inset:0 auto 0 0;background:var(--gc-accent)}
+.zbar .zb{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,var(--gc-accent) 0 2px,transparent 2px 5px)}
+.zbar[data-s=over] .zf{background:var(--gc-danger)}.zbar[data-s=over] .zb{background:repeating-linear-gradient(135deg,var(--gc-danger) 0 2px,transparent 2px 5px)}
+.zbar[data-s=unknown] .zt{background:repeating-linear-gradient(90deg,var(--gc-fill) 0 4px,transparent 4px 7px)}
+.zwhy{min-height:1.5em}.zwhy b{font-weight:600;color:var(--gc-ink)}
+.zdata{margin-top:8px;font-size:12.5px}.zdata summary{cursor:pointer;color:var(--gc-ink-2);min-height:30px;display:flex;align-items:center}
+.zdata summary::before{content:"\25B8";margin-right:6px}.zdata[open] summary::before{content:"\25BE"}
+.zdata .zr{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:4px;align-items:center;margin-top:4px;color:var(--gc-ink-2)}
+.zdata .zr.one{grid-template-columns:minmax(0,1fr) 64px}
+.zdata input{min-width:0;background:var(--gc-canvas);color:var(--gc-ink);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);padding:4px 6px;font:12.5px var(--gc-font-mono);min-height:30px}
+@media (pointer:coarse){ .zdata input,.zdata summary{min-height:44px} }
 .refbar{padding:6px 12px;border-bottom:1px solid var(--gc-line)}
 .refbar select,.fld select{appearance:auto}
 .refbar select{width:100%;background:var(--gc-canvas);color:var(--gc-ink);border:1px solid var(--gc-line-strong);padding:5px 6px;font-size:13px;border-radius:var(--gc-radius-md)}
@@ -819,6 +840,25 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
      <div class="spane" id="sp-diag" role="tabpanel" aria-labelledby="st-diag">
      <div class="card card-run"><h3><span data-i18n="panel.run">Körning</span> <span class="tagx" id="run-state">READY</span></h3>
        <div class="in"><dl class="kv" id="runkv"></dl></div></div>
+     <div class="card card-zone" id="zcard"><h3><span data-i18n="panel.zone">Cutting forces</span> <span class="tagx ztag" id="z-tag" data-z="unknown">--</span></h3>
+       <div class="in">
+         <canvas class="zmap" id="z-map" width="320" height="200" tabindex="0" role="img" aria-label="Speed × feed map" data-i18n-label="zone.map"></canvas>
+         <ul class="zleg" aria-hidden="true">
+           <li><canvas width="18" height="12" data-zone="fine"></canvas><span data-i18n="zone.fine">FINE</span></li>
+           <li><canvas width="18" height="12" data-zone="never"></canvas><span data-i18n="zone.never">NEVER FINE</span></li>
+           <li><canvas width="18" height="12" data-zone="unknown"></canvas><span data-i18n="zone.unknown">UNKNOWN</span></li>
+         </ul>
+         <p class="note zwhy" id="z-why" aria-live="polite"></p>
+         <div class="zbars" id="z-bars"></div>
+         <details class="zdata" id="z-data"><summary data-i18n="zone.data">Your machine and tool data</summary>
+           <label class="zr one"><span data-i18n="zone.kw">Spindle power, kW</span><input id="z-kw" inputmode="decimal" autocomplete="off"></label>
+           <label class="zr one"><span data-i18n="zone.nm">Spindle torque, Nm</span><input id="z-nm" inputmode="decimal" autocomplete="off"></label>
+           <label class="zr one"><span id="z-n-l" data-i18n="zone.n">Breaking load of this tool, N</span><input id="z-n" inputmode="decimal" autocomplete="off"></label>
+           <div class="zr" role="group" aria-labelledby="z-vc-l"><span id="z-vc-l" data-i18n="zone.vc">Tool maker's vc, m/min (from, to)</span><input id="z-vc0" inputmode="decimal" autocomplete="off" aria-label="vc from" data-i18n-label="zone.from"><input id="z-vc1" inputmode="decimal" autocomplete="off" aria-label="vc to" data-i18n-label="zone.to"></div>
+           <div class="zr" role="group" aria-labelledby="z-fz-l"><span id="z-fz-l" data-i18n="zone.fz">Tool maker's fz, mm (from, to)</span><input id="z-fz0" inputmode="decimal" autocomplete="off" aria-label="fz from" data-i18n-label="zone.from"><input id="z-fz1" inputmode="decimal" autocomplete="off" aria-label="fz to" data-i18n-label="zone.to"></div>
+           <p class="note" data-i18n="zone.data.note">Empty means unknown. The simulator holds no spindle or tool limits of its own: type them from the machine plate and the tool maker's data. Kept in this browser.</p>
+         </details>
+       </div></div>
      <div class="card card-checks"><h3><span data-i18n="panel.checks">Kontroller</span> <span class="tagx" id="errc">0</span></h3>
        <div class="in"><div class="elist" id="elist"></div></div></div>
      <div class="card card-compare"><h3><span data-i18n="panel.compare">Jämför</span> <span class="tagx" id="cmp-t"></span></h3>

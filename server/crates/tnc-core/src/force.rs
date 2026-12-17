@@ -147,6 +147,184 @@ pub fn table_json() -> String {
     out
 }
 
+/* ---- mean chip thickness: hm from the programmed cut ----
+   Machinery's Handbook, 31st ed. (Industrial Press), "Equivalent chip thickness" (online excerpt:
+   https://online.flippingbook.com/view/954192180/1380/):
+     ECT = fz × z / π × (ar / D) × aa / CEL,   ECT = hm × (z / 2) × (AE / 180),   hm = ECT when z = 360 / AE
+     AE (engagement angle, degrees) = arccos(1 − 2 × (ar / D))      end (peripheral) milling, the cutter on one side
+                                    = arccos(1 − 2 × (ar / D)²)     face milling, the cutter centred on the cut
+   Putting z = 360 / AE into the first line:  hm = fz × (ar / D) × (360 / π) ÷ AE.
+   The handbook's own check: "hm = 0.108 mm for fz0 = 0.17 mm when ar / D = 1" (0.17 × 2 / π = 0.1082).
+   Entering angle κr: the chip thins by sin κr (Sandvik Coromant, milling formulas: fz = hex / sin κr,
+   https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions).
+   ar = ae (radial width), D = cutter diameter, all mm. */
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Engage { Side, Centred }
+
+/// Mean chip thickness in mm, or None where the formula does not hold (0 < ae ≤ D, fz > 0, 0 < κr ≤ 90°).
+pub fn mean_chip(fz: f64, ae: f64, d: f64, kr_deg: f64, engage: Engage) -> Option<f64> {
+    let ok = |x: f64| x.is_finite() && x > 0.0;
+    if !ok(fz) || !ok(ae) || !ok(d) || !ok(kr_deg) || kr_deg > 90.0 || ae > d + 1e-9 { return None; }
+    let r = (ae / d).min(1.0);
+    let c = match engage { Engage::Side => 1.0 - 2.0 * r, Engage::Centred => 1.0 - 2.0 * r * r };
+    let ae_deg = c.clamp(-1.0, 1.0).acos().to_degrees();
+    if !ok(ae_deg) { return None; }
+    Some(fz * r * (360.0 / std::f64::consts::PI) / ae_deg * kr_deg.to_radians().sin())
+}
+
+/// What the zone check knows about a cutter from its name in the tool table. Flute counts are the engine's
+/// CHIP_LOAD rule (sim.rs flutes: end mills 3, the face mill 5); the face mill's 45° entering angle is the insert the
+/// simulator draws (tools3d.js buildFacemill, square 45° inserts). Other tools: the mean-chip formula above is for flat
+/// end mills and face mills, so they answer unknown.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cutter { pub teeth: f64, pub kr: f64 }
+
+pub fn cutter(name: &str) -> Result<Cutter, String> {
+    let u = name.to_ascii_uppercase();
+    if u.contains("FACEMILL") { return Ok(Cutter { teeth: 5.0, kr: 45.0 }); }
+    if u.contains("BALL") { return Err(format!("no data here: {name} is a ball mill; its chip thickness changes along the ball and the formula here covers flat end mills and face mills")); }
+    if u.contains("ENDMILL") { return Ok(Cutter { teeth: 3.0, kr: 90.0 }); }
+    Err(format!("no data here: {name} is not an end mill or a face mill; the milling force model does not cover it"))
+}
+
+/* ---- the three zones (P3 part 4e) ----
+   FINE        inside the tool maker's window (vc and fz) for this tool and material, power and torque under the
+               spindle's, force under the cutter's limit.
+   NEVER FINE  a limit is over for every value the data allows (the whole band, where two sources disagree):
+               force over the cutter's limit snaps it; power or torque over the spindle's stalls it; fz under the
+               window rubs the edge; vc under the window in steel builds an edge (Wikipedia, Built-up edge: "alloys,
+               such as steel ... are prone to forming a BUE", "The cutting speed is low").
+   UNKNOWN     a limit or window that is not known, a band that straddles a limit, a cut outside the data, and any
+               material whose two sources disagree (the file: "any material with one source or two that disagree"),
+               which can be NEVER FINE when its whole band is over a limit but never FINE.
+   No limit is ever filled in here: a missing one is unknown. */
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Limits { pub power: Option<f64>, pub torque: Option<f64>, pub force: Option<f64> }
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Window { pub vc: Option<(f64, f64)>, pub fz: Option<(f64, f64)> }
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum State { Under, Over, Unknown }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ZoneCheck { pub what: &'static str, pub state: State, pub lo: f64, pub hi: f64, pub limit: Option<f64>, pub why: String }
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Zone { Fine, Never, Unknown }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ZoneAnswer { pub zone: Zone, pub stop: Option<&'static str>, pub hm: Option<f64>, pub vc: f64, pub forces: Option<Forces>, pub checks: Vec<ZoneCheck> }
+
+/// One programmed cut: material, tool name, diameter d, feed per tooth fz, spindle n, width ae, depth ap (mm, rpm).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ZoneIn { pub material: String, pub tool: String, pub d: f64, pub fz: f64, pub n: f64, pub ae: f64, pub ap: f64, pub rake: f64,
+    pub engage: Engage, pub limits: Limits, pub window: Window }
+
+/// steel rows (BUE-prone by the source above)
+fn steel(material: &str) -> bool { matches!(row(material).map(|r| r.id.as_str()), Some("mild-steel" | "low-alloy-steel" | "stainless-304")) }
+
+pub fn zone(c: &ZoneIn) -> ZoneAnswer {
+    let vc = std::f64::consts::PI * c.d * c.n / 1000.0;
+    let mut checks: Vec<ZoneCheck> = vec![];
+    let unknown = |what: &'static str, why: String| ZoneCheck { what, state: State::Unknown, lo: f64::NAN, hi: f64::NAN, limit: None, why };
+    let cut = cutter(&c.tool);
+    let hm = cut.as_ref().ok().and_then(|k| mean_chip(c.fz, c.ae, c.d, k.kr, c.engage));
+    let forces = match (&cut, hm) {
+        (Err(why), _) => { checks.push(unknown("cut", why.clone())); None }
+        (Ok(_), None) => { checks.push(unknown("cut", format!("no data here: the mean chip formula needs fz > 0 and 0 < ae ≤ D (fz {}, ae {}, D {})", c.fz, c.ae, c.d))); None }
+        (Ok(k), Some(h)) => {
+            let vf = c.fz * k.teeth * c.n;
+            match forces(&c.material, &Cut { hm: h, ap: c.ap, ae: c.ae, vf, n: c.n, rake: c.rake }) {
+                Answer::Unknown(why) => { checks.push(unknown("cut", why)); None }
+                Answer::Known(f) => Some(f),
+            }
+        }
+    };
+    if let Some(f) = &forces {
+        let b = f.band;
+        let lims: [(&'static str, f64, Option<(f64, f64)>, Option<f64>, &str); 3] = [
+            ("force", f.force, b.map(|b| b.force), c.limits.force, "the cutter's breaking load (from the tool maker)"),
+            ("power", f.power, b.map(|b| b.power), c.limits.power, "the spindle's power (on the machine plate)"),
+            ("torque", f.torque, b.map(|b| b.torque), c.limits.torque, "the spindle's torque (on the machine plate)"),
+        ];
+        for (what, v, band, limit, needs) in lims {
+            let (lo, hi) = band.unwrap_or((v, v));
+            let (state, why) = match limit {
+                None => (State::Unknown, format!("no data here: {needs} is not known")),
+                Some(l) if lo > l => (State::Over, String::new()),
+                Some(l) if hi <= l => (State::Under, String::new()),
+                Some(_) => (State::Unknown, "the two sources for this material disagree, and the limit lies inside their band".to_string()),
+            };
+            checks.push(ZoneCheck { what, state, lo, hi, limit, why });
+        }
+        if let Some(b) = b {
+            checks.push(ZoneCheck { what: "sources", state: State::Unknown, lo: b.kc11_lo, hi: b.kc11_hi, limit: None,
+                why: format!("the two sources for this material disagree: kc1.1 {} to {} N/mm²", b.kc11_lo, b.kc11_hi) });
+        }
+    }
+    // the tool maker's window
+    let win = |what: &'static str, x: f64, w: Option<(f64, f64)>, low_never: Option<&str>| -> ZoneCheck {
+        match w {
+            None => ZoneCheck { what, state: State::Unknown, lo: x, hi: x, limit: None, why: "no data here: the tool maker's cutting data for this tool and material is not known".to_string() },
+            Some((a, b)) if x >= a && x <= b => ZoneCheck { what, state: State::Under, lo: a, hi: b, limit: None, why: String::new() },
+            Some((a, b)) if x < a && low_never.is_some() => ZoneCheck { what, state: State::Over, lo: a, hi: b, limit: Some(a), why: low_never.unwrap_or("").to_string() },
+            Some((a, b)) => ZoneCheck { what, state: State::Unknown, lo: a, hi: b, limit: None, why: "outside the tool maker's window: tool life here is not in the data".to_string() },
+        }
+    };
+    checks.push(win("fz", c.fz, c.window.fz, Some("rub")));
+    checks.push(win("vc", vc, c.window.vc, if steel(&c.material) { Some("bue") } else { None }));
+    let over = |w: &str| checks.iter().any(|k| k.what == w && k.state == State::Over);
+    let stop = if over("force") { Some("snap") } else if over("power") || over("torque") { Some("stall") } else { None };
+    let zone = if checks.iter().any(|k| k.state == State::Over) { Zone::Never }
+        else if checks.iter().any(|k| k.state == State::Unknown) || forces.is_none() { Zone::Unknown } else { Zone::Fine };
+    ZoneAnswer { zone, stop, hm, vc, forces, checks }
+}
+
+/// {material, tool, d, fz, n, ae, ap, rake?, engage:"side"|"centred", limits:{power,torque,force}, window:{vc:[a,b],fz:[a,b]}}
+///    (vf in mm/min instead of fz: fz = vf / (n × teeth))
+/// -> {zone:"fine"|"never"|"unknown", stop:"snap"|"stall"|null, hm, vc, fz, teeth, forces:{...}|null, checks:[{what,state,lo,hi,limit,why}]}
+pub fn zone_json(input: &str) -> String {
+    let v: Value = serde_json::from_str(input).unwrap_or(Value::Null);
+    let g = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(f64::NAN);
+    let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let lim = |k: &str| v.get("limits").and_then(|l| l.get(k)).and_then(|x| x.as_f64()).filter(|x| x.is_finite() && *x > 0.0);
+    let pair = |k: &str| v.get("window").and_then(|w| w.get(k)).and_then(|a| a.as_array()).and_then(|a| {
+        let (x, y) = (a.first()?.as_f64()?, a.get(1)?.as_f64()?);
+        (x.is_finite() && y.is_finite() && x >= 0.0 && y > x).then_some((x, y))
+    });
+    // fz, or the table feed vf (mm/min) with the cutter's teeth: fz = vf / (n × z)  (Sandvik, milling formulas)
+    let fz = if v.get("fz").is_some() { g("fz") } else { cutter(&s("tool")).map(|k| g("vf") / (g("n") * k.teeth)).unwrap_or(f64::NAN) };
+    let c = ZoneIn { material: s("material"), tool: s("tool"), d: g("d"), fz, n: g("n"), ae: g("ae"), ap: g("ap"),
+        rake: v.get("rake").and_then(|x| x.as_f64()).unwrap_or(0.0),
+        engage: if s("engage") == "centred" { Engage::Centred } else { Engage::Side },
+        limits: Limits { power: lim("power"), torque: lim("torque"), force: lim("force") }, window: Window { vc: pair("vc"), fz: pair("fz") } };
+    let a = zone(&c);
+    let mut out = String::new();
+    let mut o = crate::val::Obj::new(&mut out);
+    o.str("zone", match a.zone { Zone::Fine => "fine", Zone::Never => "never", Zone::Unknown => "unknown" }).opt_str("stop", a.stop)
+        .opt_num("hm", a.hm).num("vc", a.vc).opt_num("fz", c.fz.is_finite().then_some(c.fz))
+        .opt_num("teeth", cutter(&c.tool).ok().map(|k| k.teeth));
+    match &a.forces {
+        None => { o.raw("forces", |w| w.push_str("null")); }
+        Some(f) => { o.raw("forces", |w| { let mut fo = crate::val::Obj::new(w);
+            fo.str("material", &f.material).num("kc", f.kc).num("force", f.force).num("power", f.power).num("torque", f.torque).bool("band", f.band.is_some()).str("source", &f.source); fo.end(); }); }
+    }
+    o.raw("checks", |w| {
+        w.push('[');
+        for (i, k) in a.checks.iter().enumerate() {
+            if i > 0 { w.push(','); }
+            let fin = |x: f64| x.is_finite().then_some(x);
+            crate::val::Obj::new(w).str("what", k.what).str("state", match k.state { State::Under => "under", State::Over => "over", State::Unknown => "unknown" })
+                .opt_num("lo", fin(k.lo)).opt_num("hi", fin(k.hi)).opt_num("limit", k.limit).str("why", &k.why).end();
+        }
+        w.push(']');
+    });
+    o.end();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -286,5 +464,136 @@ mod tests {
         let t: Value = serde_json::from_str(&table_json()).unwrap();
         assert_eq!(t["rows"].as_array().unwrap().len(), 9);
         assert!(t["rows"][8]["mc"].is_null());
+    }
+
+    /* ---- mean chip thickness, worked by hand (360/π = 114.591559; arccos read from cos tables) ---- */
+
+    #[test]
+    fn hm_slot_is_the_handbooks_own_check() {
+        // Machinery's Handbook: "hm = 0.108 mm for fz0 = 0.17 mm when ar / D = 1"
+        // ar/D = 1 -> AE = arccos(1 − 2) = 180°; hm = 0.17 × 1 × 114.591559 / 180 = 0.108225
+        let h = mean_chip(0.17, 10.0, 10.0, 90.0, Engage::Side).unwrap();
+        near("slot hm", h, 0.108225);
+        assert!((h - 0.108).abs() < 0.0005, "{h}");
+    }
+
+    #[test]
+    fn hm_side_milling() {
+        // D 10, ae 2, fz 0.1: ar/D 0.2 -> AE = arccos(0.6) = 53.1301° (cos 53.13° = 0.6, the 3-4-5 triangle)
+        // hm = 0.1 × 0.2 × 114.591559 / 53.1301 = 0.1 × 0.431360 = 0.0431360
+        near("side hm", mean_chip(0.1, 2.0, 10.0, 90.0, Engage::Side).unwrap(), 0.0431360);
+        // half immersion, D 10, ae 5, fz 0.05: AE = arccos(0) = 90°; hm = 0.05 × 0.5 × 114.591559 / 90 = 0.0318310
+        near("half hm", mean_chip(0.05, 5.0, 10.0, 90.0, Engage::Side).unwrap(), 0.0318310);
+    }
+
+    #[test]
+    fn hm_face_milling_centred_with_entering_angle() {
+        // D 50, ae 40, fz 0.2, κr 45°: (ar/D)² = 0.64 -> AE = arccos(1 − 1.28) = arccos(−0.28) = 180° − 73.7398° = 106.2602°
+        // hm = 0.2 × 0.8 × 114.591559 / 106.2602 × sin 45° = 0.16 × 1.078405 × 0.707107 = 0.122007
+        near("face hm", mean_chip(0.2, 40.0, 50.0, 45.0, Engage::Centred).unwrap(), 0.122007);
+    }
+
+    #[test]
+    fn hm_outside_the_formula_is_none() {
+        assert!(mean_chip(0.1, 12.0, 10.0, 90.0, Engage::Side).is_none(), "ae > D");
+        assert!(mean_chip(0.0, 2.0, 10.0, 90.0, Engage::Side).is_none(), "no feed");
+        assert!(mean_chip(0.1, 0.0, 10.0, 90.0, Engage::Side).is_none(), "no width");
+        assert!(mean_chip(0.1, 2.0, 10.0, 0.0, Engage::Side).is_none(), "κr 0");
+    }
+
+    /* ---- zones. The base cut, by hand: mild steel, ENDMILL_12 (D 12, 3 teeth, κr 90°), fz 0.1, n 2000, ae 6, ap 5.
+       hm = 0.1 × 0.5 × 114.591559 / 90 = 0.0636620
+       hm^-0.21: ln 0.0636620 = 1.851004 − 4.605170 = −2.754166; × −0.21 = 0.578375; e^0.578375 = 1.768267 × 1.008410 = 1.783138
+       kc = 1350 × 1.783138 = 2407.24;  vf = 0.1 × 3 × 2000 = 600 mm/min
+       F  = 2407.24 × 5 × 0.0636620 = 766.25 N;  Pc = 6 × 5 × 600 × 2407.24 / 6e7 = 0.722172 kW;  Mc = 0.722172 × 30 000 / (π × 2000) = 3.44812 Nm
+       band (Sandvik 1400-3100 against 1350): × 3100/1350 = × 2.296296 -> F 1759.53, Pc 1.658321, Mc 7.91789.   vc = π × 12 × 2000 / 1000 = 75.398 */
+    fn base() -> ZoneIn {
+        ZoneIn { material: "steel".into(), tool: "ENDMILL_12".into(), d: 12.0, fz: 0.1, n: 2000.0, ae: 6.0, ap: 5.0, rake: 0.0,
+            engage: Engage::Side, limits: Limits::default(), window: Window::default() }
+    }
+    fn st(a: &ZoneAnswer, w: &str) -> State { a.checks.iter().find(|k| k.what == w).map(|k| k.state).unwrap_or_else(|| panic!("no check {w}")) }
+
+    #[test]
+    fn zone_base_cut_numbers_and_unknown_without_limits() {
+        let a = zone(&base());
+        near("zone hm", a.hm.unwrap(), 0.0636620); near("zone vc", a.vc, 75.398);
+        let f = a.forces.as_ref().unwrap();
+        near("zone force", f.force, 766.25); near("zone power", f.power, 0.722172); near("zone torque", f.torque, 3.44812);
+        // no spindle, tool or window data: every limit says unknown, never a guessed number
+        assert_eq!(a.zone, Zone::Unknown); assert_eq!(a.stop, None);
+        for w in ["force", "power", "torque", "fz", "vc"] { assert_eq!(st(&a, w), State::Unknown, "{w}"); }
+    }
+
+    #[test]
+    fn zone_fine_needs_every_limit_and_the_window() {
+        // mild steel, limits over the band's top (F 1759.53, Pc 1.658, Mc 7.918), window around vc 75.4 and fz 0.1:
+        // still unknown, because its two sources disagree (ISCAR 1350 against Sandvik 1400-3100)
+        let c = ZoneIn { limits: Limits { power: Some(2.0), torque: Some(10.0), force: Some(2000.0) },
+            window: Window { vc: Some((50.0, 150.0)), fz: Some((0.05, 0.15)) }, ..base() };
+        let a = zone(&c);
+        assert_eq!((a.zone, st(&a, "sources")), (Zone::Unknown, State::Unknown), "{:?}", a.checks);
+        // stainless 304 (2150, 0.20, inside Sandvik's 1800-2850: one number), same cut:
+        // hm^-0.20 = e^(0.2 × 2.754166) = e^0.550833 = 1.733253 × 1.000833 = 1.734697; kc = 2150 × 1.734697 = 3729.60
+        // F = 3729.60 × 5 × 0.0636620 = 1187.17 N; Pc = 18 000 × 3729.60 / 6e7 = 1.118880 kW; Mc = 1.118880 × 30 000 / (π × 2000) = 5.34226 Nm
+        let c = ZoneIn { material: "stainless".into(), ..c };
+        let a = zone(&c);
+        let f = a.forces.as_ref().unwrap();
+        near("stainless force", f.force, 1187.17); near("stainless power", f.power, 1.118880); near("stainless torque", f.torque, 5.34226);
+        assert_eq!(a.zone, Zone::Fine, "{:?}", a.checks);
+        // one limit missing is enough to make it unknown
+        let a = zone(&ZoneIn { limits: Limits { torque: None, ..c.limits }, ..c.clone() });
+        assert_eq!(a.zone, Zone::Unknown);
+        // mild steel with a limit inside its band (1.0 kW between 0.722 and 1.658): unknown
+        let a = zone(&ZoneIn { material: "steel".into(), limits: Limits { power: Some(1.0), ..c.limits }, ..c.clone() });
+        assert_eq!(st(&a, "power"), State::Unknown); assert_eq!(a.zone, Zone::Unknown);
+    }
+
+    #[test]
+    fn zone_stall_and_snap() {
+        // 0.5 kW spindle: even the band's low end 0.722 kW is over -> stall
+        let a = zone(&ZoneIn { limits: Limits { power: Some(0.5), ..Default::default() }, ..base() });
+        assert_eq!((a.zone, a.stop), (Zone::Never, Some("stall")));
+        // torque 3 Nm: 3.448 over -> stall
+        let a = zone(&ZoneIn { limits: Limits { torque: Some(3.0), ..Default::default() }, ..base() });
+        assert_eq!((a.zone, a.stop), (Zone::Never, Some("stall")));
+        // breaking load 700 N: 766.25 over -> snap, and a snap outranks a stall
+        let a = zone(&ZoneIn { limits: Limits { force: Some(700.0), power: Some(0.5), torque: None }, ..base() });
+        assert_eq!((a.zone, a.stop), (Zone::Never, Some("snap")));
+    }
+
+    #[test]
+    fn zone_rubbing_and_built_up_edge() {
+        // fz 0.1 under a window starting at 0.12: the edge rubs (never fine, no stop)
+        let a = zone(&ZoneIn { window: Window { fz: Some((0.12, 0.2)), vc: None }, ..base() });
+        assert_eq!((a.zone, a.stop, st(&a, "fz")), (Zone::Never, None, State::Over));
+        // vc 75.4 under a window from 100 in steel: built-up edge
+        let a = zone(&ZoneIn { window: Window { vc: Some((100.0, 200.0)), fz: None }, ..base() });
+        assert_eq!((a.zone, st(&a, "vc")), (Zone::Never, State::Over));
+        assert!(a.checks.iter().any(|k| k.what == "vc" && k.why == "bue"));
+        // the same speed in aluminium: the source names steel, so only unknown
+        let a = zone(&ZoneIn { material: "aluminium".into(), window: Window { vc: Some((100.0, 200.0)), fz: None }, ..base() });
+        assert_eq!(st(&a, "vc"), State::Unknown);
+        // over the window's top: tool life is not in the data, unknown
+        let a = zone(&ZoneIn { window: Window { vc: Some((20.0, 60.0)), fz: None }, ..base() });
+        assert_eq!(st(&a, "vc"), State::Unknown);
+    }
+
+    #[test]
+    fn zone_outside_the_data_is_unknown() {
+        for c in [ZoneIn { tool: "BALL_6".into(), ..base() }, ZoneIn { tool: "DRILL_8.5".into(), ..base() },
+                  ZoneIn { material: "unobtainium".into(), ..base() }, ZoneIn { ae: 20.0, ..base() }, ZoneIn { fz: 0.0, ..base() }] {
+            let a = zone(&ZoneIn { limits: Limits { power: Some(0.01), torque: Some(0.01), force: Some(1.0) }, ..c });
+            assert_eq!(a.zone, Zone::Unknown, "{:?}", a.checks); assert!(a.forces.is_none()); assert_eq!(a.stop, None);
+        }
+        let j = zone_json(r#"{"material":"steel","tool":"ENDMILL_12","d":12,"fz":0.1,"n":2000,"ae":6,"ap":5,"limits":{"force":700}}"#);
+        let v: Value = serde_json::from_str(&j).unwrap();
+        assert_eq!(v["zone"], "never"); assert_eq!(v["stop"], "snap");
+        assert!((v["forces"]["force"].as_f64().unwrap() - 766.25).abs() / 766.25 < TOL);
+        // the same cut given as the table feed: vf 600 = 0.1 × 3 × 2000
+        let v: Value = serde_json::from_str(&zone_json(r#"{"material":"steel","tool":"ENDMILL_12","d":12,"vf":600,"n":2000,"ae":6,"ap":5}"#)).unwrap();
+        near("vf -> fz", v["fz"].as_f64().unwrap(), 0.1); assert_eq!(v["teeth"], 3.0);
+        let j = zone_json(r#"{"material":"steel","tool":"BALL_6","d":6,"fz":0.1,"n":2000,"ae":3,"ap":1}"#);
+        let v: Value = serde_json::from_str(&j).unwrap();
+        assert_eq!(v["zone"], "unknown"); assert!(v["forces"].is_null()); assert!(v["hm"].is_null());
     }
 }
