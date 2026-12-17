@@ -20,6 +20,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: server }
       - run: npm ci
+      - name: Frozen owner files are unchanged (P3 0a)
+        run: node tests/frozen.mjs
       - name: Engine (Rust -> WebAssembly) from source matches the golden record
         run: |
           (cd server && cargo build -p tnc-core --target wasm32-unknown-unknown --profile wasm --locked)
