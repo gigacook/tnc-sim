@@ -59,14 +59,16 @@ var TNC_ZONES = (function () {
     function material() { return (window.TNC_MATERIALS && TNC_MATERIALS.current && TNC_MATERIALS.current.id) || 'aluminium'; }
     function toolOf(t) { let l = ui.tools.get(); for (let i = 0; i < l.length; i++) if (l[i].t === t) return l[i]; return null; }
     function machine() { return ui.state.machine || '426'; }
+    /* tool data belongs to a cutter on a machine, not to a bare T number: it is dropped when the cutter changes */
+    function toolKey(t) { var tl = toolOf(t); return machine() + '|' + t + '|' + (tl ? tl.name + '|' + tl.r : ''); }
     function limits(t) {
-      var sp = data.spindle[machine()] || {}, tl = data.tool[String(t)] || {};
+      var sp = data.spindle[machine()] || {}, tl = data.tool[toolKey(t)] || {};
       return { limits: { power: sp.power || null, torque: sp.torque || null, force: tl.force || null },
         window: { vc: tl.vc || null, fz: tl.fz || null } };
     }
     api.limits = function (o) {           /* tests and the proof script: the same as typing into the card */
       if (o && o.spindle) data.spindle[machine()] = o.spindle;
-      if (o && o.tool) data.tool[String(o.tool.t)] = o.tool;
+      if (o && o.tool) data.tool[toolKey(o.tool.t)] = o.tool;
       save(data); fillInputs(); mapKey = ''; return data;
     };
 
@@ -74,7 +76,9 @@ var TNC_ZONES = (function () {
     function measure() {
       var S = ui.state, s = S.seg, p = S.pos;
       if (!s || !p || s.kind !== 'feed' || !s.spindle || s.probe) return null;
-      var tl = toolOf(s.tool), R = s.toolR, out = { t: s.tool, name: tl ? String(tl.name || '') : '', d: 2 * R, n: Math.abs(s.spindle), vf: s.f * (S.ovr || 100) / 100 };
+      var ovr = S.ovr == null ? 100 : S.ovr;
+      if (!(ovr > 0)) return null;            // feed held: no cut, the last cut stays on the card
+      var tl = toolOf(s.tool), R = s.toolR, out = { t: s.tool, name: tl ? String(tl.name || '') : '', d: 2 * R, n: Math.abs(s.spindle), vf: s.f * ovr / 100 };
       if (!ui.hasHeightField()) { out.why = 'field'; return out; }
       var dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, l = Math.hypot(dx, dy);
       if (l <= Math.abs(s.b.z - s.a.z) || l < 1e-6) { out.why = 'plunge'; return out; }
@@ -245,7 +249,7 @@ var TNC_ZONES = (function () {
 
     /* ---- the user's data ---- */
     function fillInputs() {
-      var t = lastTool, sp = data.spindle[machine()] || {}, tl = t != null ? (data.tool[String(t)] || {}) : {};
+      var t = lastTool, sp = data.spindle[machine()] || {}, tl = t != null ? (data.tool[toolKey(t)] || {}) : {};
       var put = function (id, v) { var el = $(id); if (el && document.activeElement !== el) el.value = v == null ? '' : String(v).replace('.', comma() ? ',' : '.'); };
       put('z-kw', sp.power); put('z-nm', sp.torque); put('z-n', tl.force);
       put('z-vc0', tl.vc && tl.vc[0]); put('z-vc1', tl.vc && tl.vc[1]); put('z-fz0', tl.fz && tl.fz[0]); put('z-fz1', tl.fz && tl.fz[1]);
@@ -256,7 +260,7 @@ var TNC_ZONES = (function () {
       var v = function (id) { var el = $(id); return el ? parse(el.value) : null; };
       var pair = function (a, b) { return a != null && b != null && b > a ? [a, b] : null; };
       data.spindle[machine()] = { power: v('z-kw'), torque: v('z-nm') };
-      if (lastTool != null) data.tool[String(lastTool)] = { force: v('z-n'), vc: pair(v('z-vc0'), v('z-vc1')), fz: pair(v('z-fz0'), v('z-fz1')) };
+      if (lastTool != null) data.tool[toolKey(lastTool)] = { force: v('z-n'), vc: pair(v('z-vc0'), v('z-vc1')), fz: pair(v('z-fz0'), v('z-fz1')) };
       save(data); mapKey = ''; if (cur) { let r = cur.why ? null : ask(cur); show(r, cur); }
     }
     ['z-kw', 'z-nm', 'z-n', 'z-vc0', 'z-vc1', 'z-fz0', 'z-fz1'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('change', readInputs); });

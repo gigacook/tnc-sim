@@ -381,9 +381,9 @@ var TNC_CHIPS = (function () {
       eT.set(rnd(0, TAU), rnd(0, TAU), rnd(0, TAU)); P.q[i].setFromEuler(eT);
       if (rm) {                          /* reduced motion: the chip appears already lying beside the cut */
         let d = R * rnd(1.15, 2.6), x = tool.x + ox * d - dx * rnd(0, R), y = tool.y + oy * d - dy * rnd(0, R), zs = surf(x, y);
-        if (Number.isNaN(zs)) { P.st[i] = 2; P.write(i); return; }
-        rest(P, i, x, y, zs);
+        if (Number.isNaN(zs)) { P.st[i] = 2; P.write(i); } else rest(P, i, x, y, zs);
         P.g0[i3] = P.g0[i3 + 1] = P.g0[i3 + 2] = 0;
+        P.mesh.instanceMatrix.needsUpdate = true; P.mesh.instanceColor.needsUpdate = true;
         return;
       }
       let top = surf(tool.x + ox * R * 1.1, tool.y + oy * R * 1.1); if (Number.isNaN(top)) top = tool.z + 2;
