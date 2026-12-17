@@ -1248,7 +1248,7 @@ async function reachChecks(browser, tag) {
   const there = await page.evaluate(() => ['mat-sel', 'b-pick', 'b-vec'].filter((id) => { const e = document.getElementById(id); return !(e && e.closest('#fxmenu') && e.getBoundingClientRect().width > 0); }));
   ok(there.length === 0, `${L}: the material picker and the pick / axis-vector toggles are in the Effects and view menu`, there.join(','));
   // material: changes the stock's material and is kept
-  const mat = () => page.evaluate(() => { const s = TNC_UI.scene; let m = null; s.traverse((o) => { if (!m && o.isMesh && o.material && o.material.vertexColors && o.geometry.index) m = o.material; });
+  const mat = () => page.evaluate(() => { const s = TNC_UI.scene; let m = null; const chips = s.getObjectByName('TNC_CHIPS'); s.traverse((o) => { if (!m && o.isMesh && o.material && o.material.vertexColors && o.geometry.index && !(chips && o.parent === chips)) m = o.material; });   // the stock, not chips.js's spark streaks
     return { id: TNC_MATERIALS.current.id, sel: document.getElementById('mat-sel').value, color: m ? m.color.getHexString() : null, metal: m ? m.metalness : null, rough: m ? m.roughness : null, n: document.getElementById('mat-sel').options.length }; });
   const m0 = await mat();
   await page.selectOption('#mat-sel', 'brass'); await page.waitForTimeout(200);

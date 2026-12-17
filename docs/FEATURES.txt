@@ -133,17 +133,19 @@ CUTTING FORCES AND ZONES (force.rs, zones.js):
 
 CHIPS AND SPARKS (chips.js):
   - Seven chip shapes picked from the force model's live answer: tight
-    coils, flat curls (light aluminium cuts), thick C chips (steel), long
+    coils, flat curls (light aluminium cuts), thick C and 6-9 chips (steel), long
     ribbons that drag across the part and wrap the tool (feed under the
-    tool maker's window), sawtooth segments (titanium, Inconel), grains and
-    dust haze (cast iron, brass), smear and built-up edge (steel under the
+    tool maker's window), sawtooth segments (titanium, Inconel), angular
+    grains (needles in brass, short grains in cast iron) under a low dust
+    haze, smear (torn patches in the cut, lumps on the edge; steel under the
     speed window). Size from hm and the cutter, temper colours from kc and
     vc, a hot glow on sawtooth chips.
-  - Sparks only where real: dry steel at high speed, cast iron, titanium;
-    count and brightness follow the cutting power; a light throws their
-    glow on the part. Coolant on: no sparks.
-  - Lit 3-D shapes that reflect the shop's light map; chips pile up and
-    stay. Reduced motion: chips appear lying by the cut, nothing flies.
+  - Sparks only where real: dry steel at high speed, cast iron (short,
+    orange), titanium (white, bursting); streaks from the top of the cut
+    that stay near the part; count and brightness follow the cutting power;
+    a light throws their glow on the part. Coolant on: no sparks.
+  - Lit 3-D shapes that reflect the shop's light map; chips pile up on
+    each other and stay. Reduced motion: chips appear lying by the cut, nothing flies.
     One line on the Cutting forces card names the chip and why.
 
 COOLANT (coolant.js, coolant-rules.js):
