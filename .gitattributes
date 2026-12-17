@@ -1,0 +1,2 @@
+# the showcase programs are hashed in examples/showcase/manifest.json over their LF text; check them out with LF on every OS
+examples/showcase/*.H text eol=lf

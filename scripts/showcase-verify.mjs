@@ -183,7 +183,7 @@ export function verifyAll(opts = {}) {
   for (const m of manifest.programs) {
     const file = join(DIR, m.file), failures = [], runs = {};
     if (!existsSync(file)) { programs.push({ id: m.id, file: m.file, ok: false, failures: ['file missing'], runs }); continue; }
-    const text = readFileSync(file, 'utf8');
+    const text = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');   // the manifest hashes the LF text, whatever line endings the checkout gave
     if (sha(text) !== m.sha256) failures.push('manifest sha256 is stale: run node scripts/showcase-gen.mjs');
     if (m.machine !== m.machines[0]) failures.push('machine is not the first of machines');
     for (const machine of m.machines) {

@@ -2001,6 +2001,11 @@ new ResizeObserver(resize).observe(gfxEl);
 addEventListener('resize',resize);
 
 let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
+/* Drawn at all? An embedder that hides the frame (visibility:hidden, or inert: the Play shop keeps the one simulator mounted
+   while the player walks the floor) gets no pixels from it, so the GL draw is skipped; the program, the clock and the
+   plugins keep running. Same-origin only (frameElement); anywhere else, or standalone, it is shown. On a machine without a GPU
+   one hidden frame cost a second of software rendering and held the page's main thread from its own work. */
+function frameShown(){ try{ const fe=window.frameElement; if(!fe) return true; return getComputedStyle(fe).visibility!=='hidden'&&!fe.closest('[inert]'); }catch(e){ return true; } }
 function tick(now){
   const dt=Math.min(.1,(now-last)/1000); last=now;
   if(S.running&&S.speed>0){ const nt=S.t+dt*S.speed*(S.ovr/100);
@@ -2027,7 +2032,8 @@ function tick(now){
   controls.update();
   if(CO) try{ CO.update(); }catch(e){}
   if(window.TNC_HOLDERVIEW) TNC_HOLDERVIEW.apply(toolHolder,SET?SET.get('holder'):'show',S.running,THREE);   // drawing only: the engine still checks HOLDER / VICE_HOLDER
-  const draw=()=>{ if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
+  const shown=frameShown();
+  const draw=()=>{ if(!shown) return; if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;
     draw(); camera.position.copy(o); S.shake=Math.max(0,S.shake-dt*2.2); }
   else draw();
