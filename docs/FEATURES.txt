@@ -143,7 +143,9 @@ CHIPS AND SPARKS (chips.js):
   - Sparks only where real: dry steel at high speed, cast iron (short,
     orange), titanium (white, bursting); streaks from the top of the cut
     that stay near the part; count and brightness follow the cutting power;
-    a light throws their glow on the part. Coolant on: no sparks.
+    a light throws their glow on the part. Liquid coolant (flood, through
+    the tool) quenches them; with M8 on and the card on oil mist, air or
+    dry they stay.
   - Lit 3-D shapes that reflect the shop's light map; chips pile up on
     each other and stay. Reduced motion: chips appear lying by the cut, nothing flies.
     One line on the Cutting forces card names the chip and why.

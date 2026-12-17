@@ -51,5 +51,10 @@ ok(!cb.known && cb.heat == null && cb.sparks === 0 && cb.shape === 'saw', 'a bal
 ok(/No force answer here/.test(C.say(cb, 'en')) && /Inget kraftsvar/.test(C.say(cb, 'sv')), 'the line names the missing force answer (en, sv)');
 ok(/C chips, (straw|brown|blue)/.test(C.say(cut('steel', rpm(180), 0.12).c, 'en')), 'the C chip line names its heat colour');
 ok(/Sparks from [\d,]+ kW/.test(C.say(cut('steel', rpm(180), 0.12).c, 'sv', true).replace('Gnistor från', 'Sparks from')), 'Swedish spark line with a decimal comma');
+/* the coolant kind on the Cutting forces card (sim/coolant-rules.js): only liquid quenches sparks; M8 with air or dry keeps them */
+const CR = require('../sim/coolant-rules.js'), steelHot = (kind, on = true) => cut('steel', rpm(180), 0.12, { coolant: C.quench(on, kind, CR) }).c.sparks;
+ok(steelHot('flood') === 0 && steelHot('through') === 0, 'M8 with flood or through the tool: no sparks', JSON.stringify([steelHot('flood'), steelHot('through')]));
+ok(steelHot('dry') > 0 && steelHot('air') > 0 && steelHot('mist') > 0, 'M8 with the card on dry, air or oil mist: sparks stay (no liquid at the cut)', JSON.stringify([steelHot('dry'), steelHot('air'), steelHot('mist')]));
+ok(steelHot('flood', false) > 0 && C.quench(true, null, null) === true && C.quench(true, 'dry', null) === true, 'coolant off: sparks whatever the card says; without the coolant module M8 means flood');
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -16,7 +16,8 @@
  *
  * Sparks only where they are real (P3 part 5b): dry steel at high speed, cast iron (short, orange), titanium (white,
  * bright); none in aluminium, brass, stainless or Inconel; a crash keeps fx.js's burst. Count and brightness follow the
- * cutting power Pc from the engine. Coolant on (M8) means no sparks.
+ * cutting power Pc from the engine. Liquid coolant at the cut (M8 with flood or through the tool on the Cutting forces
+ * card, coolant.js) means no sparks; oil mist, air and dry keep them (quench()).
  *
  * LOOK RULES, NOT DATA: the chip thickness where a steel chip turns from coil to C (0.06 mm), where an aluminium cut
  * counts as light (hm under 0.04 mm or ae under 0.3 D), the heat index kc x sqrt(vc) that picks the temper colour, and
@@ -140,7 +141,12 @@ var TNC_CHIPS = (function () {
     return s;
   }
 
-  let api = { model: model, say: say, shapes: SHAPES, last: null, state: null };
+  /* does the coolant at the cut quench the sparks? Only liquid does: the coolant rule table's WET kinds (flood, through
+     the tool; sim/coolant-rules.js). Oil mist and air blow, dry is dry: sparks stay. Without the coolant module M8 means
+     flood. on: the program has coolant on (M8/M13/M14); kind: the kind picked on the Cutting forces card. */
+  function quench(on, kind, rules) { if (!on) return false; if (!rules || !rules.WET || kind == null) return true; return !!rules.WET[kind]; }
+
+  let api = { model: model, say: say, quench: quench, shapes: SHAPES, last: null, state: null };
   if (typeof window === 'undefined') return api;
 
   /* ---------------------------------------------------------------- the look */
@@ -387,10 +393,11 @@ var TNC_CHIPS = (function () {
     function current(seg) {
       let z = window.TNC_ZONES ? TNC_ZONES.last : null, mat = material();
       if (z && z.measured && seg && z.measured.t !== seg.tool) z = null;
-      let key = [mat, z, seg ? seg.coolant : 0].join('|');
-      if (z === curKey && cur && cur.mat === mat && cur.cool === !!(seg && seg.coolant)) return cur;
-      let c = model({ material: mat, r: z && z.checks ? z : null, m: z ? z.measured : (seg ? { d: 2 * seg.toolR } : null), coolant: !!(seg && seg.coolant) });
-      c.mat = mat; c.cool = !!(seg && seg.coolant); c.base = baseColour(); curKey = z; cur = c; api.last = c; void key;
+      let kind = null; try { kind = window.TNC_COOLANT && TNC_COOLANT.prefs ? TNC_COOLANT.prefs().kind : null; } catch (e) { kind = null; }
+      let wet = quench(!!(seg && seg.coolant), kind, window.TNC_COOLANT_RULES || null), key = [mat, z, wet ? 1 : 0].join('|');
+      if (z === curKey && cur && cur.mat === mat && cur.cool === wet) return cur;
+      let c = model({ material: mat, r: z && z.checks ? z : null, m: z ? z.measured : (seg ? { d: 2 * seg.toolR } : null), coolant: wet });
+      c.mat = mat; c.cool = wet; c.base = baseColour(); curKey = z; cur = c; api.last = c; void key;
       let line = say(c, lang(), comma());
       if (card && line !== lastLine) { card.textContent = line; lastLine = line; }
       return c;
