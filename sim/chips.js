@@ -72,7 +72,7 @@ var TNC_CHIPS = (function () {
     /* rate: the volume cut per minute, Q = ae ap vf / 1000 cm³/min (Sandvik, milling formulas) */
     let q = m && m.vf > 0 ? ae * ap * m.vf / 1000 : 4;
     out.rate = clamp(22 + 16 * Math.sqrt(q), 18, 110);
-    if (out.shape === 'crumb') { out.rate *= out.why === 'dust' ? 2.6 : 2; out.size *= out.why === 'dust' ? 0.22 : 0.34; out.haze = out.why === 'dust' ? 80 : 40; }
+    if (out.shape === 'crumb') { out.rate *= out.why === 'dust' ? 2.6 : 2; out.size *= out.why === 'dust' ? 0.22 : 0.34; out.haze = out.why === 'dust' ? 80 : g === 'brass' ? 60 : 40; }
     if (out.shape === 'ribbon') out.rate *= 0.25;
     if (out.shape === 'saw') { out.rate *= 0.6; out.size *= 0.75; }
     if (out.shape === 'smear') out.rate *= 0.3;
@@ -82,7 +82,7 @@ var TNC_CHIPS = (function () {
       if (!o.coolant && f.power > 0) {
         let p = f.power;
         if (g === 'iron') { out.spark = 'iron'; out.sparks = clamp(p * 70, 14, 320); }
-        else if (g === 'ti') { out.spark = 'ti'; out.sparks = clamp(p * 120, 60, 400); }
+        else if (g === 'ti') { out.spark = 'ti'; out.sparks = clamp(p * 200, 40, 500);   /* count follows the power: a rubbing cut throws few */ }
         else if (g === 'steel' && out.heat >= 0.6) { out.spark = 'steel'; out.sparks = clamp(p * 50, 10, 260); }
       }
     }
@@ -303,26 +303,34 @@ var TNC_CHIPS = (function () {
     let spP = new Float32Array(sparkCap * 3), spV = new Float32Array(sparkCap * 3), spA = new Float32Array(sparkCap), spL = new Float32Array(sparkCap), spK = new Uint8Array(sparkCap), spN = 0;
     /* each streak is a camera-facing quad: an opaque core in the spark's own colour (normal blending, not tone mapped, so
        it stays orange or white on a light part) over a wider additive halo */
-    function quadMesh(blend, order) {
-      let g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(sparkCap * 12), 3), cl = new THREE.BufferAttribute(new Float32Array(sparkCap * 16), 4), idx = [];
-      for (let k = 0; k < sparkCap; k++) { let a = k * 4; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+    /* across the streak: bright in the middle, fading to nothing at the edges (a glow, not a flat sliver) */
+    function profile(sharp) {
+      let cv = document.createElement('canvas'); cv.width = 64; cv.height = 4; let c2 = cv.getContext('2d'), gr = c2.createLinearGradient(0, 0, 64, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5 - sharp, 'rgba(255,255,255,' + (sharp < 0.2 ? 0.9 : 0.35) + ')'); gr.addColorStop(0.5, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.5 + sharp, 'rgba(255,255,255,' + (sharp < 0.2 ? 0.9 : 0.35) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c2.fillStyle = gr; c2.fillRect(0, 0, 64, 4); return new THREE.CanvasTexture(cv);
+    }
+    function quadMesh(blend, order, sharp) {
+      let g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(sparkCap * 12), 3), cl = new THREE.BufferAttribute(new Float32Array(sparkCap * 16), 4), idx = [], uv = new Float32Array(sparkCap * 8);
+      for (let k = 0; k < sparkCap; k++) { let a = k * 4; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); uv.set([0, 0.5, 1, 0.5, 0, 0.5, 1, 0.5], k * 8); }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       pos.setUsage(THREE.DynamicDrawUsage); cl.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('position', pos); g.setAttribute('color', cl); g.setIndex(idx); g.setDrawRange(0, 0);
-      let m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: blend }));
+      let m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: profile(sharp), vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: blend }));
       m.frustumCulled = false; m.renderOrder = order; root.add(m);
       return { geo: g, pos: pos, col: cl };
     }
-    let spHalo = quadMesh(THREE.AdditiveBlending, 6), spCore = quadMesh(THREE.NormalBlending, 7);
+    let spHalo = quadMesh(THREE.AdditiveBlending, 6, 0.28), spCore = quadMesh(THREE.NormalBlending, 7, 0.15);
     let hdGeo = new THREE.BufferGeometry(), hdPos = new THREE.BufferAttribute(new Float32Array(sparkCap * 3), 3), hdCol = new THREE.BufferAttribute(new Float32Array(sparkCap * 3), 3);
     hdPos.setUsage(THREE.DynamicDrawUsage); hdCol.setUsage(THREE.DynamicDrawUsage); hdGeo.setAttribute('position', hdPos); hdGeo.setAttribute('color', hdCol); hdGeo.setDrawRange(0, 0);
     /* per kind (look values): tail and head colour (sRGB), life (s), speed (mm/s), drag (1/s), streak (s of motion), core
        width (mm), children (share of streaks that burst into 1-2 short sparks at their end: titanium's white burst) */
     function lin(c) { col.setRGB(c[0], c[1], c[2]).convertSRGBToLinear(); return [col.r, col.g, col.b]; }
     let SPK = {
-      steel: { tail: lin([1.0, 0.45, 0.06]), head: lin([1.0, 0.7, 0.3]), life: [0.18, 0.4], v: [250, 600], drag: 6, k: 0.025, w: 0.7, light: 0xff9a40, kids: 0 },
-      iron: { tail: lin([1.0, 0.45, 0.08]), head: lin([1.0, 0.68, 0.3]), life: [0.15, 0.32], v: [100, 260], drag: 6, k: 0.04, w: 1.5, light: 0xff8030, kids: 0 },
-      ti: { tail: lin([1.0, 0.96, 0.88]), head: lin([1.0, 1.0, 1.0]), life: [0.35, 0.75], v: [120, 300], drag: 4, k: 0.05, w: 0.9, light: 0xfff4e0, kids: 0.7, up: [0.5, 1.1], beam: 0.35 },
-      tikid: { tail: lin([1.0, 0.94, 0.82]), head: lin([1.0, 1.0, 1.0]), life: [0.06, 0.14], v: [120, 320], drag: 8, k: 0.012, w: 0.7, light: 0xfff4e0, kids: 0 }
+      steel: { tail: lin([1.0, 0.45, 0.06]), head: lin([1.0, 0.7, 0.3]), life: [0.18, 0.4], v: [250, 600], drag: 6, k: 0.012, w: 0.3, light: 0xff9a40, kids: 0 },
+      iron: { tail: lin([1.0, 0.45, 0.08]), head: lin([1.0, 0.68, 0.3]), life: [0.12, 0.28], v: [120, 280], drag: 10, k: 0.014, w: 0.35, light: 0xff8030, kids: 0 },
+      ti: { tail: lin([1.0, 0.96, 0.88]), head: lin([1.0, 1.0, 1.0]), life: [0.3, 0.65], v: [90, 220], drag: 5, k: 0.02, w: 0.3, light: 0xfff4e0, kids: 0.7, up: [0.15, 0.6], beam: 0.35 },
+      tikid: { tail: lin([1.0, 0.94, 0.82]), head: lin([1.0, 1.0, 1.0]), life: [0.06, 0.14], v: [120, 320], drag: 8, k: 0.012, w: 0.25, light: 0xfff4e0, kids: 0 }
     };
     let KIND = ['steel', 'iron', 'ti', 'tikid'];
     let beam = new THREE.PointLight(0xff9a40, 0, 140, 1); beam.name = 'spark-beam'; root.add(beam);
@@ -338,9 +346,9 @@ var TNC_CHIPS = (function () {
       gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64); let t = new THREE.CanvasTexture(cv); return t;
     })();
-    let hzMat = new THREE.PointsMaterial({ size: 30, map: dot, vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true });
+    let hzMat = new THREE.PointsMaterial({ size: 14, map: dot, vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true });
     let haze = new THREE.Points(hzGeo, hzMat); haze.frustumCulled = false; haze.renderOrder = 3; root.add(haze);
-    let hdMat = new THREE.PointsMaterial({ size: 1.2, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+    let hdMat = new THREE.PointsMaterial({ size: 1.4, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
     let heads = new THREE.Points(hdGeo, hdMat); heads.frustumCulled = false; heads.renderOrder = 7; root.add(heads);
 
     /* ---- strings: a ribbon that does not break wraps the tool and drags across the part ---- */
@@ -415,10 +423,10 @@ var TNC_CHIPS = (function () {
       let sz = c.size * rnd(0.75, 1.25);
       /* grains: brass breaks towards needles, cast iron towards short grains */
       P.s[i] = sz; P.sz[i] = c.shape !== 'crumb' ? 1 : c.group === 'brass' ? rnd(1.6, 3) : rnd(0.5, 1.4);
-      if (c.shape === 'crumb') { let cm = P.mesh.material, br = c.group === 'brass'; if (cm.metalness !== (br ? 0.8 : LOOK.crumb[0])) { cm.metalness = br ? 0.8 : LOOK.crumb[0]; cm.roughness = br ? 0.42 : LOOK.crumb[1]; } }
-      let h = c.heat == null || !(c.shape === 'c' || c.shape === 'saw' || c.shape === 'ribbon') ? null : clamp(c.heat + rnd(-0.1, 0.1), 0, 1);
+      if (c.shape === 'crumb') { let cm = P.mesh.material, br = c.group === 'brass'; if (cm.metalness !== (br ? 0.8 : LOOK.crumb[0])) { cm.metalness = br ? 0.8 : LOOK.crumb[0]; cm.roughness = br ? 0.42 : LOOK.crumb[1]; } cm.envMapIntensity = br ? 1.15 : 0.4; }
+      let h = c.heat == null || !(c.shape === 'c' || c.shape === 'saw' || c.shape === 'ribbon') ? null : clamp(c.heat + rnd(-0.3, 0.1), 0, 1);   /* some land on straw */
       chipColour(c.base, c.group, h, CC);
-      let lit = c.shape === 'crumb' ? rnd(0.7, 1.0) : rnd(0.85, 1.12);
+      let lit = c.shape === 'crumb' ? (c.group === 'iron' ? rnd(0.3, 0.55) : rnd(0.7, 1.0)) : rnd(0.85, 1.12);
       P.mesh.setColorAt(i, setSRGB(col, CC[0] * lit, CC[1] * lit, CC[2] * lit));
       /* incandescent glow: sawtooth chips leave the cut hot; a very hot steel chip glows for a moment */
       let gl = 0;
@@ -475,7 +483,7 @@ var TNC_CHIPS = (function () {
     }
     function spawnHaze(rm) {
       let i = hzHead; hzHead = (hzHead + 1) % HZ; if (hzN < HZ) hzN++;
-      let a = rnd(0, TAU), r = tool.R * rnd(0.3, 2.4), i3 = i * 3, top = surf(tool.x + Math.cos(a) * r, tool.y + Math.sin(a) * r);
+      let a = rnd(0, TAU), r = tool.R * rnd(0.5, 5), i3 = i * 3, top = surf(tool.x + Math.cos(a) * r, tool.y + Math.sin(a) * r);
       /* dust hangs low over the cut and the pile; it drifts, it does not rise like smoke */
       hzP[i3] = tool.x + Math.cos(a) * r; hzP[i3 + 1] = tool.y + Math.sin(a) * r; hzP[i3 + 2] = (Number.isNaN(top) ? tool.z : Math.max(tool.z, top)) + rnd(0.5, 4);
       hzV[i3] = rm ? 0 : rnd(-6, 6); hzV[i3 + 1] = rm ? 0 : rnd(-6, 6); hzV[i3 + 2] = rm ? 0 : rnd(1, 5);
@@ -589,23 +597,23 @@ var TNC_CHIPS = (function () {
             continue;
           }
           i3 = i * 3; let drs = Math.exp(-K.drag * dt);
-          spV[i3 + 2] -= G * 0.6 * dt; spV[i3] *= drs; spV[i3 + 1] *= drs; spV[i3 + 2] *= drs;
+          spV[i3 + 2] -= G * 0.1 * dt;   /* look: speeds are scaled down to stay on a 100 mm part, so is the fall */ spV[i3] *= drs; spV[i3 + 1] *= drs; spV[i3 + 2] *= drs;
           spP[i3] += spV[i3] * dt; spP[i3 + 1] += spV[i3 + 1] * dt; spP[i3 + 2] += spV[i3 + 2] * dt;
-          if (spV[i3 + 2] < 0) { let sz2 = surf(spP[i3], spP[i3 + 1]); if (!Number.isNaN(sz2) && spP[i3 + 2] < sz2 && spP[i3 + 2] > sz2 - 6 + spV[i3 + 2] * dt) {   /* the step may be longer than 6 mm */ spP[i3 + 2] = sz2 + 0.02; spV[i3 + 2] *= -0.35; spV[i3] *= 0.6; spV[i3 + 1] *= 0.6; } }
+          if (spV[i3 + 2] < 0) { let sz2 = surf(spP[i3], spP[i3 + 1]); if (!Number.isNaN(sz2) && spP[i3 + 2] < sz2 && spP[i3 + 2] > sz2 - 6 + spV[i3 + 2] * dt) {   /* the step may be longer than 6 mm */ spP[i3 + 2] = sz2 + 0.02; spA[i] = Math.max(spA[i], spL[i] * 0.75); spV[i3 + 2] *= -0.35; spV[i3] *= 0.6; spV[i3 + 1] *= 0.6; } }
         }
         kids.forEach(function (p) { let n = 1 + (Math.random() < 0.5 ? 1 : 0); while (n--) spawnSpark(null, null, p); });
         let hp = spHalo.pos.array, hc = spHalo.col.array, cp = spCore.pos.array, cc = spCore.col.array;
         for (i = 0; i < spN; i++) {
           i3 = i * 3; K = SPK[KIND[spK[i]]]; t = spA[i] / spL[i]; f = Math.pow(1 - t, 1.2);
           let ax = spP[i3], ay = spP[i3 + 1], az = spP[i3 + 2], vx = spV[i3], vy = spV[i3 + 1], vz = spV[i3 + 2], vl = Math.hypot(vx, vy, vz) || 1;
-          let len = clamp(vl * K.k, 4, 14), dx = vx / vl, dy = vy / vl, dz = vz / vl, bx = ax - dx * len, by = ay - dy * len, bz = az - dz * len;
+          let len = clamp(vl * K.k, 1.5, 6), dx = vx / vl, dy = vy / vl, dz = vz / vl, bx = ax - dx * len, by = ay - dy * len, bz = az - dz * len;
           /* the side of the quad: across the streak and across the line of sight */
           let ex = cam ? cam.x - ax : 0, ey = cam ? cam.y - ay : -1, ez = cam ? cam.z - az : 0;
           let sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex, sl = Math.hypot(sx, sy, sz) || 1;
           sx /= sl; sy /= sl; sz /= sl;
           let core = t < 0.8 ? 1 : (1 - t) / 0.2, near = cam ? clamp(Math.hypot(ex, ey, ez) / 60, 0.2, 1) : 1;   /* near the camera: no wide blades */
-          quad(cp, cc, i, ax, ay, az, bx, by, bz, sx, sy, sz, K.w * 0.45 * near, K.w * 0.15 * near, K.head, K.tail, core, core * 0.9);
-          quad(hp, hc, i, ax, ay, az, bx, by, bz, sx, sy, sz, K.w * 0.9 * near, K.w * 0.2 * near, K.head, K.head, 0.3 * core, 0.05 * core);
+          quad(cp, cc, i, ax, ay, az, bx, by, bz, sx, sy, sz, K.w * 0.5 * near, K.w * 0.2 * near, K.head, K.tail, core, core * 0.7);
+          quad(hp, hc, i, ax, ay, az, bx, by, bz, sx, sy, sz, K.w * 1.6 * near, K.w * 0.5 * near, K.head, K.tail, 0.8 * core, 0.15 * core);
           hdPos.array[i3] = ax; hdPos.array[i3 + 1] = ay; hdPos.array[i3 + 2] = az;
           hdCol.array[i3] = K.head[0] * f * 1.4; hdCol.array[i3 + 1] = K.head[1] * f * 1.4; hdCol.array[i3 + 2] = K.head[2] * f * 1.4;
         }
@@ -623,7 +631,7 @@ var TNC_CHIPS = (function () {
           if (ht >= 1) { hc[h4 + 3] = 0; continue; }
           hzP[h3] += hzV[h3] * dt; hzP[h3 + 1] += hzV[h3 + 1] * dt; hzP[h3 + 2] += hzV[h3 + 2] * dt;
           hp[h3] = hzP[h3]; hp[h3 + 1] = hzP[h3 + 1]; hp[h3 + 2] = hzP[h3 + 2];
-          hc[h4] = gc[0]; hc[h4 + 1] = gc[1]; hc[h4 + 2] = gc[2]; hc[h4 + 3] = 0.75 * Math.min(1, ht * 6) * Math.sqrt(1 - ht);
+          hc[h4] = gc[0]; hc[h4 + 1] = gc[1]; hc[h4 + 2] = gc[2]; hc[h4 + 3] = 0.4 * Math.min(1, ht * 6) * Math.sqrt(1 - ht);
         }
         hzPos.needsUpdate = true; hzCol.needsUpdate = true; hzGeo.setDrawRange(0, hzN);
       }
@@ -668,17 +676,17 @@ var TNC_CHIPS = (function () {
       chipColour(c.base, c.group, null, CC); setSRGB(bueMat.color, CC[0] * 0.85, CC[1] * 0.85, CC[2] * 0.85);
       bue.group.children.forEach(function (m, k) {
         let a = k / 6 * TAU, R = tool.R, top = surf(tool.x + R * 1.6, tool.y), ap = Number.isNaN(top) ? 2 : clamp(top - tool.z, 0.5, 4 * R); m.visible = true;
-        let s = (0.35 + 0.25 * hash(k, 1, 2)) * Math.max(0.9, R * 0.5) * (0.4 + 0.6 * bue.grow);
+        let s = (0.7 + 0.4 * hash(k, 1, 2)) * Math.max(0.9, R * 0.5) * (0.4 + 0.6 * bue.grow);
         /* stuck at the tip, along the edges: long in z like metal welded on the flute */
-        m.position.set(Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02, 0.3 + (ap + 1.2) * (k + hash(k, 4, 6)) / 6); m.scale.set(s * 0.8, s * 0.8, s * 2.2);
+        m.position.set(Math.cos(a) * R * 1.08, Math.sin(a) * R * 1.08, ap * 0.4 + (ap + R) * (k + hash(k, 4, 6)) / 6); m.scale.set(s * 0.8, s * 0.8, s * 2.2);
       });
-      acc.smear += dt * Math.max(c.rate, 6);
+      acc.smear += dt * Math.max(c.rate, 20);
       while (acc.smear >= 1) {
         acc.smear -= 1;
-        let P = pools.smear, i = P.add(), back = tool.R * rnd(0.6, 3.5), sd = rnd(-0.7, 0.7) * tool.R;   /* inside the cut: the torn floor */
+        let P = pools.smear, i = P.add(), back = tool.R * rnd(0.1, 3.5), sd = rnd(-0.7, 0.7) * tool.R;   /* inside the cut: the torn floor */
         let x = tool.x - dir.x * back - dir.y * sd, y = tool.y - dir.y * back + dir.x * sd, z = surf(x, y);
-        P.s[i] = c.size * rnd(0.6, 1.3); P.sz[i] = rnd(0.4, 0.8); P.g0[i * 3] = P.g0[i * 3 + 1] = P.g0[i * 3 + 2] = 0;
-        chipColour(c.base, c.group, null, CC); let lt = rnd(0.3, 0.5); P.mesh.setColorAt(i, setSRGB(col, CC[0] * lt, CC[1] * lt, CC[2] * lt));
+        P.s[i] = c.size * rnd(0.35, 0.75); P.sz[i] = rnd(0.4, 0.8); P.g0[i * 3] = P.g0[i * 3 + 1] = P.g0[i * 3 + 2] = 0;
+        chipColour(c.base, c.group, null, CC); let lt = rnd(0.55, 0.8); P.mesh.setColorAt(i, setSRGB(col, CC[0] * lt, CC[1] * lt, CC[2] * lt));
         let wl = Math.random() < 0.4 ? (Math.random() < 0.5 ? 1 : -1) : 0, wx = tool.x - dir.x * back - dir.y * wl * tool.R * 1.6, wy = tool.y - dir.y * back + dir.x * wl * tool.R * 1.6, wt = wl ? surf(wx, wy) : NaN;
         if (wl && !Number.isNaN(z) && !Number.isNaN(wt) && wt - z > 0.8) {   /* torn metal smeared on the wall of the cut */
           let i3 = i * 3; x = tool.x - dir.x * back - dir.y * wl * tool.R * 0.97; y = tool.y - dir.y * back + dir.x * wl * tool.R * 0.97;

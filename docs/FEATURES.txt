@@ -136,12 +136,12 @@ CHIPS AND SPARKS (chips.js):
     coils, flat curls (light aluminium cuts), thick C and 6-9 chips (steel), long
     ribbons that drag across the part and wrap the tool (feed under the
     tool maker's window), sawtooth segments (titanium, Inconel), angular
-    grains (needles in brass, short grains in cast iron) under a low dust
-    haze, smear (torn patches in the cut, lumps on the edge; steel under the
+    grains (needles in brass, short dark grains in cast iron) under a thin
+    dust haze, smear (torn patches in the cut, lumps on the edge; steel under the
     speed window). Size from hm and the cutter, temper colours from kc and
     vc, a hot glow on sawtooth chips.
   - Sparks only where real: dry steel at high speed, cast iron (short,
-    orange), titanium (white, bursting); streaks from the top of the cut
+    orange), titanium (white, bursting); thin glowing streaks from the top of the cut
     that stay near the part; count and brightness follow the cutting power;
     a light throws their glow on the part. Liquid coolant (flood, through
     the tool) quenches them; with M8 on and the card on oil mist, air or
