@@ -38,7 +38,7 @@ export function Layout() {
           <NavLink to="/work">Machine</NavLink>
           <NavLink to="/tools">Tool tables</NavLink>
           <NavLink to="/account">Account</NavLink>
-          {user?.role === 'admin' && <NavLink to="/admin">Users</NavLink>}
+          {__TNC_ADMIN__ && user?.role === 'admin' &&<NavLink to="/admin">Users</NavLink>}
         </nav>
         <div className="topbar-right">
           {info && !info.interpreter && (

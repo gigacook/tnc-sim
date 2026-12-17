@@ -1,7 +1,7 @@
 // The tnc-server JSON API. The session rides in the HttpOnly cookie the server sets at sign-in,
 // so nothing secret is kept in JavaScript; writes are same-origin (the server checks Origin).
 import type {
-  AdminUserRow, AiUsage, ImportReport, Info, Machine, ProgramDetail, ProgramSummary, Project,
+  AiUsage, ImportReport, Info, Machine, ProgramDetail, ProgramSummary, Project,
   PublicShare, Report, Share, Tool, ToolTable, User, VersionRow,
 } from './types';
 
@@ -18,7 +18,7 @@ export class ApiError extends Error {
   }
 }
 
-async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, credentials: 'same-origin', headers: {} };
   if (body instanceof FormData) init.body = body;
   else if (body instanceof Blob || typeof body === 'string') {
@@ -101,9 +101,5 @@ export const api = {
   settings: () => req<Record<string, unknown>>('GET', '/settings'),
   saveSettings: (s: Record<string, unknown>) => req<Record<string, unknown>>('PUT', '/settings', s),
   aiUsage: () => fetch('/api/ai/v1/usage', { credentials: 'same-origin' }).then((r) => (r.ok ? (r.json() as Promise<AiUsage>) : null)),
-
-  adminUsers: () => req<AdminUserRow[]>('GET', '/admin/users'),
-  adminCreateUser: (b: { email: string; name: string; password: string; admin: boolean }) => req<User>('POST', '/admin/users', b),
-  adminUpdateUser: (id: string, b: { name?: string; role?: string; disabled?: boolean; password?: string }) =>
-    req<AdminUserRow>('PATCH', `/admin/users/${id}`, b),
+  // the admin calls are in pages/Admin.tsx, so a build without the admin page has none of them
 };

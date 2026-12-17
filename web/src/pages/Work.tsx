@@ -111,7 +111,7 @@ export function Work() {
                   <Link to="/library">{t.library}</Link>
                   <Link to="/tools">{t.tools}</Link>
                   <Link to="/account">{t.account}</Link>
-                  {user.role === 'admin' && <Link to="/admin">{t.users}</Link>}
+                  {__TNC_ADMIN__ && user.role === 'admin' &&<Link to="/admin">{t.users}</Link>}
                   <button type="button" className="primary" onClick={store} disabled={busy}>
                     {busy ? t.saving : t.save}
                   </button>

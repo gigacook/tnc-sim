@@ -7,6 +7,8 @@
  *   docs/shop/play/pack/pack.json   the father-and-son scene (source: site/pack.json)
  *
  *   python build.py && node scripts/build-site.mjs        (needs npm ci and npm --prefix web ci)
+ * The shop is built with TNC_ADMIN=0: vite.config.ts turns that into the literal __TNC_ADMIN__ = false, so the admin
+ * page, its route and its links are left out of the public build (the server and Business builds keep them).
  * TNC_SITE_BASE changes the path the site is served under (default /tnc-sim/).
  */
 import { spawnSync } from 'node:child_process';
@@ -24,7 +26,7 @@ if (!existsSync(join(DOCS, 'sim', 'index.html'))) {
 }
 
 // the live shop: the Play edition under <base>shop/
-const r = spawnSync('npm --prefix web run build:play', { cwd: ROOT, stdio: 'inherit', shell: true, env: { ...process.env, TNC_BASE: `${SITE_BASE}shop/`, VITE_TNC_NO_SERVER: '1' } });
+const r = spawnSync('npm --prefix web run build:play', { cwd: ROOT, stdio: 'inherit', shell: true, env: { ...process.env, TNC_BASE: `${SITE_BASE}shop/`, VITE_TNC_NO_SERVER: '1', TNC_ADMIN: '0' } });
 if (r.status !== 0) process.exit(r.status ?? 1);
 const shop = join(DOCS, 'shop');
 rmSync(shop, { recursive: true, force: true });

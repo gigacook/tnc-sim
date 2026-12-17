@@ -83,7 +83,12 @@ export default defineConfig(({ mode }) => {
   const film = ['webm', 'mp4'].filter((x) => existsSync(join(HERE, 'public', 'play', `hero.${x}`))).join(',');
   return {
     root: HERE,
-    define: { 'import.meta.env.VITE_TNC_FILM': JSON.stringify(film) },
+    // __TNC_ADMIN__: false only when TNC_ADMIN=0 (scripts/build-site.mjs, the public shop on GitHub Pages). The
+    // admin route, its lazy chunk and every link to it sit behind this literal, so the minifier drops them there.
+    define: {
+      'import.meta.env.VITE_TNC_FILM': JSON.stringify(film),
+      __TNC_ADMIN__: JSON.stringify(process.env.TNC_ADMIN !== '0'),
+    },
     // TNC_BASE: the path an edition build is served under (scripts/build-site.mjs: /tnc-sim/shop/ on GitHub Pages)
     base: ed && process.env.TNC_BASE ? process.env.TNC_BASE : '/',
     plugins: [react(), ...(ed ? [edition(ed, outDir)] : [])],

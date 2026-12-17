@@ -15,4 +15,9 @@ export const ROUTER_BASE = BASE.replace(/\/$/, '');
  *  from the files, so the landing never asks for a film that is not there (no 404 in the console). */
 export const FILM: string[] = ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TNC_FILM ?? '').split(',').filter(Boolean);
 
+declare global {
+  /** Build-time literal from vite.config.ts: false in the public shop (TNC_ADMIN=0), so no admin page, route or link ships there. */
+  const __TNC_ADMIN__: boolean;
+}
+
 export const NO_SERVER: boolean = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TNC_NO_SERVER === '1';

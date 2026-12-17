@@ -1,8 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../lib/api';
+import { req } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ago } from '../lib/format';
+import type { AdminUserRow, User } from '../lib/types';
+
+// The admin calls live here, not in lib/api.ts, so a build without this page (__TNC_ADMIN__ false) holds none of them.
+const api = {
+  adminUsers: () => req<AdminUserRow[]>('GET', '/admin/users'),
+  adminCreateUser: (b: { email: string; name: string; password: string; admin: boolean }) => req<User>('POST', '/admin/users', b),
+  adminUpdateUser: (id: string, b: { name?: string; role?: string; disabled?: boolean; password?: string }) =>
+    req<AdminUserRow>('PATCH', `/admin/users/${id}`, b),
+};
 
 export function Admin() {
   const { user } = useAuth();

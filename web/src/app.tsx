@@ -17,7 +17,8 @@ const Library = page(() => import('./pages/Library'), 'Library');
 const Program = page(() => import('./pages/Program'), 'Program');
 const Tools = page(() => import('./pages/Tools'), 'Tools');
 const Account = page(() => import('./pages/Account'), 'Account');
-const Admin = page(() => import('./pages/Admin'), 'Admin');
+// __TNC_ADMIN__ is a build-time literal (vite.config.ts): the public shop build has no admin chunk or route at all
+const Admin = __TNC_ADMIN__ ? page(() => import('./pages/Admin'), 'Admin') : null;
 const SharePage = page(() => import('./pages/SharePage'), 'SharePage');
 
 const qc = new QueryClient({
@@ -51,7 +52,7 @@ function Private() {
 
 function AdminOnly() {
   const { user } = useAuth();
-  return user?.role === 'admin' ? <Admin /> : <Navigate to="/library" replace />;
+  return Admin && user?.role === 'admin' ? <Admin /> : <Navigate to="/library" replace />;
 }
 
 /**
@@ -79,7 +80,7 @@ export function mount(home: string, extra: RouteObject[] = []) {
         { path: 'programs/:id', element: <Program /> },
         { path: 'tools', element: <Tools /> },
         { path: 'account', element: <Account /> },
-        { path: 'admin', element: <AdminOnly /> },
+        ...(__TNC_ADMIN__ ? [{ path: 'admin', element: <AdminOnly /> }] : []),
       ],
     },
     { path: '/simulator', element: <Navigate to="/work" replace /> },
