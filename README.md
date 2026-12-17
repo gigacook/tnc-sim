@@ -111,3 +111,8 @@ The interface comes in Swedish, English and Serbian; Swedish is the default. The
 An educational simulator. It is not affiliated with HEIDENHAIN and is not for verifying programs for real machines. Works in a browser on Windows, macOS and Linux; the desktop app and the server are optional. MIT licence, see [LICENSE](LICENSE).
 
 made by gigacook — per libertatem claritas vincit
+
+## The gigacook kit
+
+`web/src/kit/` is a generated copy of the gigacook product kit (accounts, pay, friction, cert, footer, sales, seo); nothing imports it yet.
+Do not edit it: `node "$HOME/gigacook/core/tools/sync-kit.mjs" .` rewrites it (`--check` says whether it is current).

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ads": false,
+  "visitHours": 12,
+  "products": {
+    "taktlab": {
+      "seconds": 60,
+      "per": "change to a flow",
+      "firstFree": true,
+      "why": "Free plan: each change to a flow is built in 60 seconds. Your simulation keeps running."
+    },
+    "tnc": {
+      "seconds": 0,
+      "per": "none",
+      "firstFree": false,
+      "why": "No wait here: the tnc simulator's friction is the course itself (P3 part 2)."
+    }
+  }
+}

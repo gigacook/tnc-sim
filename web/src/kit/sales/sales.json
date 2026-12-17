@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "note": "Every number is a {n} slot with a src; text holds no digit and no number word. Owner numbers come from C:/Users/User/gigacook/userhistory-fableut.md (ref = its part and line).",
+  "sources": {
+    "owner-prices": {
+      "label": "Prices set by the maker",
+      "href": "#gc-sales-note",
+      "owner": true,
+      "ref": "userhistory-fableut.md P6 point 4, line 1407"
+    },
+    "owner-taktlab-free": {
+      "label": "Plan contents set by the maker",
+      "href": "#gc-sales-note",
+      "owner": true,
+      "ref": "userhistory-fableut.md P2 part 4c, line 1124"
+    },
+    "owner-tnc-free": {
+      "label": "Plan contents set by the maker",
+      "href": "#gc-sales-note",
+      "owner": true,
+      "ref": "userhistory-fableut.md P3 part 2, lines 1197-1206"
+    },
+    "deloitte-2024": {
+      "label": "Deloitte and the Manufacturing Institute, 2024",
+      "href": "https://www.deloitte.com/us/en/insights/industry/manufacturing/supporting-us-manufacturing-growth-amid-workforce-challenges.html",
+      "ref": "userhistory-fableut.md P1 part 6b, line 1082"
+    },
+    "ziprecruiter-des": {
+      "label": "Job ads: Discrete-Event Simulation Engineer (ZipRecruiter)",
+      "href": "https://www.ziprecruiter.com/Jobs/Discrete-Event-Simulation-Engineer",
+      "ref": "userhistory-fableut.md P1 part 6b, line 1082"
+    },
+    "bls-machinists": {
+      "label": "US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers",
+      "href": "https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm",
+      "ref": "userhistory-fableut.md P1 part 6c, line 1083"
+    }
+  },
+  "products": {
+    "taktlab": {
+      "name": "Taktlab",
+      "lead": "Production flow you can see, break and fix, in the browser.",
+      "roles": [
+        { "role": "Production and industrial engineers", "pitch": "Find the stop that sets the pace, fix it, and see whether output moves.", "to": "start" },
+        { "role": "Simulation and throughput engineers", "pitch": "The title on the job ads. Practise the thinking on factories where something is broken, with a check that tells you if the fix held.", "to": "start", "src": "ziprecruiter-des" },
+        { "role": "Team leaders", "pitch": "See why the line waits, in plain words, before you ask for a new machine.", "to": "start" },
+        { "role": "Lean coordinators", "pitch": "Show takt, buffers and Little's law running, not on a slide.", "to": "start" },
+        { "role": "Teachers", "pitch": "Give the class a shared seed or each student their own, and see who reached the goal.", "to": "class" },
+        { "role": "Students", "pitch": "Learn flow by fixing it. The drills are free.", "to": "start" }
+      ],
+      "facts": [
+        { "text": "US makers need {0} new people by {1}, and {2} of those jobs may stay empty.",
+          "nums": [{ "v": "3.8 million", "src": "deloitte-2024" }, { "v": "2033", "src": "deloitte-2024" }, { "v": "1.9 million", "src": "deloitte-2024" }] },
+        { "text": "Demand for simulation skills rose {0} in {1} years.",
+          "nums": [{ "v": "75 %", "src": "deloitte-2024" }, { "v": "5", "src": "deloitte-2024" }] }
+      ],
+      "free": { "text": "The drills, and units {0} and {1} of every scenario.", "nums": [{ "v": "1", "src": "owner-taktlab-free" }, { "v": "2", "src": "owner-taktlab-free" }] },
+      "paid": { "text": "Units {0} to {1} and the certificate.", "nums": [{ "v": "3", "src": "owner-taktlab-free" }, { "v": "5", "src": "owner-taktlab-free" }] }
+    },
+    "tnc": {
+      "name": "tnc-sim",
+      "lead": "A HEIDENHAIN-style control and its machine, in the browser.",
+      "roles": [
+        { "role": "Operators and setters moving to a HEIDENHAIN control", "pitch": "Run Klartext on the simulated control before you stand at the machine.", "to": "start" },
+        { "role": "Apprentices", "pitch": "Make the mistakes here. A crash in the simulator costs nothing.", "to": "start" },
+        { "role": "Trade schools", "pitch": "The class plan, with the teacher view.", "to": "class" },
+        { "role": "CAM programmers who must read Klartext at the machine", "pitch": "Read the program the way the operator sees it, block by block.", "to": "start" },
+        { "role": "Shops training new staff", "pitch": "Train new people without taking a machine off the floor.", "to": "company" }
+      ],
+      "facts": [
+        { "text": "About {0} openings a year for machinists and tool and die makers, {1} to {2}.",
+          "nums": [{ "v": "34,200", "src": "bls-machinists" }, { "v": "2024", "src": "bls-machinists" }, { "v": "2034", "src": "bls-machinists" }] }
+      ],
+      "free": { "text": "Jobs {0} and {1}, real time only, tool changes by hand.", "nums": [{ "v": "1", "src": "owner-tnc-free" }, { "v": "2", "src": "owner-tnc-free" }] },
+      "paid": { "text": "All {0} jobs, the tool changer and the certificate.", "nums": [{ "v": "20", "src": "owner-tnc-free" }] }
+    }
+  },
+  "prices": [
+    { "plan": "free", "price": { "text": "Free", "nums": [] }, "for": { "text": "Anyone with an account.", "nums": [] } },
+    { "plan": "pro", "price": { "text": "{0} kr a month or {1} kr a year", "nums": [{ "v": "99", "src": "owner-prices" }, { "v": "790", "src": "owner-prices" }] },
+      "for": { "text": "A single person, per product. Both products: {0} kr a year.", "nums": [{ "v": "1,190", "src": "owner-prices" }] } },
+    { "plan": "class", "price": { "text": "{0} kr a year", "nums": [{ "v": "4,900", "src": "owner-prices" }] },
+      "for": { "text": "A class of {0} seats, with the teacher view.", "nums": [{ "v": "30", "src": "owner-prices" }] } },
+    { "plan": "company", "price": { "text": "{0} kr a year per seat", "nums": [{ "v": "1,900", "src": "owner-prices" }] },
+      "for": { "text": "Staff training, with the Supervised certificate.", "nums": [] } }
+  ]
+}
