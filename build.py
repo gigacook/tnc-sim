@@ -77,6 +77,7 @@ MODULES = [
     ('fx.js',        'Effects'),
     ('materials.js', 'Materials'),
     ('zones.js',     'Cutting-force zones: speed x feed map, load bars, stall and snapped tool (tnc-core force.rs)'),
+    ('chips.js',     'Chips and sparks from the force model: 7 shapes, trails, heat colours (P3 part 5)'),
     ('look.js',      'Look: environment, antialiasing'),
     ('profile.js',   'User profile storage'),
     ('part.js',      'Part spec: target geometry, lettering, measured comparison (AI loop)'),

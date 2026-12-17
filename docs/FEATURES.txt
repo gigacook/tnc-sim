@@ -118,6 +118,21 @@ CUTTING FORCES AND ZONES (force.rs, zones.js):
     breaking load snaps it: feed hold and one plain line with the number.
   - Ball mills, drills, plunges and the 5-axis profiles answer unknown.
 
+CHIPS AND SPARKS (chips.js):
+  - Seven chip shapes picked from the force model's live answer: tight
+    coils, flat curls (light aluminium cuts), thick C chips (steel), long
+    ribbons that drag across the part and wrap the tool (feed under the
+    tool maker's window), sawtooth segments (titanium, Inconel), grains and
+    dust haze (cast iron, brass), smear and built-up edge (steel under the
+    speed window). Size from hm and the cutter, temper colours from kc and
+    vc, a hot glow on sawtooth chips.
+  - Sparks only where real: dry steel at high speed, cast iron, titanium;
+    count and brightness follow the cutting power; a light throws their
+    glow on the part. Coolant on: no sparks.
+  - Lit 3-D shapes that reflect the shop's light map; chips pile up and
+    stay. Reduced motion: chips appear lying by the cut, nothing flies.
+    One line on the Cutting forces card names the chip and why.
+
 THREE.JS: r186, bundled with its addons and the three.quarks particle
 library by esbuild (sim/vendor/three-entry.mjs) into one classic script
 (window.THREE, window.QUARKS). ColorManagement kept disabled to preserve

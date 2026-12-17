@@ -12,7 +12,8 @@
  * inspector and without a DEV control, the settings behind the gear and that they persist, both languages, both controller
  * skins, both environments, reduced motion, the one New dialog, the first-run setup, the help drawer, tooltips, and the
  * polar block LP through the real dialog: create, save, reload, reopen, run); the cutting-force zones (unknown without data,
- * fine, stall and snapped tool with the plain reason, a ball mill unknown, Swedish, 390 px); and — when the Rust server is
+ * fine, stall and snapped tool with the plain reason, a ball mill unknown, Swedish, 390 px); chips from the force model (shape,
+ * reduced motion, ribbons, sparks); and — when the Rust server is
  * built — the simulator and web app served with the desktop shell's CSP. Ported from the old untracked .tools/qa/qa.mjs:
  * profile name in IndexedDB, undo / redo and I / E edit keys, Ctrl+S listing, project and profile zips, uploads
  * (Windows-1252, CRLF, lower case, drag-drop, zip, _2 rename, TOOL.T), the tool table, single block in execution order,
@@ -1521,6 +1522,41 @@ async function zoneChecks(browser, tag) {
   } catch (e) { ok(false, `${L} crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
 }
 
+/* ---- chips and sparks from the force model (sim/chips.js, P3 part 5) ---- */
+async function chipChecks(browser, tag) {
+  const L = `[${tag}] chips`;
+  const slot = (s, f) => `BEGIN PGM CHIPS MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+80 Z+0\nTOOL CALL 5 Z S${s}\nL Z+50 R0 FMAX M3\nL X-10 Y+40 R0 FMAX\nL Z-4 R0 FMAX\nL X+110 Y+40 R0 F${f}\nL Z+50 R0 FMAX M2\nEND PGM CHIPS MM`;
+  async function cut(o) {
+    const storage = { 'tnc426.material': o.mat, 'tnc.zones.v1': JSON.stringify({ spindle: { 426: { power: 40, torque: 400 } }, tool: { 5: { force: 20000, vc: [80, 160], fz: [0.03, 0.1] } } }) };
+    const sp = await simPage(browser, { width: 1440, height: 900, storage, motion: o.motion || 'reduce' });
+    const { page } = sp;
+    await page.evaluate((p) => TNC_UI.open('CHIPS', p, {}), slot(o.s, o.f)); await page.waitForTimeout(200);
+    await page.evaluate(() => { TNC_UI.state.fx = true; TNC_UI.state.speed = 4; TNC_UI.exec('start'); });
+    await page.waitForFunction(() => !TNC_UI.state.running || TNC_UI.state.pos.x > 50, null, { timeout: 30000 }).catch(() => {});
+    const st = await page.evaluate(() => { const P = TNC_CHIPS.pools, flying = Object.keys(P).reduce((n, k) => { let c = 0; for (let i = 0; i < P[k].n; i++) if (P[k].st[i] === 0) c++; return n + c; }, 0);
+      return { shape: TNC_CHIPS.last && TNC_CHIPS.last.shape, state: TNC_CHIPS.state, flying, fx: TNC_FX.instance.stats(), line: document.getElementById('z-chip').textContent }; });
+    await page.evaluate(() => TNC_UI.exec('stop'));
+    return { ...sp, st };
+  }
+  try {
+    /* stainless (one number from both sources) at the right feed: coils; reduced motion: they lie by the cut, nothing flies */
+    let r = await cut({ mat: 'stainless', s: 3183, f: 573 });
+    const n = Object.values(r.st.state.counts).reduce((a, b) => a + b, 0);
+    ok(r.st.shape === 'coil' && n > 10 && r.st.flying === 0 && r.st.state.sparks === 0 && r.st.fx.chips === 0, `${L}: reduced motion: stainless coils appear lying by the cut, none flies, no sparks, fx.js draws no cutting chips`, JSON.stringify({ shape: r.st.shape, n, flying: r.st.flying, fx: r.st.fx }));
+    ok(/^Chips: small tight coils/.test(r.st.line), `${L}: the card names the chip`, r.st.line);
+    ok(r.errors.length === 0, `${L}: no page errors`, r.errors.slice(0, 3).join(' | '));
+    await r.ctx.close();
+    /* a feed under the tool maker's window: ribbons that drag across the part and wrap the tool */
+    r = await cut({ mat: 'stainless', s: 3183, f: 115, motion: 'no-preference' });
+    ok(r.st.shape === 'ribbon' && r.st.state.strings > 0 && r.st.state.wrap > 0 && /the edge rubs/.test(r.st.line), `${L}: rubbing feed: long ribbons, strings on the part, a nest on the tool`, JSON.stringify(r.st.state));
+    await r.ctx.close();
+    /* titanium: sawtooth chips and white sparks counted from the power */
+    r = await cut({ mat: 'titanium', s: 1592, f: 287, motion: 'no-preference' });
+    ok(r.st.shape === 'saw' && r.st.state.sparks > 0 && /Sparks from [\d.]+ kW/.test(r.st.line), `${L}: titanium: sawtooth chips and sparks from the cutting power`, JSON.stringify({ shape: r.st.shape, sparks: r.st.state.sparks, line: r.st.line }));
+    await r.ctx.close();
+  } catch (e) { ok(false, `${L} crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+}
+
 /* TNC_UI_ONLY=io,regress,… runs only those sections (development); unset = everything */
 const want = (n) => !process.env.TNC_UI_ONLY || process.env.TNC_UI_ONLY.split(',').includes(n);
 /* no browser is a failure, not "0 failed": TNC_UI_ALLOW_NO_BROWSER=1 turns a missing Chromium into a skip (WebKit is optional) */
@@ -1543,6 +1579,7 @@ for (const [type, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
     if (want('business')) { await businessChecks(b, tag); await reachChecks(b, tag); await serbianChecks(b, tag); }
     if (want('polar')) await polarFlow(b, tag);
     if (want('zones')) await zoneChecks(b, tag);
+    if (want('chips')) await chipChecks(b, tag);
     if (want('axe')) await axeScan(b, tag);
     if (want('server')) await serverChecks(b, tag);
   } catch (e) { fail++; failures.push(`[${tag}] crashed: ${e.stack || e}`); console.log(e); }

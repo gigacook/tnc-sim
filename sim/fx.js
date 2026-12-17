@@ -306,7 +306,7 @@ var TNC_FX = (function () {
     }
     var Y = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
 
-    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false };
+    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false, cut: true };   // cut false: chips.js draws the cutting chips and sparks
     var acc = { chip: 0, spark: 0, cool: 0, smoke: 0, fire: 0 };
     var frame = 0, flashAge = 9;
 
@@ -642,11 +642,11 @@ var TNC_FX = (function () {
 
       /* spawn (after the simulation step, so a spawn pre-advanced by a fraction of dt sits where it belongs) */
       if (cutting) {
-        if (en.chips) {
+        if (en.cut && en.chips) {
           acc.chip += dt * 70 * clamp(Math.sqrt(R / 4), 0.6, 2) * mul;
           while (acc.chip >= 1) { acc.chip -= 1; spawnChip(s, st, sgn, R, Math.random() * dt); }
         }
-        if (en.sparks) {
+        if (en.cut && en.sparks) {
           acc.spark += dt * 3.5 * mul;
           while (acc.spark >= 1) { acc.spark -= 1; cuttingSparks(s, sgn); }
         }
@@ -876,7 +876,7 @@ var TNC_FX = (function () {
     }
     var Y = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
 
-    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false };
+    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false, cut: true };   // cut false: chips.js draws the cutting chips and sparks
     var acc = { chip: 0, spark: 0, cool: 0, smoke: 0, fire: 0 };
     var flashAge = 9;
 
@@ -1262,11 +1262,11 @@ var TNC_FX = (function () {
 
       // spawn (after the step, like the legacy back end)
       if (cutting) {
-        if (en.chips) {
+        if (en.cut && en.chips) {
           acc.chip += dt * EF.rate.chip * clamp(Math.sqrt(R / 4), 0.6, 2) * mul;
           while (acc.chip >= 1) { acc.chip -= 1; spawnChip(s, st, sgn, R, Math.random() * dt); }
         }
-        if (en.sparks) {
+        if (en.cut && en.sparks) {
           acc.spark += dt * EF.rate.spark * mul;
           while (acc.spark >= 1) { acc.spark -= 1; cuttingSparks(s, sgn); }
         }
