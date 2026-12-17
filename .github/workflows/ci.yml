@@ -137,8 +137,11 @@ jobs:
       - name: Play (start, stations, state kept, interlocks)
         run: node tests/e2e/play.mjs
       - name: Offline single file with no account; hide the tool holder (the holder crash still fires)
+        # runs even when an earlier end-to-end step failed (play.mjs times out on CI since 4d1ede9), so these keep reporting
+        if: success() || failure()
         run: node tests/e2e/holder.mjs
       - name: Kit pages, footer bar and local accounts (site and shop)
+        if: success() || failure()
         run: |
           node scripts/build-kit-pages.mjs
           node tests/e2e/kit-pages.mjs
