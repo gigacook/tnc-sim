@@ -262,7 +262,8 @@ const UIAPI={ THREE, scene, camera, renderer, controls, lights:{key:keyL,fill:fi
     if(S.editing) endEdit(false); if(S.pgm!==name) openPgm(name); if(S.mode!=='edit') setMode('edit');
     edit(text,0,'AI CHANGED '+name+' — CTRL+Z UNDOES IT'); return name; },
   /* bridge v2 (bridge.js): everything goes through the simulator's own controls */
-  exec:cmd=>({start:ncStart,stop:stop,step:stepBlock,reset:reset}[cmd]||(()=>{}))(),
+  exec:cmd=>({start:ncStart,stop:stop,step:stepBlock,reset:reset,play:()=>{ reset(); start(); }}[cmd]||(()=>{}))(),   // play (jobs): from the top, in any mode
+  modal:id=>id?openModal(id):closeModal(),               // a module's own dialog (jobs/jobs-ui.js): same focus, Esc and inert rules
   lock:(on,reason)=>setLock(on,reason), cameraPreset:v=>camPreset(v), setMachine:id=>setMachine(id),
   tools:{ get:()=>mtools().map(t=>({t:t.t,name:t.name,l:t.l,r:t.r})), set:list=>setTools(list) },
   inspect:panel=>inspPanel(panel),
@@ -1236,6 +1237,7 @@ function renderHelp(){
   const Ls=lessonsOf(), body=$('help-body'); body.onclick=null;
   if(helpTab==='ai'){ body.innerHTML=`<div class="prose"><p>${esc(T('help.ai.body'))}</p></div>`; return; }   // AI lives in New program › AI (aigen.js); the key is on the server
   if(helpTab==='keys'){ body.innerHTML='<div class="klist">'+KEYS.map(([k,d])=>`<div><kbd>${esc(X(k))}</kbd><span>${esc(X(d))}</span></div>`).join('')+'</div>'; return; }
+  { const HX=window.TNC_HELP_TABS&&window.TNC_HELP_TABS[helpTab]; if(HX){ HX(body,UIAPI); return; } }   // a tab a module added (jobs/jobs-ui.js)
   if(!Ls){ body.innerHTML=`<div class="prose"><p>${esc(T('help.none'))}</p></div>`; return; }
   if(helpTab==='learn'||helpTab==='break'){
     const learn=helpTab==='learn', list=learn?Ls.learn:Ls.breakit, kind=learn?'learn':'breakit', done=lessonsDone();

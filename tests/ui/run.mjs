@@ -1184,7 +1184,7 @@ async function businessChecks(browser, tag) {
     await page.locator('body').click({ position: { x: 900, y: 450 } }).catch(() => {});
     await page.keyboard.press('h'); await page.waitForTimeout(150); await page.click('#help-tabs [data-tab="learn"]');
     const ht = await page.$$eval('#help-tabs [role=tab]', (b) => b.map((x) => x.textContent));
-    ok(ht.join('|') === 'Lessons|Crash it|Manual|Shortcuts|AI setup', `${L}: Help and lessons are one drawer`, ht.join('|'));
+    ok(ht.join('|') === 'Lessons|Crash it|Jobs|Manual|Shortcuts|AI setup', `${L}: Help and lessons are one drawer`, ht.join('|'));
     const hb = await box(page, '#m-help .mcard');
     ok(hb && hb.x + hb.width >= 1438 && hb.height >= 890 && hb.width <= 560, `${L}: the drawer sits at the right edge, full height`, JSON.stringify(hb));
     const nLearn = await page.locator('#help-body .lcard').count();
