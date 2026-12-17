@@ -43,6 +43,10 @@ jobs:
       - name: Server tests
         working-directory: server
         run: cargo test --locked
+      - name: Account kit contract (local, mock, supabase fake, tnc-server for real)
+        run: |
+          (cd server && cargo build --locked -p tnc-server)
+          node --test tests/kit/contract.test.ts
       - name: Web app typecheck + build
         working-directory: web
         run: npm ci && npm run build

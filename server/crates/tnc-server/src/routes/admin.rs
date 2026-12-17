@@ -57,6 +57,8 @@ struct Update {
     role: Option<String>,
     disabled: Option<bool>,
     password: Option<String>,
+    /// the kit's plan: free, pro, class or company
+    plan: Option<String>,
 }
 
 /// Rename, change role, disable (signs them out) or set a new password. The last admin stays an admin.
@@ -82,6 +84,12 @@ async fn update(State(st): State<AppState>, AdminUser(me): AdminUser, Path(id): 
             return Err(AppError::bad("name must be 1-80 characters"));
         }
         sqlx::query("UPDATE users SET name = ? WHERE id = ?").bind(n).bind(&id).execute(&st.db).await?;
+    }
+    if let Some(p) = &b.plan {
+        if !["free", "pro", "class", "company"].contains(&p.as_str()) {
+            return Err(AppError::bad("plan must be free, pro, class or company"));
+        }
+        sqlx::query("UPDATE users SET plan = ? WHERE id = ?").bind(p).bind(&id).execute(&st.db).await?;
     }
     sqlx::query("UPDATE users SET role = ?, disabled = ? WHERE id = ?").bind(&new_role).bind(new_disabled).bind(&id).execute(&st.db).await?;
     if let Some(pw) = b.password {

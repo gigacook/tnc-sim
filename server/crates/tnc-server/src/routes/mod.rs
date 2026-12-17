@@ -7,6 +7,7 @@ mod io;
 mod meta;
 mod programs;
 mod projects;
+mod saves;
 mod shares;
 mod tools;
 
@@ -20,6 +21,7 @@ pub fn api() -> Router<AppState> {
         .merge(meta::routes())
         .merge(account::routes())
         .merge(projects::routes())
+        .merge(saves::routes())
         .merge(programs::routes())
         .merge(tools::routes())
         .merge(shares::routes())

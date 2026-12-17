@@ -18,7 +18,8 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/logout", post(logout))
         .route("/auth/once", get(crate::local::redeem))
         .route("/auth/password", post(change_password))
-        .route("/me", get(me))
+        .route("/me", get(me).patch(update_me).delete(remove_me))
+        .route("/plan", get(plan))
         .route("/settings", get(get_settings).put(put_settings))
 }
 
@@ -132,3 +133,59 @@ async fn put_settings(State(st): State<AppState>, CurrentUser(u): CurrentUser, J
     Ok(Json(v))
 }
 
+
+#[derive(Deserialize)]
+struct UpdateMe {
+    name: Option<String>,
+    email: Option<String>,
+}
+
+/// The account's own name and e-mail (the kit's AccountPort.update). Role and plan are not changed here.
+async fn update_me(State(st): State<AppState>, CurrentUser(u): CurrentUser, Json(b): Json<UpdateMe>) -> ApiResult<Json<User>> {
+    if let Some(n) = &b.name {
+        let n = n.trim();
+        if n.is_empty() || n.chars().count() > 80 {
+            return Err(AppError::bad("name must be 1-80 characters"));
+        }
+        sqlx::query("UPDATE users SET name = ? WHERE id = ?").bind(n).bind(&u.id).execute(&st.db).await?;
+    }
+    if let Some(e) = &b.email {
+        let e = auth::normalize_email(e)?;
+        sqlx::query("UPDATE users SET email = ? WHERE id = ?").bind(&e).bind(&u.id).execute(&st.db).await.map_err(|e| match AppError::from(e) {
+            AppError::Conflict(..) => AppError::conflict("an account with that e-mail exists", Value::Null),
+            e => e,
+        })?;
+    }
+    let user: User = sqlx::query_as("SELECT id, email, name, role, disabled, created_at FROM users WHERE id = ?").bind(&u.id).fetch_one(&st.db).await?;
+    Ok(Json(user))
+}
+
+#[derive(Deserialize)]
+struct RemoveMe {
+    password: String,
+}
+
+/// Deletes the account with everything it owns (programs, settings, saves: ON DELETE CASCADE). Needs the password;
+/// the last admin cannot delete itself.
+async fn remove_me(State(st): State<AppState>, CurrentUser(u): CurrentUser, Json(b): Json<RemoveMe>) -> ApiResult<Response> {
+    let hash: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?").bind(&u.id).fetch_one(&st.db).await?;
+    if !auth::verify_password(b.password, hash).await {
+        return Err(AppError::Forbidden("password is wrong".into()));
+    }
+    if u.is_admin() {
+        let admins: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE role = 'admin' AND disabled = 0").fetch_one(&st.db).await?;
+        if admins <= 1 {
+            return Err(AppError::bad("this is the last admin"));
+        }
+    }
+    sqlx::query("DELETE FROM users WHERE id = ?").bind(&u.id).execute(&st.db).await?;
+    let mut h = HeaderMap::new();
+    h.insert(header::SET_COOKIE, auth::clear_cookie(&st));
+    Ok((StatusCode::NO_CONTENT, h).into_response())
+}
+
+/// The kit's plan for this account (P1 8b).
+async fn plan(State(st): State<AppState>, CurrentUser(u): CurrentUser) -> ApiResult<Json<Value>> {
+    let p: String = sqlx::query_scalar("SELECT plan FROM users WHERE id = ?").bind(&u.id).fetch_one(&st.db).await?;
+    Ok(Json(json!({ "plan": p })))
+}

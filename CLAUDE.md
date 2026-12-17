@@ -49,6 +49,7 @@ the same commit and says why. A Rust change ships with `python3 build.py --wasm`
 | `node tests/part.js`, `node tests/ai/loop.js` | AI part measurement, AI loop (mocked) |
 | `node tests/ui/run.mjs` | browser suite |
 | `cd server && cargo test` | Rust |
+| `node --test tests/kit/contract.test.ts` | the kit's account contract on every adapter, tnc-server for real (needs `cargo build` first) |
 
 Gitignored: `research/`, `search-heidenhain/`, `private/`, `local/` (scratch, logs), `node_modules/`, `.libcache/`.
 
