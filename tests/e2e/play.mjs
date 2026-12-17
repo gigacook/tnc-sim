@@ -33,6 +33,23 @@ async function open(ctx) {
   if (slow) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: slow });
   return pg;
 }
+// The checks do not look at the picture, so the shop is drawn on a small budget: 1280x720 and the "low" tier (no shadows, no
+// antialiasing, fewer particles). On a machine without a GPU (CI: software GL, one frame of the shell is 1-2 s at 1920x1080) every
+// click of the page waits for frames, and a click that waits past 30 s is the 30 s locator.click timeout this test kept hitting.
+// --measure keeps the real size and the user's own tier.
+const VIEW = measure ? { width: 1920, height: 1080 } : { width: 1280, height: 720 };
+const budget = (ctx) =>
+  measure
+    ? undefined
+    : ctx.addInitScript(() => {
+        try {
+          if (sessionStorage.getItem('budget-set')) return;
+          sessionStorage.setItem('budget-set', '1');
+          localStorage.setItem('tnc.settings.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}'), quality: 'low' }));
+        } catch {
+          /* storage off */
+        }
+      });
 const out = shots('play');
 const NAME = 'PLAY_E2E';
 // How long a state may take to show on the slowest machine (CI draws a frame in two seconds, and every step of the
@@ -77,7 +94,8 @@ const htmlLang = (page) => page.evaluate(() => document.documentElement.lang);
 try {
   /* ---- Srpski: the labels change, the choice survives a reload, START still enters the workshop ---- */
   {
-    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1 });
+    await budget(ctx);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     const page = await open(ctx);
     const errors = [];
@@ -169,7 +187,8 @@ try {
     await ctx.close();
   }
 
-  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1 });
+    await budget(ctx);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   const page = await open(ctx);
   const errors = [];
