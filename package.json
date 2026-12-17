@@ -9,6 +9,7 @@
     "build:sim": "python3 build.py",
     "test:manual": "node tests/manual.js",
     "test:ui": "node tests/ui/run.mjs",
+    "test:a11y": "node tests/ui/a11y.mjs",
     "tauri": "tauri",
     "lint:autosave": "node scripts/autosave-lint.mjs index.html docs/sim/index.html sim",
     "test:autosave": "node tests/ui/autosave.mjs",

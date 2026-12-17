@@ -651,6 +651,11 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   textarea#raw{flex:none;margin-top:0;border-radius:0;height:60vh;height:max(260px,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 70px))}
   .gfx{flex:none;height:56vh;height:max(240px,min(62svh,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 150px)))}
   .stabs{top:var(--tabs-h,48px)}
+  /* a control the keyboard focuses is scrolled into view clear of the bars pinned to the screen: the workspace tabs (and, in Status, the
+     status tabs) above, the soft-key dock below */
+  :is(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible{scroll-margin-top:calc(var(--tabs-h,48px) + 8px);scroll-margin-bottom:calc(var(--dock-h,120px) + 8px)}
+  html:has(.main[data-pane="side"]) :is(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible{scroll-margin-top:calc(var(--tabs-h,48px) + 52px)}
+  .scrub{height:44px}   /* a finger-sized run-position slider on every phone-width screen, not only where the browser reports a coarse pointer */
   .stabs button{min-height:44px}
   .toast{bottom:calc(var(--dock-h,0px) + 12px)}
   .tb small{display:none}

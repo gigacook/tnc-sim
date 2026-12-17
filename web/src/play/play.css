@@ -104,7 +104,9 @@
 }
 .play .land-start { border-radius: 0; }
 .land-start:hover { background: var(--gc-accent-fill-hover); letter-spacing: 0.2em; }
-.land-start:focus-visible { outline: 3px solid var(--gc-ink); outline-offset: 4px; }
+/* START takes focus by script when the page opens, which browsers do not count as :focus-visible, so :focus draws the ring too.
+   The ring sits inside the blue button (white on blue, 3 px, never cut by the screen edge) */
+.land-start:focus, .land-start:focus-visible { outline: 3px solid var(--gc-ink); outline-offset: -8px; }
 .land-start kbd { border-color: color-mix(in srgb, var(--gc-on-accent) 60%, transparent); font-size: var(--gc-text-sm); letter-spacing: 0.06em; }
 
 .land-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
