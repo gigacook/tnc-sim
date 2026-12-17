@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certifikatet · TNC 426/430-simulatorn</title>
+<meta name="description" content="Provet bakom TNC 426/430-certifikatet: vad som prövas, hur, regeln för godkänt och hur länge det gäller.">
+<link rel="canonical" href="https://gigacook.github.io/tnc-sim/cert/">
+<link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/cert/">
+<link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/cert/">
+<link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/cert/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Certifikatet · TNC 426/430-simulatorn">
+<meta property="og:description" content="Provet bakom TNC 426/430-certifikatet: vad som prövas, hur, regeln för godkänt och hur länge det gäller.">
+<meta property="og:url" content="https://gigacook.github.io/tnc-sim/cert/">
+<meta property="og:site_name" content="TNC 426/430">
+<meta property="og:locale" content="sv_SE">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit/brand.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+a { color: var(--gc-accent); }
+:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+.skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
+.skip:focus { top: var(--gc-space-2); }
+.wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
+main { display: grid; gap: var(--gc-space-5); padding-block: var(--gc-space-5) var(--gc-space-8); }
+main > * { min-width: 0; }
+main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
+.gc-sales > * { min-width: 0; }
+.gc-sales .gc-sales__roles { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
+main p, main ul { margin: 0; max-width: 66ch; }
+nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
+nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
+nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
+.note { color: var(--gc-ink-2); }
+.gc-ai-policy h1 { display: none; }
+.gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
+
+gc-footer-bar { display: block; }
+.gc-footer-bar .gc-fb > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gc-muted); }
+.gc-footer-bar .gc-fb > summary:hover, .gc-footer-bar .gc-fb[open] > summary { color: var(--gc-ink); }
+.gc-footer-bar .gc-fb__form { display: grid; gap: var(--gc-space-3); max-width: 22rem; padding-block: var(--gc-space-2) var(--gc-space-3); }
+.gc-footer-bar .gc-fb__form .gc-field { display: grid; gap: var(--gc-space-1); }
+.gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
+.gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
+.gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+gc-cert-scheme:not([hidden]), gc-cert-verify:not([hidden]) { display: block; max-width: 44rem; }
+.gc-cert { display: grid; gap: var(--gc-space-6); }
+.gc-cert p, .gc-cert ul, .gc-cert h2 { margin: 0; }
+.gc-cert section { display: grid; gap: var(--gc-space-3); }
+.gc-cert__h { font-size: var(--gc-text-lg); line-height: var(--gc-leading-lg); color: var(--gc-ink); }
+.gc-cert__list { padding-left: var(--gc-space-5); display: grid; gap: var(--gc-space-2); color: var(--gc-ink-2); }
+.gc-cert__rule { font-family: var(--gc-font-serif); font-size: var(--gc-text-xl); line-height: var(--gc-leading-xl); color: var(--gc-ink); }
+.gc-cert__line { color: var(--gc-ink-2); }
+.gc-cert__kv { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.gc-cert__kv dd:last-child { justify-self: start; }
+.gc-cert .gc-btn { min-height: 44px; }
+.gc-cert__out { display: flex; flex-wrap: wrap; gap: var(--gc-space-3); }
+@media (max-width: 40rem) { .gc-cert__kv { grid-template-columns: 1fr; } .gc-cert__kv > div { row-gap: var(--gc-space-1); } }
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Certifikatet","item":"https://gigacook.github.io/tnc-sim/cert/"}]},{"@context":"https://schema.org","@type":"LearningResource","name":"TNC 426/430 Klartext, level 1","description":"Provet bakom TNC 426/430-certifikatet: vad som prövas, hur, regeln för godkänt och hur länge det gäller.","url":"https://gigacook.github.io/tnc-sim/cert/","inLanguage":"sv","learningResourceType":"assessment scheme","teaches":["HEIDENHAIN TNC 426/430 Klartext programming"],"isAccessibleForFree":true}]</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Till innehållet</a>
+<header class="bar"><div class="wrap"><a href="../">TNC 426/430</a></div></header>
+<main id="main" class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/cert/" aria-current="page">Certifikatet</a></li></ol></nav>
+<h1>Certifikatet</h1>
+<p class="note">Innehållet nedan finns bara på engelska än så länge.</p>
+<article class="gc-cert gc-cert-scheme" aria-labelledby="gc-cert-scheme-h">
+  <header class="gc-page-head">
+    <h1 id="gc-cert-scheme-h">TNC 426/430 Klartext, level 1</h1>
+    <span class="gc-meta">scheme <b>0.1 (draft)</b> · published <time datetime="2026-12-17">2026-12-17</time></span>
+  </header>
+  <section aria-labelledby="gc-cert-tested"><h2 id="gc-cert-tested" class="gc-cert__h">What is tested</h2><ul class="gc-cert__list"><li>Reading and writing Klartext programs for the TNC 426/430: lines, arcs, cycles, tool calls and radius compensation.</li><li>Setting up a job at the simulated machine: datum, tool table, material and clamping.</li><li>Finding the fault in a program before it costs a tool, a part or the machine.</li></ul></section>
+  <section aria-labelledby="gc-cert-how"><h2 id="gc-cert-how" class="gc-cert__h">How</h2><ul class="gc-cert__list"><li>The task: one exam job run at the simulated machine, the turbine blade root (job 20), each attempt with a new seed.</li><li>The theory: a drawn set of questions from the TNC 426/430 user manual, NC software 280 476.</li><li>Every decision is saved as it is made; the record is checked by running those decisions again.</li><li>Not open yet: the exam jobs are still being built, and no certificate is issued before they are.</li></ul></section>
+  <section aria-labelledby="gc-cert-pass"><h2 id="gc-cert-pass" class="gc-cert__h">Pass rule</h2>
+    <p class="gc-cert__rule">Reach the goal inside the budget (the job&#39;s tools, machine hours and scrap) on 4 of 5 seeds, each seed new, and answer 16 of 20 drawn questions correctly.</p>
+    <p class="gc-cert__line">A server runs your saved decisions again with the same seed and signs only if the result matches.</p></section>
+  <section aria-labelledby="gc-cert-levels"><h2 id="gc-cert-levels" class="gc-cert__h">Levels</h2>
+    <dl class="gc-kv gc-cert__kv">
+      <div><dt>Completed, unsupervised</dt><dd>Done alone, and it says so.</dd></div>
+      <div><dt>Supervised</dt><dd>A teacher or an employer enters a code and signs.</dd></div>
+    </dl></section>
+  <section aria-labelledby="gc-cert-valid"><h2 id="gc-cert-valid" class="gc-cert__h">How long it holds</h2>
+    <p class="gc-cert__line">3 years from the date on it, then a shorter re-test.</p></section>
+  <section aria-labelledby="gc-cert-not"><h2 id="gc-cert-not" class="gc-cert__h">What it is not</h2><ul class="gc-cert__list">
+    <li>It is not signed by any outside body, and no outside body has checked this scheme.</li>
+    <li>A Completed, unsupervised record was done alone: no one watched.</li>
+    <li>A record made on a device without the issuer's signature is not signed: it says Completed, unsupervised and nothing more.</li>
+  </ul></section>
+  <p class="gc-cert__out"><a class="gc-btn gc-btn--secondary" href="../verify/">Check a certificate</a></p>
+</article>
+</main>
+<footer class="gc-footer gc-footer-bar" data-gc-footer>
+  <div class="gc-footer__cols">
+    <nav class="gc-footer__col" aria-label="Hjälp">
+      <h2 class="gc-footer__head">Hjälp</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../help/">Hjälp</a></li>
+        <li><a href="../help/#contact">Kontakt</a></li>
+        <li><details class="gc-fb">
+          <summary>Skicka synpunkter</summary>
+          <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
+            <input type="hidden" name="title" value="Synpunkter: TNC 426/430">
+            <div class="gc-field">
+              <label class="gc-label" for="gc-fb-6">Vad ska vi veta?</label>
+              <textarea class="gc-textarea" id="gc-fb-6" name="body" rows="3" required aria-describedby="gc-fb-6-help"></textarea>
+              <p class="gc-help" id="gc-fb-6-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+            </div>
+            <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
+          </form>
+        </details></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Villkor och data">
+      <h2 class="gc-footer__head">Villkor och data</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../terms/">Villkor</a></li>
+        <li><a href="../privacy/">Integritet</a></li>
+        <li><a href="../ai-policy/">AI-policy</a></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Språk">
+      <h2 class="gc-footer__head">Språk</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../cert/" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li>
+        <li><a href="../en/cert/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="gc-footer__bottom">
+    <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
+    <p>&copy; 2026 TNC 426/430</p>
+  </div>
+</footer>
+</body>
+</html>

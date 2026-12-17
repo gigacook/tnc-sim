@@ -18,7 +18,7 @@ type Edition = 'business' | 'play';
 
 /** Edition builds: pick the entry, keep Play assets out of Business, add the simulator and the static-host fallbacks. */
 function edition(ed: Edition, outDir: string): Plugin {
-  const routes = ed === 'play' ? ['play', 'work'] : ['work'];
+  const routes = ed === 'play' ? ['play', 'work', 'konto'] : ['work', 'konto']; // konto: the kit's account screens
   return {
     name: 'tnc-edition',
     transformIndexHtml: {

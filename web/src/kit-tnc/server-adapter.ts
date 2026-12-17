@@ -124,7 +124,7 @@ export function tncServerAdapter(o: TncServerOptions = {}): Kit {
     },
     async remove(password: string): Promise<Result<null>> {
       const a = await call('DELETE', '/me', { password: String(password) });
-      if (!good(a)) return toError(a, (isFail(a) || a.status !== 401) ? 'wrong-password' : 'no-session');
+      if (!good(a)) return toError(a, !isFail(a) && (a as Answer).status === 401 ? 'no-session' : 'wrong-password');
       token = undefined;
       return ok(null);
     },

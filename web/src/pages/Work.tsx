@@ -10,6 +10,7 @@ import { WORK_STRINGS } from '../lib/work-strings';
 import '../tokens.css';
 import '../work.css';
 import { at } from '../lib/base';
+import { KIT_STRINGS, pageLang } from '../kit-tnc/strings';
 
 /**
  * Business: the machine, full-bleed, at once. No landing, no account needed, no server needed.
@@ -117,7 +118,11 @@ export function Work() {
                   </button>
                 </>
               ) : (
-                <Link to="/library">{t.signIn}</Link>
+                <>
+                  <Link to="/library">{t.signIn}</Link>
+                  {/* no server account signed in: the kit's account (local on a static host) */}
+                  <Link to="/konto">{KIT_STRINGS[pageLang()].account}</Link>
+                </>
               )}
               <p className={status?.ok === false ? 'error' : undefined} role="status">
                 {status && (

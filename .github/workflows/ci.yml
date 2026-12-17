@@ -136,6 +136,12 @@ jobs:
         run: node tests/e2e/core.mjs
       - name: Play (start, stations, state kept, interlocks)
         run: node tests/e2e/play.mjs
+      - name: Offline single file with no account; hide the tool holder (the holder crash still fires)
+        run: node tests/e2e/holder.mjs
+      - name: Kit pages, footer bar and local accounts (site and shop)
+        run: |
+          node scripts/build-kit-pages.mjs
+          node tests/e2e/kit-pages.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: edition-screenshots, path: "artifacts/**/*.png", if-no-files-found: ignore }

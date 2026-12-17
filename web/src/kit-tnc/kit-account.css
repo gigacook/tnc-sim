@@ -1,0 +1,10 @@
+/* The /konto route's own layout; tokens only. */
+.kit-account-page { min-height: 100dvh; display: flex; flex-direction: column; background: var(--gc-canvas); color: var(--gc-ink);
+  font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+.kit-account-main { width: 100%; max-width: 56rem; margin: 0 auto; padding: var(--gc-space-4) var(--gc-space-4) var(--gc-space-8);
+  display: grid; gap: var(--gc-space-5); align-content: start; }
+.kit-account-main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+.kit-account-main p { margin: 0; }
+.kit-account-main > div { display: grid; gap: var(--gc-space-7); }
+.kit-account-page .gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .kit-account-main { padding-inline: var(--gc-space-6); } }

@@ -1,0 +1,58 @@
+// KitAccount.tsx - the /konto route of the web app (both editions): the kit's account screens. With a tnc-server behind
+// the page they use its accounts (adapter tnc-server); on a static host (GitHub Pages) a profile in this browser (local).
+// The machine (/work) and the simulator never need it. Styled by brand-scoped.css, so nothing leaks into the workspace.
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { NO_SERVER } from '../lib/base';
+import { pickKit, type KitMode } from './accounts';
+import { mountAccount } from './mount-account';
+import { tncFooter } from './pages';
+import { KIT_STRINGS, pageLang } from './strings';
+import { SITE_URL } from './site';
+import { FOOTER_CSS } from '../kit/footer/footer';
+import './brand-scoped.css';
+import './kit-account.css';
+
+export function KitAccount() {
+  const host = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const lang = pageLang();
+  const t = KIT_STRINGS[lang];
+  const kitLang = lang === 'sv' ? 'sv' : 'en'; // the kit speaks sv and en
+  const [state, setState] = useState<'wait' | KitMode | 'error'>('wait');
+  useEffect(() => {
+    let undo: (() => void) | undefined;
+    let gone = false;
+    pickKit({ noServer: NO_SERVER })
+      .then(async ({ kit, mode }) => {
+        if (gone || !host.current) return;
+        undo = await mountAccount(host.current, kit, mode, kitLang);
+        setState(mode);
+      })
+      .catch(() => setState('error'));
+    return () => {
+      gone = true;
+      undo?.();
+    };
+  }, [kitLang]);
+  // the footer bar (the kit's own escaped markup); its links point at the public site's kit pages, absolute because
+  // this route lives under any base
+  useEffect(() => {
+    if (foot.current) foot.current.innerHTML = tncFooter(kitLang, '').replace(/href="(?!https?:|mailto:|#)([^"]*)"/g, (_m, h: string) => `href="${SITE_URL}${h}"`);
+  }, [kitLang]);
+  return (
+    <div className="kit-scope kit-account-page" data-mode={state}>
+      <main className="kit-account-main">
+        <p>
+          <Link className="gc-btn gc-btn--plain" to="/work">{t.back}</Link>
+        </p>
+        <h1>{t.account}</h1>
+        {state === 'wait' && <p role="status">{t.loading}</p>}
+        {state === 'error' && <p role="alert">{t.noJs}</p>}
+        <div ref={host} />
+      </main>
+      <style>{FOOTER_CSS}</style>
+      <div ref={foot} />
+    </div>
+  );
+}

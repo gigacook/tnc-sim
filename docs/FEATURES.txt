@@ -133,6 +133,26 @@ CHIPS AND SPARKS (chips.js):
     stay. Reduced motion: chips appear lying by the cut, nothing flies.
     One line on the Cutting forces card names the chip and why.
 
+HIDE THE TOOL HOLDER (holderview.js):
+  - Settings > Look > Tool holder, and the O key: shown, hidden or a thin
+    outline while the program runs; stopped, the holder is drawn as always.
+  - Drawing only: the engine's holder checks (HOLDER, VICE_HOLDER) still
+    run and still stop the machine with the holder hidden
+    (tests/e2e/holder.mjs).
+
+GIGACOOK KIT (web/src/kit-tnc/ on the synced web/src/kit/):
+  - Accounts: the web app's /konto route uses tnc-server's accounts when a
+    server answers, else a profile in this browser (local). The simulator
+    and the offline single file never need an account (tests/e2e/holder.mjs).
+  - tnc-server: save rows only ever added (/api/v1/saves), a plan per
+    account (/api/v1/plan, set by an admin), PATCH and DELETE /api/v1/me.
+    The adapter passes the kit's account contract against the real server
+    (tests/kit/contract.test.ts).
+  - Pages (scripts/build-kit-pages.mjs): help, terms, privacy, AI policy,
+    sales, the certificate scheme (a draft: nothing is issued before the
+    exam jobs exist), verify and the local account, Swedish and English,
+    each with the kit's footer bar; 404, sitemap.xml, robots.txt.
+
 THREE.JS: r186, bundled with its addons and the three.quarks particle
 library by esbuild (sim/vendor/three-entry.mjs) into one classic script
 (window.THREE, window.QUARKS). ColorManagement kept disabled to preserve

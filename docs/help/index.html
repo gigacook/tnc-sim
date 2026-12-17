@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hjälp · TNC 426/430-simulatorn</title>
+<meta name="description" content="Så kommer du igång med TNC 426/430-simulatorn: simulatorn, verkstaden, konton, sparfiler och kontakt.">
+<link rel="canonical" href="https://gigacook.github.io/tnc-sim/help/">
+<link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/help/">
+<link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/help/">
+<link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/help/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hjälp · TNC 426/430-simulatorn">
+<meta property="og:description" content="Så kommer du igång med TNC 426/430-simulatorn: simulatorn, verkstaden, konton, sparfiler och kontakt.">
+<meta property="og:url" content="https://gigacook.github.io/tnc-sim/help/">
+<meta property="og:site_name" content="TNC 426/430">
+<meta property="og:locale" content="sv_SE">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit/brand.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+a { color: var(--gc-accent); }
+:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+.skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
+.skip:focus { top: var(--gc-space-2); }
+.wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
+main { display: grid; gap: var(--gc-space-5); padding-block: var(--gc-space-5) var(--gc-space-8); }
+main > * { min-width: 0; }
+main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
+.gc-sales > * { min-width: 0; }
+.gc-sales .gc-sales__roles { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
+main p, main ul { margin: 0; max-width: 66ch; }
+nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
+nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
+nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
+.note { color: var(--gc-ink-2); }
+.gc-ai-policy h1 { display: none; }
+.gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
+
+gc-footer-bar { display: block; }
+.gc-footer-bar .gc-fb > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gc-muted); }
+.gc-footer-bar .gc-fb > summary:hover, .gc-footer-bar .gc-fb[open] > summary { color: var(--gc-ink); }
+.gc-footer-bar .gc-fb__form { display: grid; gap: var(--gc-space-3); max-width: 22rem; padding-block: var(--gc-space-2) var(--gc-space-3); }
+.gc-footer-bar .gc-fb__form .gc-field { display: grid; gap: var(--gc-space-1); }
+.gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
+.gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
+.gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Hjälp","item":"https://gigacook.github.io/tnc-sim/help/"}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Till innehållet</a>
+<header class="bar"><div class="wrap"><a href="../">TNC 426/430</a></div></header>
+<main id="main" class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/help/" aria-current="page">Hjälp</a></li></ol></nav>
+<h1>Hjälp</h1>
+<h2>Kom igång</h2>
+<p>Simulatorn är en HEIDENHAIN TNC 426/430 i webbläsaren. Öppna den, skriv ett Klartext-program och tryck Start. Den fungerar också som en enda HTML-fil utan nät och utan konto.</p>
+<h2>Konto</h2>
+<p>Du behöver inget konto för att köra simulatorn. Ett konto behövs bara för att spara jobb och prov. På den här sidan bor kontot i din webbläsare: exportera din sparfil om du byter dator eller rensar webbläsaren. På en egen TNC-server är kontot serverns.</p>
+<p><a href="../account/">Öppna kontot</a></p>
+<h2>Sparfil</h2>
+<p>Sparfilen är en JSON-fil, låst med ett lösenord du väljer. Den läses in i ett annat konto utan att något skrivs över.</p>
+<h2 id="contact">Kontakt</h2>
+<p>Synpunkter och frågor går till projektets ärendelista på GitHub, som är öppen för alla att läsa: <a href="https://github.com/gigacook/tnc-sim/issues/new">skriv ett ärende</a>. Skriv inga personuppgifter där.</p>
+</main>
+<footer class="gc-footer gc-footer-bar" data-gc-footer>
+  <div class="gc-footer__cols">
+    <nav class="gc-footer__col" aria-label="Hjälp">
+      <h2 class="gc-footer__head">Hjälp</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../help/">Hjälp</a></li>
+        <li><a href="../help/#contact">Kontakt</a></li>
+        <li><details class="gc-fb">
+          <summary>Skicka synpunkter</summary>
+          <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
+            <input type="hidden" name="title" value="Synpunkter: TNC 426/430">
+            <div class="gc-field">
+              <label class="gc-label" for="gc-fb-1">Vad ska vi veta?</label>
+              <textarea class="gc-textarea" id="gc-fb-1" name="body" rows="3" required aria-describedby="gc-fb-1-help"></textarea>
+              <p class="gc-help" id="gc-fb-1-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+            </div>
+            <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
+          </form>
+        </details></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Villkor och data">
+      <h2 class="gc-footer__head">Villkor och data</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../terms/">Villkor</a></li>
+        <li><a href="../privacy/">Integritet</a></li>
+        <li><a href="../ai-policy/">AI-policy</a></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Språk">
+      <h2 class="gc-footer__head">Språk</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../help/" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li>
+        <li><a href="../en/help/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="gc-footer__bottom">
+    <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
+    <p>&copy; 2026 TNC 426/430</p>
+  </div>
+</footer>
+</body>
+</html>
