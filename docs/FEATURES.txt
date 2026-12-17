@@ -189,6 +189,14 @@ GIGACOOK KIT (web/src/kit-tnc/ on the synced web/src/kit/):
     sales, the certificate scheme (a draft: nothing is issued before the
     exam jobs exist), verify and the local account, Swedish and English,
     each with the kit's footer bar; 404, sitemap.xml, robots.txt.
+  - Learning pages (same generator; scripts/learn-facts.mjs reads the engine
+    and its tables): one page per material of the force table (only the
+    table's numbers and sources, "unknown" where it has none), one per
+    Klartext word and per cycle (each with an example the engine runs,
+    tests/learn.test.mjs), four calculators (cutting speed and rpm, feed,
+    chip thickness, force and power; same formulas as the force model,
+    tests/calc.test.mjs), Swedish and English with hreflang, canonical and
+    the sitemap. tests/seo.mjs checks every generated page.
 
 THREE.JS: r186, bundled with its addons and the three.quarks particle
 library by esbuild (sim/vendor/three-entry.mjs) into one classic script

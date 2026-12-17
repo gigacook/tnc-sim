@@ -54,7 +54,7 @@ try {
   for (const lang of ['', 'en/']) {
     await page.goto(`${site.url}/${lang}cert/`);
     const text = await page.evaluate(() => document.querySelector('main').innerText);
-    c.ok(!/accredited|\bISO\b|partner/i.test(text.replace(/ISO 50|SK50/g, '')) && /Not open yet/.test(text), `/${lang}cert/: no accreditation, ISO or partner claim; it says it is not open yet`);
+    c.ok(!/accredited|\bISO\b|partner/i.test(text.replace(/ISO 50|SK50/g, '')) && (lang ? /Not open yet/ : /Inte öppet än/).test(text), `/${lang}cert/: no accreditation, ISO or partner claim; it says it is not open yet`);
     await page.goto(`${site.url}/${lang}verify/`);
     c.ok(await page.locator('gc-cert-verify form').count() === 1, `/${lang}verify/: the verify form is there (script ran)`);
   }
@@ -92,6 +92,8 @@ try {
     const shopLogin = await p.waitForSelector('.kit-account-page[data-mode="local"] gc-account-login form', { timeout: 20000 }).then(() => true, () => false);
     c.ok(shopLogin, `[${w}] shop /konto: no server answers, so the account is local and asks to log in`);
     c.ok(await p.locator('.kit-account-page footer.gc-footer-bar').count() === 1, `[${w}] shop /konto: the footer bar is there`);
+    const bg = await p.evaluate(() => getComputedStyle(document.querySelector('.kit-account-page')).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+    c.ok(Math.max(...bg) < 60, `[${w}] shop /konto: dark like the site (background rgb(${bg.join(', ')}))`);
     await p.screenshot({ path: join(OUT, `shop-konto-${w}.png`) });
     c.ok(errs.length === 0, `[${w}] shop /konto: no page errors`, errs.slice(0, 3).join(' | '));
     // the machine never needs it: /work opens with no account

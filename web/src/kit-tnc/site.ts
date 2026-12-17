@@ -20,12 +20,12 @@ export const PAGES = ['help', 'terms', 'privacy', 'ai-policy', 'sales', 'cert', 
 export type PageId = (typeof PAGES)[number];
 
 /** The path of a page in one language, from the site root. '' is the front page: one page that holds both languages. */
-export const pagePath = (id: PageId | '', lang: Lang): string => (id ? (lang === 'en' ? 'en/' : '') + `${id}/` : '');
+export const pagePath = (id: string, lang: Lang): string => (id ? (lang === 'en' ? 'en/' : '') + `${id}/` : '');
 
 /** Footer config for a page at `from` (its path from the site root), so every link is relative and the site moves. */
-export function footerConfig(lang: Lang, from: string, self?: PageId): FooterConfig {
+export function footerConfig(lang: Lang, from: string, self?: string): FooterConfig {
   const up = '../'.repeat(from.split('/').filter(Boolean).length);
-  const href = (id: PageId, l: Lang = lang) => up + pagePath(id, l);
+  const href = (id: string, l: Lang = lang) => up + pagePath(id, l);
   return {
     lang,
     site: SITE_NAME,
@@ -164,11 +164,6 @@ export const KIT_META: Record<'ai-policy' | 'sales' | 'cert' | 'verify' | 'accou
   },
 };
 
-/** One line on the kit pages whose content is only in English so far (the sales data, the scheme, the verify form). */
-export const ENGLISH_ONLY: Record<Lang, string> = {
-  sv: 'Innehållet nedan finns bara på engelska än så länge.',
-  en: '',
-};
 
 export const VERIFY_NOTE: Record<Lang, string> = {
   sv: 'Inget TNC-certifikat är utfärdat än: proven byggs fortfarande.',

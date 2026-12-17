@@ -35,13 +35,20 @@ export function KitAccount() {
       undo?.();
     };
   }, [kitLang]);
+  // the site is dark (the kit pages carry data-theme="dark"): so is this route, down to the page background and scrollbars
+  useEffect(() => {
+    const root = document.documentElement;
+    const had = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', 'dark');
+    return () => (had === null ? root.removeAttribute('data-theme') : root.setAttribute('data-theme', had));
+  }, []);
   // the footer bar (the kit's own escaped markup); its links point at the public site's kit pages, absolute because
   // this route lives under any base
   useEffect(() => {
     if (foot.current) foot.current.innerHTML = tncFooter(kitLang, '').replace(/href="(?!https?:|mailto:|#)([^"]*)"/g, (_m, h: string) => `href="${SITE_URL}${h}"`);
   }, [kitLang]);
   return (
-    <div className="kit-scope kit-account-page" data-mode={state}>
+    <div className="kit-scope kit-account-page" data-theme="dark" data-mode={state}>
       <main className="kit-account-main">
         <p>
           <Link className="gc-btn gc-btn--plain" to="/work">{t.back}</Link>

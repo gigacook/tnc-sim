@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skärkraft, effekt och moment, kalkylator · TNC 426/430</title>
+<meta name="description" content="Kraften per tand, skäreffekten och spindelns vridmoment i ett fräsdrag, för ett material i simulatorns tabell.">
+<link rel="canonical" href="https://gigacook.github.io/tnc-sim/calc/power/">
+<link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/calc/power/">
+<link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/calc/power/">
+<link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/calc/power/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Skärkraft, effekt och moment, kalkylator · TNC 426/430">
+<meta property="og:description" content="Kraften per tand, skäreffekten och spindelns vridmoment i ett fräsdrag, för ett material i simulatorns tabell.">
+<meta property="og:url" content="https://gigacook.github.io/tnc-sim/calc/power/">
+<meta property="og:site_name" content="TNC 426/430">
+<meta property="og:locale" content="sv_SE">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../../shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../kit/brand.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+a { color: var(--gc-accent); }
+:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+.skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
+.skip:focus { top: var(--gc-space-2); }
+.wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
+main > * { min-width: 0; }
+main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
+.gc-sales > * { min-width: 0; }
+.gc-sales .gc-sales__roles { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
+main p, main ul { margin: 0; max-width: 66ch; }
+nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
+nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
+nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
+.note { color: var(--gc-ink-2); }
+.gc-ai-policy h1 { display: none; }
+.gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
+
+gc-footer-bar { display: block; }
+.gc-footer-bar .gc-fb > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gc-muted); }
+.gc-footer-bar .gc-fb > summary:hover, .gc-footer-bar .gc-fb[open] > summary { color: var(--gc-ink); }
+.gc-footer-bar .gc-fb__form { display: grid; gap: var(--gc-space-3); max-width: 22rem; padding-block: var(--gc-space-2) var(--gc-space-3); }
+.gc-footer-bar .gc-fb__form .gc-field { display: grid; gap: var(--gc-space-1); }
+.gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
+.gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
+.gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+.lead { font-size: var(--gc-text-lg); line-height: var(--gc-leading-lg); color: var(--gc-ink); }
+.learn-list { list-style: none; padding: 0; display: grid; gap: 0; }
+.learn-list li { border-top: 1px solid var(--gc-line); }
+.learn-list a { display: inline-flex; align-items: center; min-height: 44px; }
+.learn-table th[scope="row"] { font-weight: 600; color: var(--gc-ink); }
+@media (max-width: 40rem) { .learn-kv, .learn-kv tbody, .learn-kv tr { display: block; } .learn-kv tr { padding-block: var(--gc-space-2); border-bottom: 1px solid var(--gc-line); } .learn-kv th, .learn-kv td { display: block; border: 0; padding-inline: 0; padding-block: var(--gc-space-1); } }
+.learn-table td, .learn-table th { vertical-align: top; overflow-wrap: anywhere; }
+.learn-parts { display: grid; gap: var(--gc-space-3); margin: 0; }
+.learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.learn-parts dd { margin: 0; color: var(--gc-ink-2); }
+pre.gc-code { max-width: 100%; }
+.gc-tm { color: var(--gc-muted); }
+.gc-sales__src { text-decoration: underline; }
+.gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
+.gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.gc-cert__kv dt { font-weight: 600; color: var(--gc-ink); }
+.gc-cert__kv dd { margin: 0; color: var(--gc-ink-2); }
+@media (max-width: 40rem) { .gc-cert__kv > div { grid-template-columns: 1fr; gap: var(--gc-space-1); } }
+.gc-cert__status { padding: var(--gc-space-3) var(--gc-space-4); border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-md); background: var(--gc-surface); }
+main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+
+.gc-calc { display: grid; gap: var(--gc-space-4); padding: var(--gc-space-4); border: 1px solid var(--gc-line); border-radius: var(--gc-radius-md); background: var(--gc-surface); }
+.gc-calc h2, .gc-calc h3 { margin: 0; }
+.gc-calc__fields { display: grid; gap: var(--gc-space-3); grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.gc-calc .gc-input, .gc-calc .gc-select { min-height: 44px; }
+.gc-calc__out { display: grid; gap: var(--gc-space-2); margin: 0; }
+.gc-calc__out > div { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); justify-content: space-between; border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.gc-calc__out dt { color: var(--gc-ink-2); }
+.gc-calc__out dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.gc-calc output { font-variant-numeric: tabular-nums; }
+</style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Kalkylatorer","item":"https://gigacook.github.io/tnc-sim/calc/"},{"@type":"ListItem","position":3,"name":"Skärkraft, effekt och vridmoment","item":"https://gigacook.github.io/tnc-sim/calc/power/"}]},{"@context":"https://schema.org","@type":"LearningResource","name":"Skärkraft, effekt och vridmoment","description":"Kraften per tand, skäreffekten och spindelns vridmoment i ett fräsdrag, för ett material i simulatorns tabell.","url":"https://gigacook.github.io/tnc-sim/calc/power/","inLanguage":"sv","learningResourceType":"calculator","teaches":["Skärkraft, effekt och vridmoment"],"isAccessibleForFree":true}]</script>
+<script type="module" src="../../kit/calc.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Till innehållet</a>
+<header class="bar"><div class="wrap"><a href="../../">TNC 426/430</a></div></header>
+<main id="main" class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/calc/">Kalkylatorer</a></li><li><a href="https://gigacook.github.io/tnc-sim/calc/power/" aria-current="page">Skärkraft, effekt och vridmoment</a></li></ol></nav>
+<h1>Skärkraft, effekt och vridmoment</h1>
+<p class="lead">Kraften per tand, skäreffekten och spindelns vridmoment i ett fräsdrag, för ett material i simulatorns tabell.</p>
+<p>Kienzle: kc = kc1.1 × hm^−mc × (1 − spånvinkel/100); kraft per tand F = kc × ap × hm; effekt Pc = ae × ap × vf × kc / (60 × 10⁶) kW; moment Mc = Pc × 30 × 10³ / (π × n) Nm. Samma formler körs i simulatorn. Där tabellens två källor är oeniga om kc1.1 blir svaret ett intervall, och där tabellen saknar mc blir svaret okänt.</p>
+<form class="gc-calc" data-calc="power" novalidate>
+<h2>Kraft, effekt och moment</h2>
+<div class="gc-field"><label class="gc-label" for="power-material">Material (simulatorns kraftabell)</label>
+  <select class="gc-select" id="power-material" name="material"><option value="mild-steel" data-kc11="1350" data-mc="0.21" data-lo="1400" data-hi="3100">Mjukt stål</option><option value="low-alloy-steel" data-kc11="1775" data-mc="0.24" data-lo="1400" data-hi="3100">Låglegerat stål</option><option value="stainless-304" data-kc11="2150" data-mc="0.2" data-lo="1800" data-hi="2850">Rostfritt stål 304</option><option value="cast-iron" data-kc11="1350" data-mc="0.28" data-lo="790" data-hi="1350">Gjutjärn</option><option value="aluminium" data-kc11="800" data-mc="0.25" data-lo="350" data-hi="700" selected>Aluminium 6061, 7075-T6</option><option value="brass" data-kc11="700" data-mc="0.27" data-lo="350" data-hi="700">Mässing</option><option value="titanium" data-kc11="2110" data-mc="0.22" data-lo="1300" data-hi="1400">Titan Ti-6Al-4V</option><option value="inconel" data-kc11="3300" data-mc="0.24" data-lo="2400" data-hi="3100">Inconel (nickelbaserad)</option><option value="hardened-steel-55hrc" data-kc11="4600" data-mc="" data-lo="2550" data-hi="4870">Härdat stål 55 HRC (inget mc: okänt)</option></select></div>
+<div class="gc-calc__fields">
+<div class="gc-field"><label class="gc-label" for="power-hm">Medelspåntjocklek hm (mm)</label>
+  <input class="gc-input" id="power-hm" name="hm" type="text" inputmode="decimal" autocomplete="off" value="0,1"></div>
+<div class="gc-field"><label class="gc-label" for="power-ap">Skärdjup ap (mm)</label>
+  <input class="gc-input" id="power-ap" name="ap" type="text" inputmode="decimal" autocomplete="off" value="5"></div>
+<div class="gc-field"><label class="gc-label" for="power-ae">Radiellt ingrepp ae (mm)</label>
+  <input class="gc-input" id="power-ae" name="ae" type="text" inputmode="decimal" autocomplete="off" value="10"></div>
+<div class="gc-field"><label class="gc-label" for="power-vf">Bordsmatning vf (mm/min)</label>
+  <input class="gc-input" id="power-vf" name="vf" type="text" inputmode="decimal" autocomplete="off" value="600"></div>
+<div class="gc-field"><label class="gc-label" for="power-n">Spindelvarvtal n (rpm)</label>
+  <input class="gc-input" id="power-n" name="n" type="text" inputmode="decimal" autocomplete="off" value="3000"></div>
+<div class="gc-field"><label class="gc-label" for="power-rake">Spånvinkel (°)</label>
+  <input class="gc-input" id="power-rake" name="rake" type="text" inputmode="decimal" autocomplete="off" value="0"></div>
+</div>
+<dl class="gc-calc__out" aria-live="polite">
+<div><dt>Specifik skärkraft kc</dt><dd><output name="kc" data-digits="1">1422,6</output> N/mm²</dd></div>
+<div><dt>Kraft per tand F</dt><dd><output name="force" data-digits="1">711,3</output> N</dd></div>
+<div><dt>Skäreffekt Pc</dt><dd><output name="power" data-digits="3">0,711</output> kW</dd></div>
+<div><dt>Vridmoment Mc</dt><dd><output name="torque" data-digits="2">2,26</output> Nm</dd></div>
+</dl>
+<div data-band>
+  <h3>Intervall medan de två källorna är oeniga om kc1.1</h3>
+  <dl class="gc-calc__out">
+<div><dt>Specifik skärkraft kc</dt><dd><output name="kcLo" data-digits="1">622,4</output> – <output name="kcHi" data-digits="1">1422,6</output> N/mm²</dd></div>
+<div><dt>Kraft per tand F</dt><dd><output name="forceLo" data-digits="1">311,2</output> – <output name="forceHi" data-digits="1">711,3</output> N</dd></div>
+<div><dt>Skäreffekt Pc</dt><dd><output name="powerLo" data-digits="3">0,311</output> – <output name="powerHi" data-digits="3">0,711</output> kW</dd></div>
+<div><dt>Vridmoment Mc</dt><dd><output name="torqueLo" data-digits="2">0,99</output> – <output name="torqueHi" data-digits="2">2,26</output> Nm</dd></div>
+  </dl></div>
+<p class="note" data-unknown hidden>Okänt: den här raden i tabellen saknar mc, eller så är ett tal inte positivt. Modellen ger inget svar och gissar inte.</p>
+</form>
+<h2>Ett räknat exempel</h2>
+<p>Aluminium (kc1.1 800, mc 0,25), hm = 0,1 mm, ap = 5 mm, ae = 10 mm, vf = 600 mm/min, n = 3000 varv/min: kc = 1422,6 N/mm², F = 711,3 N, Pc = 0,711 kW, Mc = 2,26 Nm. Tabellens två källor är oeniga om aluminium, så de sanna värdena ligger i ett intervall (nedan).</p>
+<h2>Varifrån formlerna kommer</h2>
+<ul><li><a href="https://en.wikipedia.org/wiki/Cutting_force_(machining)" rel="noopener">Wikipedia, Cutting force (machining)</a></li><li><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" rel="noopener">Sandvik Coromant, milling formulas</a></li></ul>
+<p>Det här är lärobokens utgångspunkter för en simulator och för att lära sig. För ett verkligt jobb: hämta hastigheter, matningar och gränser från verktygstillverkaren och maskinen.</p>
+<p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>
+</main>
+<footer class="gc-footer gc-footer-bar" data-gc-footer>
+  <div class="gc-footer__cols">
+    <nav class="gc-footer__col" aria-label="Hjälp">
+      <h2 class="gc-footer__head">Hjälp</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../help/">Hjälp</a></li>
+        <li><a href="../../help/#contact">Kontakt</a></li>
+        <li><details class="gc-fb">
+          <summary>Skicka synpunkter</summary>
+          <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
+            <input type="hidden" name="title" value="Synpunkter: TNC 426/430">
+            <div class="gc-field">
+              <label class="gc-label" for="gc-fb-104">Vad ska vi veta?</label>
+              <textarea class="gc-textarea" id="gc-fb-104" name="body" rows="3" required aria-describedby="gc-fb-104-help"></textarea>
+              <p class="gc-help" id="gc-fb-104-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+            </div>
+            <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
+          </form>
+        </details></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Villkor och data">
+      <h2 class="gc-footer__head">Villkor och data</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../terms/">Villkor</a></li>
+        <li><a href="../../privacy/">Integritet</a></li>
+        <li><a href="../../ai-policy/">AI-policy</a></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Språk">
+      <h2 class="gc-footer__head">Språk</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../calc/power/" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li>
+        <li><a href="../../en/calc/power/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="gc-footer__bottom">
+    <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
+    <p>&copy; 2026 TNC 426/430</p>
+  </div>
+</footer>
+</body>
+</html>

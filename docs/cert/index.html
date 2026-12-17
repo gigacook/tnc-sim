@@ -29,7 +29,8 @@ a { color: var(--gc-accent); }
 .wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
 .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
 .bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
-main { display: grid; gap: var(--gc-space-5); padding-block: var(--gc-space-5) var(--gc-space-8); }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
 main > * { min-width: 0; }
 main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
 .gc-sales > * { min-width: 0; }
@@ -67,6 +68,27 @@ gc-cert-scheme:not([hidden]), gc-cert-verify:not([hidden]) { display: block; max
 .gc-cert .gc-btn { min-height: 44px; }
 .gc-cert__out { display: flex; flex-wrap: wrap; gap: var(--gc-space-3); }
 @media (max-width: 40rem) { .gc-cert__kv { grid-template-columns: 1fr; } .gc-cert__kv > div { row-gap: var(--gc-space-1); } }
+
+.lead { font-size: var(--gc-text-lg); line-height: var(--gc-leading-lg); color: var(--gc-ink); }
+.learn-list { list-style: none; padding: 0; display: grid; gap: 0; }
+.learn-list li { border-top: 1px solid var(--gc-line); }
+.learn-list a { display: inline-flex; align-items: center; min-height: 44px; }
+.learn-table th[scope="row"] { font-weight: 600; color: var(--gc-ink); }
+@media (max-width: 40rem) { .learn-kv, .learn-kv tbody, .learn-kv tr { display: block; } .learn-kv tr { padding-block: var(--gc-space-2); border-bottom: 1px solid var(--gc-line); } .learn-kv th, .learn-kv td { display: block; border: 0; padding-inline: 0; padding-block: var(--gc-space-1); } }
+.learn-table td, .learn-table th { vertical-align: top; overflow-wrap: anywhere; }
+.learn-parts { display: grid; gap: var(--gc-space-3); margin: 0; }
+.learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.learn-parts dd { margin: 0; color: var(--gc-ink-2); }
+pre.gc-code { max-width: 100%; }
+.gc-tm { color: var(--gc-muted); }
+.gc-sales__src { text-decoration: underline; }
+.gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
+.gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.gc-cert__kv dt { font-weight: 600; color: var(--gc-ink); }
+.gc-cert__kv dd { margin: 0; color: var(--gc-ink-2); }
+@media (max-width: 40rem) { .gc-cert__kv > div { grid-template-columns: 1fr; gap: var(--gc-space-1); } }
+.gc-cert__status { padding: var(--gc-space-3) var(--gc-space-4); border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-md); background: var(--gc-surface); }
+main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
 </style>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Certifikatet","item":"https://gigacook.github.io/tnc-sim/cert/"}]},{"@context":"https://schema.org","@type":"LearningResource","name":"TNC 426/430 Klartext, level 1","description":"Provet bakom TNC 426/430-certifikatet: vad som prövas, hur, regeln för godkänt och hur länge det gäller.","url":"https://gigacook.github.io/tnc-sim/cert/","inLanguage":"sv","learningResourceType":"assessment scheme","teaches":["HEIDENHAIN TNC 426/430 Klartext programming"],"isAccessibleForFree":true}]</script>
 
@@ -77,31 +99,19 @@ gc-cert-scheme:not([hidden]), gc-cert-verify:not([hidden]) { display: block; max
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/cert/" aria-current="page">Certifikatet</a></li></ol></nav>
 <h1>Certifikatet</h1>
-<p class="note">Innehållet nedan finns bara på engelska än så länge.</p>
-<article class="gc-cert gc-cert-scheme" aria-labelledby="gc-cert-scheme-h">
-  <header class="gc-page-head">
-    <h1 id="gc-cert-scheme-h">TNC 426/430 Klartext, level 1</h1>
-    <span class="gc-meta">scheme <b>0.1 (draft)</b> · published <time datetime="2026-12-17">2026-12-17</time></span>
-  </header>
-  <section aria-labelledby="gc-cert-tested"><h2 id="gc-cert-tested" class="gc-cert__h">What is tested</h2><ul class="gc-cert__list"><li>Reading and writing Klartext programs for the TNC 426/430: lines, arcs, cycles, tool calls and radius compensation.</li><li>Setting up a job at the simulated machine: datum, tool table, material and clamping.</li><li>Finding the fault in a program before it costs a tool, a part or the machine.</li></ul></section>
-  <section aria-labelledby="gc-cert-how"><h2 id="gc-cert-how" class="gc-cert__h">How</h2><ul class="gc-cert__list"><li>The task: one exam job run at the simulated machine, the turbine blade root (job 20), each attempt with a new seed.</li><li>The theory: a drawn set of questions from the TNC 426/430 user manual, NC software 280 476.</li><li>Every decision is saved as it is made; the record is checked by running those decisions again.</li><li>Not open yet: the exam jobs are still being built, and no certificate is issued before they are.</li></ul></section>
-  <section aria-labelledby="gc-cert-pass"><h2 id="gc-cert-pass" class="gc-cert__h">Pass rule</h2>
-    <p class="gc-cert__rule">Reach the goal inside the budget (the job&#39;s tools, machine hours and scrap) on 4 of 5 seeds, each seed new, and answer 16 of 20 drawn questions correctly.</p>
-    <p class="gc-cert__line">A server runs your saved decisions again with the same seed and signs only if the result matches.</p></section>
-  <section aria-labelledby="gc-cert-levels"><h2 id="gc-cert-levels" class="gc-cert__h">Levels</h2>
-    <dl class="gc-kv gc-cert__kv">
-      <div><dt>Completed, unsupervised</dt><dd>Done alone, and it says so.</dd></div>
-      <div><dt>Supervised</dt><dd>A teacher or an employer enters a code and signs.</dd></div>
-    </dl></section>
-  <section aria-labelledby="gc-cert-valid"><h2 id="gc-cert-valid" class="gc-cert__h">How long it holds</h2>
-    <p class="gc-cert__line">3 years from the date on it, then a shorter re-test.</p></section>
-  <section aria-labelledby="gc-cert-not"><h2 id="gc-cert-not" class="gc-cert__h">What it is not</h2><ul class="gc-cert__list">
-    <li>It is not signed by any outside body, and no outside body has checked this scheme.</li>
-    <li>A Completed, unsupervised record was done alone: no one watched.</li>
-    <li>A record made on a device without the issuer's signature is not signed: it says Completed, unsupervised and nothing more.</li>
-  </ul></section>
-  <p class="gc-cert__out"><a class="gc-btn gc-btn--secondary" href="../verify/">Check a certificate</a></p>
-</article>
+<article class="gc-cert gc-cert-scheme">
+  <p class="gc-cert__status" role="status"><b>Inte öppet än: provjobben byggs fortfarande, och inget certifikat utfärdas innan de är klara.</b></p>
+  <p class="gc-meta">TNC 426/430 Klartext, nivå 1 · schema <b>0.1 (utkast)</b> · publicerad <time datetime="2026-12-17">2026-12-17</time></p>
+  <section aria-labelledby="gc-cert-tested"><h2 id="gc-cert-tested" class="gc-cert__h">Vad som prövas</h2><ul class="gc-cert__list"><li>Att läsa och skriva Klartext-program för TNC 426/430: rader, bågar, cykler, verktygsanrop och radiekompensering.</li><li>Att ställa in ett jobb vid den simulerade maskinen: nollpunkt, verktygstabell, material och spänning.</li><li>Att hitta felet i ett program innan det kostar ett verktyg, en detalj eller maskinen.</li></ul></section>
+  <section aria-labelledby="gc-cert-how"><h2 id="gc-cert-how" class="gc-cert__h">Hur</h2><ul class="gc-cert__list"><li>Uppgiften: ett provjobb körs vid den simulerade maskinen, turbinbladets rot (jobb 20), och varje försök får ett nytt slumptal (seed).</li><li>Teorin: en dragen frågeuppsättning ur användarhandboken för TNC 426/430, NC-programvara 280 476.</li><li>Varje beslut sparas när det fattas; protokollet kontrolleras genom att besluten körs igen.</li></ul></section>
+  <section aria-labelledby="gc-cert-pass"><h2 id="gc-cert-pass" class="gc-cert__h">Regel för godkänt</h2>
+    <p class="gc-cert__rule">Nå målet inom budgeten (jobbets verktyg, maskintimmar och kassation) på 4 av 5 slumptal, vart och ett nytt, och svara rätt på 16 av 20 dragna frågor.</p><p class="gc-cert__line">En server kör dina sparade beslut igen med samma slumptal och signerar bara om resultatet stämmer.</p></section>
+  <section aria-labelledby="gc-cert-levels"><h2 id="gc-cert-levels" class="gc-cert__h">Nivåer</h2>
+    <dl class="gc-kv gc-cert__kv"><div><dt>Genomfört, utan tillsyn</dt><dd>Gjort ensam, och det står så.</dd></div><div><dt>Övervakat</dt><dd>En lärare eller en arbetsgivare skriver in en kod och signerar.</dd></div></dl></section>
+  <section aria-labelledby="gc-cert-valid"><h2 id="gc-cert-valid" class="gc-cert__h">Hur länge det gäller</h2><p class="gc-cert__line">3 år från datumet på det, sedan ett kortare omprov.</p></section>
+  <section aria-labelledby="gc-cert-not"><h2 id="gc-cert-not" class="gc-cert__h">Vad det inte är</h2><ul class="gc-cert__list"><li>Ingen utomstående organisation har signerat eller granskat det här provet.</li><li>Ett resultat som är Genomfört, utan tillsyn gjordes ensam: ingen tittade på.</li><li>Ett resultat från en enhet utan utfärdarens signatur är inte signerat: det säger Genomfört, utan tillsyn och inget mer.</li></ul></section>
+  <p class="gc-cert__out"><a class="gc-btn gc-btn--secondary" href="../verify/">Kontrollera ett certifikat</a></p>
+</article><p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">

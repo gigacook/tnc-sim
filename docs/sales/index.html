@@ -29,7 +29,8 @@ a { color: var(--gc-accent); }
 .wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
 .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
 .bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
-main { display: grid; gap: var(--gc-space-5); padding-block: var(--gc-space-5) var(--gc-space-8); }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
 main > * { min-width: 0; }
 main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
 .gc-sales > * { min-width: 0; }
@@ -82,6 +83,27 @@ gc-sales { display: block; }
   .gc-sales .gc-table th[scope="row"] { white-space: normal; }
   .gc-sales__compare { font-size: var(--gc-text-xs); }
 }
+
+.lead { font-size: var(--gc-text-lg); line-height: var(--gc-leading-lg); color: var(--gc-ink); }
+.learn-list { list-style: none; padding: 0; display: grid; gap: 0; }
+.learn-list li { border-top: 1px solid var(--gc-line); }
+.learn-list a { display: inline-flex; align-items: center; min-height: 44px; }
+.learn-table th[scope="row"] { font-weight: 600; color: var(--gc-ink); }
+@media (max-width: 40rem) { .learn-kv, .learn-kv tbody, .learn-kv tr { display: block; } .learn-kv tr { padding-block: var(--gc-space-2); border-bottom: 1px solid var(--gc-line); } .learn-kv th, .learn-kv td { display: block; border: 0; padding-inline: 0; padding-block: var(--gc-space-1); } }
+.learn-table td, .learn-table th { vertical-align: top; overflow-wrap: anywhere; }
+.learn-parts { display: grid; gap: var(--gc-space-3); margin: 0; }
+.learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.learn-parts dd { margin: 0; color: var(--gc-ink-2); }
+pre.gc-code { max-width: 100%; }
+.gc-tm { color: var(--gc-muted); }
+.gc-sales__src { text-decoration: underline; }
+.gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
+.gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.gc-cert__kv dt { font-weight: 600; color: var(--gc-ink); }
+.gc-cert__kv dd { margin: 0; color: var(--gc-ink-2); }
+@media (max-width: 40rem) { .gc-cert__kv > div { grid-template-columns: 1fr; gap: var(--gc-space-1); } }
+.gc-cert__status { padding: var(--gc-space-3) var(--gc-space-4); border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-md); background: var(--gc-surface); }
+main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
 </style>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"TNC 426/430-simulatorn","item":"https://gigacook.github.io/tnc-sim/sales/"}]},{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TNC 426/430 simulator","description":"Vem TNC 426/430-simulatorn är för, vad den kostar och vad som ingår.","url":"https://gigacook.github.io/tnc-sim/","applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":"sv","offers":{"@type":"Offer","price":"0.00","priceCurrency":"SEK"}}]</script>
 
@@ -92,118 +114,47 @@ gc-sales { display: block; }
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/sales/" aria-current="page">TNC 426/430-simulatorn</a></li></ol></nav>
 <h1>TNC 426/430-simulatorn</h1>
-<p class="note">Innehållet nedan finns bara på engelska än så länge.</p>
 <div class="gc-sales" data-product="tnc">
-  <section class="gc-sales__sec" aria-labelledby="gc-sales-who">
-    <h2 id="gc-sales-who">Who it is for</h2>
-    <ul class="gc-sales__roles">
-    <li class="gc-sales__role">
-      <a class="gc-sales__who" href="../shop/">Operators and setters moving to a HEIDENHAIN control</a>
-      <p>Run Klartext on the simulated control before you stand at the machine.</p>
+  <section class="gc-sales__sec" aria-labelledby="gc-sales-who"><h2 id="gc-sales-who">Vem det är för</h2><ul class="gc-sales__roles"><li class="gc-sales__role">
+      <a class="gc-sales__who" href="../shop/">Operatörer och inställare som byter till en HEIDENHAIN-styrning</a>
+      <p>Kör Klartext på den simulerade styrningen innan du står vid maskinen.</p>
     </li>
-    <li class="gc-sales__role">
-      <a class="gc-sales__who" href="../shop/">Apprentices</a>
-      <p>Make the mistakes here. A crash in the simulator costs nothing.</p>
+<li class="gc-sales__role">
+      <a class="gc-sales__who" href="../shop/">Lärlingar</a>
+      <p>Gör misstagen här. En krasch i simulatorn kostar ingenting.</p>
     </li>
-    <li class="gc-sales__role">
-      <a class="gc-sales__who" href="../help/#contact">Trade schools</a>
-      <p>The class plan, with the teacher view.</p>
+<li class="gc-sales__role">
+      <a class="gc-sales__who" href="../help/#contact">Yrkesskolor</a>
+      <p>Klassplanen, med lärarvy.</p>
     </li>
-    <li class="gc-sales__role">
-      <a class="gc-sales__who" href="../shop/">CAM programmers who must read Klartext at the machine</a>
-      <p>Read the program the way the operator sees it, block by block.</p>
+<li class="gc-sales__role">
+      <a class="gc-sales__who" href="../shop/">CAM-programmerare som måste läsa Klartext vid maskinen</a>
+      <p>Läs programmet så som operatören ser det, block för block.</p>
     </li>
-    <li class="gc-sales__role">
-      <a class="gc-sales__who" href="../help/#contact">Shops training new staff</a>
-      <p>Train new people without taking a machine off the floor.</p>
-    </li>
-    </ul>
-  </section>
-  <section class="gc-sales__sec" aria-labelledby="gc-sales-why">
-    <h2 id="gc-sales-why">Why now</h2>
-    <ul class="gc-sales__facts">
-      <li>About <span class="gc-sales__num" data-num>34,200</span><a class="gc-sales__src" data-src href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener" aria-label="Source: US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers">[1]</a> openings a year for machinists and tool and die makers, <span class="gc-sales__num" data-num>2024</span><a class="gc-sales__src" data-src href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener" aria-label="Source: US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers">[1]</a> to <span class="gc-sales__num" data-num>2034</span><a class="gc-sales__src" data-src href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener" aria-label="Source: US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers">[1]</a>.</li>
-    </ul>
-  </section>
-  <section class="gc-sales__sec" aria-labelledby="gc-sales-price">
-    <h2 id="gc-sales-price">Price</h2>
-    <table class="gc-table gc-sales__prices">
-      <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">For</th></tr></thead>
-      <tbody>
-      <tr>
-        <th scope="row">Free</th>
-        <td>Free</td>
-        <td>Anyone with an account.</td>
-      </tr>
-      <tr>
-        <th scope="row">Pro</th>
-        <td><span class="gc-sales__num" data-num>99</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Prices set by the maker">[2]</a> kr a month or <span class="gc-sales__num" data-num>790</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Prices set by the maker">[2]</a> kr a year</td>
-        <td>A single person, per product. Both products: <span class="gc-sales__num" data-num>1,190</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Prices set by the maker">[2]</a> kr a year.</td>
-      </tr>
-      <tr>
-        <th scope="row">Class</th>
-        <td><span class="gc-sales__num" data-num>4,900</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Prices set by the maker">[2]</a> kr a year</td>
-        <td>A class of <span class="gc-sales__num" data-num>30</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Prices set by the maker">[2]</a> seats, with the teacher view.</td>
-      </tr>
-      <tr>
-        <th scope="row">Company</th>
-        <td><span class="gc-sales__num" data-num>1,900</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Prices set by the maker">[2]</a> kr a year per seat</td>
-        <td>Staff training, with the Supervised certificate.</td>
-      </tr>
-      </tbody>
-    </table>
-  </section>
-  <section class="gc-sales__sec" aria-labelledby="gc-sales-compare">
-    <h2 id="gc-sales-compare">Plans compared</h2>
-    <table class="gc-table gc-sales__compare">
-      <thead><tr><th scope="col"><span class="gc-sales__sr">What you get</span></th><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Class</th><th scope="col">Company</th></tr></thead>
-      <tbody>
-      <tr>
-        <th scope="row">Content</th>
-        <td class="gc-sales__content">Jobs <span class="gc-sales__num" data-num>1</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Plan contents set by the maker">[3]</a> and <span class="gc-sales__num" data-num>2</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Plan contents set by the maker">[3]</a>, real time only, tool changes by hand.</td>
-        <td class="gc-sales__content" colspan="3">All <span class="gc-sales__num" data-num>20</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Source: Plan contents set by the maker">[3]</a> jobs, the tool changer and the certificate.</td>
-      </tr>
-      <tr>
-        <th scope="row">Saves in your account</th>
-        <td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td>
-      </tr>
-      <tr>
-        <th scope="row">A save file out and in</th>
-        <td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td>
-      </tr>
-      <tr>
-        <th scope="row">No build wait</th>
-        <td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Never an ad</th>
-        <td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Teacher view</th>
-        <td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Several people on the plan</th>
-        <td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td>
-      </tr>
-      <tr>
-        <th scope="row">Sign a Supervised certificate</th>
-        <td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Not included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Included</span></td>
-      </tr>
-      </tbody>
-    </table>
-  </section>
-  <section class="gc-sales__sec gc-sales__sources" aria-labelledby="gc-sales-src" data-sources>
-    <h2 id="gc-sales-src">Sources</h2>
-    <ol>
-      <li><a href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener">US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers</a></li>
-      <li><a href="#gc-sales-note">Prices set by the maker</a></li>
-      <li><a href="#gc-sales-note">Plan contents set by the maker</a></li>
-    </ol>
-    <p class="gc-help" id="gc-sales-note">Prices and plan contents are set by the maker of tnc-sim: they are the prices you pay.</p>
-  </section>
-</div>
+<li class="gc-sales__role">
+      <a class="gc-sales__who" href="../help/#contact">Verkstäder som lär upp ny personal</a>
+      <p>Lär upp nya människor utan att ta en maskin från golvet.</p>
+    </li></ul></section>
+  <section class="gc-sales__sec" aria-labelledby="gc-sales-why"><h2 id="gc-sales-why">Varför nu</h2><ul class="gc-sales__facts"><li>Cirka <span class="gc-sales__num" data-num>34 200</span><a class="gc-sales__src" data-src href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener" aria-label="Källa: US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers (på engelska)">[1]</a> lediga jobb per år i USA för maskinoperatörer och verktygsmakare, <span class="gc-sales__num" data-num>2024</span><a class="gc-sales__src" data-src href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener" aria-label="Källa: US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers (på engelska)">[1]</a> till <span class="gc-sales__num" data-num>2034</span><a class="gc-sales__src" data-src href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener" aria-label="Källa: US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers (på engelska)">[1]</a>.</li></ul></section>
+  <section class="gc-sales__sec" aria-labelledby="gc-sales-price"><h2 id="gc-sales-price">Pris</h2>
+    <table class="gc-table gc-sales__prices"><thead><tr><th scope="col">Plan</th><th scope="col">Pris</th><th scope="col">För</th></tr></thead><tbody><tr><th scope="row">Gratis</th><td>Gratis</td><td>Alla med ett konto.</td></tr>
+<tr><th scope="row">Pro</th><td><span class="gc-sales__num" data-num>99</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Priser satta av tillverkaren">[2]</a> kr i månaden eller <span class="gc-sales__num" data-num>790</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Priser satta av tillverkaren">[2]</a> kr om året</td><td>En enskild person, per produkt. Båda produkterna: <span class="gc-sales__num" data-num>1 190</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Priser satta av tillverkaren">[2]</a> kr om året.</td></tr>
+<tr><th scope="row">Klass</th><td><span class="gc-sales__num" data-num>4 900</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Priser satta av tillverkaren">[2]</a> kr om året</td><td>En klass med <span class="gc-sales__num" data-num>30</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Priser satta av tillverkaren">[2]</a> platser, med lärarvy.</td></tr>
+<tr><th scope="row">Företag</th><td><span class="gc-sales__num" data-num>1 900</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Priser satta av tillverkaren">[2]</a> kr om året per plats</td><td>Personalutbildning, med övervakat certifikat.</td></tr></tbody></table></section>
+  <section class="gc-sales__sec" aria-labelledby="gc-sales-compare"><h2 id="gc-sales-compare">Planerna jämförda</h2>
+    <table class="gc-table gc-sales__compare"><thead><tr><th scope="col"><span class="gc-sales__sr">Vad du får</span></th><th scope="col">Gratis</th><th scope="col">Pro</th><th scope="col">Klass</th><th scope="col">Företag</th></tr></thead><tbody><tr><th scope="row">Innehåll</th><td class="gc-sales__content">Jobb <span class="gc-sales__num" data-num>1</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Planinnehåll satt av tillverkaren">[3]</a> och <span class="gc-sales__num" data-num>2</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Planinnehåll satt av tillverkaren">[3]</a>, bara realtid, verktygsbyte för hand.</td><td class="gc-sales__content" colspan="3">Alla <span class="gc-sales__num" data-num>20</span><a class="gc-sales__src" data-src href="#gc-sales-note" aria-label="Källa: Planinnehåll satt av tillverkaren">[3]</a> jobb, verktygsväxlaren och certifikatet.</td></tr><tr><th scope="row">Sparar i ditt konto</th><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td></tr>
+<tr><th scope="row">En sparfil ut och in</th><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td></tr>
+<tr><th scope="row">Ingen byggväntan</th><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td></tr>
+<tr><th scope="row">Aldrig en annons</th><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td></tr>
+<tr><th scope="row">Lärarvy</th><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td></tr>
+<tr><th scope="row">Flera personer på planen</th><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td></tr>
+<tr><th scope="row">Signera ett övervakat certifikat</th><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">—</span><span class="gc-sales__sr">Ingår inte</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td><td class="gc-sales__mark"><span aria-hidden="true">✓</span><span class="gc-sales__sr">Ingår</span></td></tr></tbody></table></section>
+  <section class="gc-sales__sec gc-sales__sources" aria-labelledby="gc-sales-src" data-sources><h2 id="gc-sales-src">Källor</h2><ol><li><a href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener">US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers (på engelska)</a></li>
+<li><a href="#gc-sales-note">Priser satta av tillverkaren</a></li>
+<li><a href="#gc-sales-note">Planinnehåll satt av tillverkaren</a></li></ol>
+    <p class="gc-help" id="gc-sales-note">Priser och planinnehåll sätts av tillverkaren av tnc-sim: det är priserna du betalar.</p></section>
+</div><section class="gc-learn" aria-labelledby="gc-learn-h"><h2 id="gc-learn-h">Lär dig Klartext</h2>
+<ul class="learn-list"><li><a href="../material/">Material</a></li><li><a href="../klartext/">Klartext-ord</a></li><li><a href="../calc/">Kalkylatorer</a></li></ul></section><p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">

@@ -145,6 +145,12 @@ jobs:
         run: |
           node scripts/build-kit-pages.mjs
           node tests/e2e/kit-pages.mjs
+      - name: Learning pages and calculators (SEO check on every page, examples run on the engine, hand-worked calculators, axe)
+        if: success() || failure()
+        run: |
+          node tests/seo.mjs
+          node --test tests/calc.test.mjs tests/learn.test.mjs
+          node tests/e2e/learn-pages.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: edition-screenshots, path: "artifacts/**/*.png", if-no-files-found: ignore }

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klartext-ord och cykler · TNC 426/430</title>
+<meta name="description" content="Varje Klartext-ord och varje cykel som simulatorn kör, var och en med ett litet program som motorn godtar.">
+<link rel="canonical" href="https://gigacook.github.io/tnc-sim/klartext/">
+<link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/klartext/">
+<link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/klartext/">
+<link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/klartext/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Klartext-ord och cykler · TNC 426/430">
+<meta property="og:description" content="Varje Klartext-ord och varje cykel som simulatorn kör, var och en med ett litet program som motorn godtar.">
+<meta property="og:url" content="https://gigacook.github.io/tnc-sim/klartext/">
+<meta property="og:site_name" content="TNC 426/430">
+<meta property="og:locale" content="sv_SE">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit/brand.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+a { color: var(--gc-accent); }
+:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+.skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
+.skip:focus { top: var(--gc-space-2); }
+.wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
+main > * { min-width: 0; }
+main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
+.gc-sales > * { min-width: 0; }
+.gc-sales .gc-sales__roles { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
+main p, main ul { margin: 0; max-width: 66ch; }
+nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
+nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
+nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
+.note { color: var(--gc-ink-2); }
+.gc-ai-policy h1 { display: none; }
+.gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
+
+gc-footer-bar { display: block; }
+.gc-footer-bar .gc-fb > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gc-muted); }
+.gc-footer-bar .gc-fb > summary:hover, .gc-footer-bar .gc-fb[open] > summary { color: var(--gc-ink); }
+.gc-footer-bar .gc-fb__form { display: grid; gap: var(--gc-space-3); max-width: 22rem; padding-block: var(--gc-space-2) var(--gc-space-3); }
+.gc-footer-bar .gc-fb__form .gc-field { display: grid; gap: var(--gc-space-1); }
+.gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
+.gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
+.gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+.lead { font-size: var(--gc-text-lg); line-height: var(--gc-leading-lg); color: var(--gc-ink); }
+.learn-list { list-style: none; padding: 0; display: grid; gap: 0; }
+.learn-list li { border-top: 1px solid var(--gc-line); }
+.learn-list a { display: inline-flex; align-items: center; min-height: 44px; }
+.learn-table th[scope="row"] { font-weight: 600; color: var(--gc-ink); }
+@media (max-width: 40rem) { .learn-kv, .learn-kv tbody, .learn-kv tr { display: block; } .learn-kv tr { padding-block: var(--gc-space-2); border-bottom: 1px solid var(--gc-line); } .learn-kv th, .learn-kv td { display: block; border: 0; padding-inline: 0; padding-block: var(--gc-space-1); } }
+.learn-table td, .learn-table th { vertical-align: top; overflow-wrap: anywhere; }
+.learn-parts { display: grid; gap: var(--gc-space-3); margin: 0; }
+.learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.learn-parts dd { margin: 0; color: var(--gc-ink-2); }
+pre.gc-code { max-width: 100%; }
+.gc-tm { color: var(--gc-muted); }
+.gc-sales__src { text-decoration: underline; }
+.gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
+.gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
+.gc-cert__kv dt { font-weight: 600; color: var(--gc-ink); }
+.gc-cert__kv dd { margin: 0; color: var(--gc-ink-2); }
+@media (max-width: 40rem) { .gc-cert__kv > div { grid-template-columns: 1fr; gap: var(--gc-space-1); } }
+.gc-cert__status { padding: var(--gc-space-3) var(--gc-space-4); border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-md); background: var(--gc-surface); }
+main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Klartext-ord","item":"https://gigacook.github.io/tnc-sim/klartext/"}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Till innehållet</a>
+<header class="bar"><div class="wrap"><a href="../">TNC 426/430</a></div></header>
+<main id="main" class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/klartext/" aria-current="page">Klartext-ord</a></li></ol></nav>
+<h1>Klartext-ord</h1>
+<p class="lead">De block- och cykelord som simulatorns motor verkligen kör. Varje sida har ett helt program som motorn kör utan fel.</p>
+<h2>Programramen</h2>
+<ul class="learn-list"><li><a href="begin-end-pgm/">BEGIN PGM / END PGM</a> <span class="gc-muted">programmets början och slut</span></li><li><a href="blk-form/">BLK FORM</a> <span class="gc-muted">råämnet</span></li></ul>
+<h2>Verktyg</h2>
+<ul class="learn-list"><li><a href="tool-def/">TOOL DEF</a> <span class="gc-muted">definiera ett verktyg</span></li><li><a href="tool-call/">TOOL CALL</a> <span class="gc-muted">anropa ett verktyg</span></li></ul>
+<h2>Kontur: linjer, bågar och kompensering</h2>
+<ul class="learn-list"><li><a href="l/">L</a> <span class="gc-muted">rätlinje</span></li><li><a href="lp/">LP</a> <span class="gc-muted">rätlinje i polära koordinater</span></li><li><a href="cc/">CC</a> <span class="gc-muted">cirkelcentrum</span></li><li><a href="c/">C</a> <span class="gc-muted">cirkelbåge kring ett centrum</span></li><li><a href="cr/">CR</a> <span class="gc-muted">cirkelbåge med radie</span></li><li><a href="ct/">CT</a> <span class="gc-muted">tangentiell båge</span></li><li><a href="cp/">CP</a> <span class="gc-muted">cirkelbåge i polära koordinater</span></li><li><a href="ctp/">CTP</a> <span class="gc-muted">tangentiell båge i polära koordinater</span></li><li><a href="rnd/">RND</a> <span class="gc-muted">hörnavrundning</span></li><li><a href="chf/">CHF</a> <span class="gc-muted">fasning</span></li><li><a href="appr/">APPR</a> <span class="gc-muted">inkörning mot konturen</span></li><li><a href="dep/">DEP</a> <span class="gc-muted">utkörning från konturen</span></li><li><a href="rl-rr/">RL / RR / R0</a> <span class="gc-muted">verktygsradiekompensering</span></li></ul>
+<h2>Programflöde</h2>
+<ul class="learn-list"><li><a href="lbl/">LBL / CALL LBL</a> <span class="gc-muted">etiketter, upprepningar och underprogram</span></li><li><a href="cycl-call/">CYCL CALL</a> <span class="gc-muted">kör den definierade cykeln</span></li><li><a href="stop/">STOP</a> <span class="gc-muted">programstopp</span></li></ul>
+<h2>Q-parametrar och FN-funktioner</h2>
+<ul class="learn-list"><li><a href="q/">Q parameters</a> <span class="gc-muted">variabler och formler</span></li><li><a href="fn-arith/">FN 0 to FN 5</a> <span class="gc-muted">räkning med Q-parametrar</span></li><li><a href="fn-trig/">FN 6, 7, 8 and 13</a> <span class="gc-muted">sinus, cosinus, längd och vinkel</span></li><li><a href="fn-jump/">FN 9 to FN 12</a> <span class="gc-muted">villkorliga hopp</span></li><li><a href="fn-error/">FN 14</a> <span class="gc-muted">framkalla ett fel</span></li></ul>
+<h2>Cykler (CYCL DEF): Borrning och urborrning</h2>
+<ul class="learn-list"><li><a href="cycle-1/">CYCL DEF 1 PECKING</a></li><li><a href="cycle-200/">CYCL DEF 200 DRILLING</a></li><li><a href="cycle-201/">CYCL DEF 201 REAMING</a></li><li><a href="cycle-202/">CYCL DEF 202 BORING</a></li><li><a href="cycle-203/">CYCL DEF 203 UNIVERSAL DRILLING</a></li><li><a href="cycle-204/">CYCL DEF 204 BACK BORING</a></li><li><a href="cycle-205/">CYCL DEF 205 UNIVERSAL PECKING</a></li><li><a href="cycle-208/">CYCL DEF 208 BORE MILLING</a></li></ul>
+<h2>Cykler (CYCL DEF): Gängning och gängfräsning</h2>
+<ul class="learn-list"><li><a href="cycle-2/">CYCL DEF 2 TAPPING</a></li><li><a href="cycle-17/">CYCL DEF 17 RIGID TAPPING</a></li><li><a href="cycle-18/">CYCL DEF 18 THREAD CUTTING</a></li><li><a href="cycle-206/">CYCL DEF 206 TAPPING NEW</a></li><li><a href="cycle-207/">CYCL DEF 207 RIGID TAPPING NEW</a></li><li><a href="cycle-209/">CYCL DEF 209 TAPPING W/ CHIP BRKG</a></li><li><a href="cycle-262/">CYCL DEF 262 THREAD MILLING</a></li><li><a href="cycle-263/">CYCL DEF 263 THREAD MLLNG/CNTSNKG</a></li><li><a href="cycle-264/">CYCL DEF 264 THREAD DRILLNG/MLLNG</a></li><li><a href="cycle-265/">CYCL DEF 265 HEL.THREAD DRLG/MLG</a></li><li><a href="cycle-267/">CYCL DEF 267 OUTSIDE THREAD MLLNG</a></li></ul>
+<h2>Cykler (CYCL DEF): Fickor, tappar och spår</h2>
+<ul class="learn-list"><li><a href="cycle-3/">CYCL DEF 3 SLOT MILLING</a></li><li><a href="cycle-4/">CYCL DEF 4 POCKET MILLING</a></li><li><a href="cycle-5/">CYCL DEF 5 CIRCULAR POCKET</a></li><li><a href="cycle-210/">CYCL DEF 210 SLOT RECIP. PLNG</a></li><li><a href="cycle-211/">CYCL DEF 211 CIRCULAR SLOT</a></li><li><a href="cycle-212/">CYCL DEF 212 POCKET FINISHING</a></li><li><a href="cycle-213/">CYCL DEF 213 STUD FINISHING</a></li><li><a href="cycle-214/">CYCL DEF 214 C. POCKET FINISHING</a></li><li><a href="cycle-215/">CYCL DEF 215 C. STUD FINISHING</a></li></ul>
+<h2>Cykler (CYCL DEF): Koordinattransformering</h2>
+<ul class="learn-list"><li><a href="cycle-7/">CYCL DEF 7 DATUM SHIFT</a></li><li><a href="cycle-8/">CYCL DEF 8 MIRROR IMAGE</a></li><li><a href="cycle-10/">CYCL DEF 10 ROTATION</a></li><li><a href="cycle-11/">CYCL DEF 11 SCALING</a></li><li><a href="cycle-19/">CYCL DEF 19 WORKING PLANE</a></li><li><a href="cycle-247/">CYCL DEF 247 DATUM SETTING</a></li></ul>
+<h2>Cykler (CYCL DEF): Specialcykler</h2>
+<ul class="learn-list"><li><a href="cycle-9/">CYCL DEF 9 DWELL TIME</a></li><li><a href="cycle-32/">CYCL DEF 32 TOLERANCE</a></li></ul>
+<h2>Cykler (CYCL DEF): SL-cykler (konturfickor)</h2>
+<ul class="learn-list"><li><a href="cycle-14/">CYCL DEF 14 CONTOUR GEOMETRY</a></li><li><a href="cycle-20/">CYCL DEF 20 CONTOUR DATA</a></li><li><a href="cycle-21/">CYCL DEF 21 PILOT DRILLING</a></li><li><a href="cycle-22/">CYCL DEF 22 ROUGH-OUT</a></li><li><a href="cycle-23/">CYCL DEF 23 FLOOR FINISHING</a></li><li><a href="cycle-24/">CYCL DEF 24 SIDE FINISHING</a></li><li><a href="cycle-25/">CYCL DEF 25 CONTOUR TRAIN</a></li></ul>
+<h2>Cykler (CYCL DEF): Punktmönster</h2>
+<ul class="learn-list"><li><a href="cycle-220/">CYCL DEF 220 POLAR PATTERN</a></li><li><a href="cycle-221/">CYCL DEF 221 CARTESIAN PATTERN</a></li></ul>
+<h2>Cykler (CYCL DEF): Ytfräsning</h2>
+<ul class="learn-list"><li><a href="cycle-230/">CYCL DEF 230 MULTIPASS MILLING</a></li><li><a href="cycle-231/">CYCL DEF 231 RULED SURFACE</a></li></ul>
+<p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>
+</main>
+<footer class="gc-footer gc-footer-bar" data-gc-footer>
+  <div class="gc-footer__cols">
+    <nav class="gc-footer__col" aria-label="Hjälp">
+      <h2 class="gc-footer__head">Hjälp</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../help/">Hjälp</a></li>
+        <li><a href="../help/#contact">Kontakt</a></li>
+        <li><details class="gc-fb">
+          <summary>Skicka synpunkter</summary>
+          <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
+            <input type="hidden" name="title" value="Synpunkter: TNC 426/430">
+            <div class="gc-field">
+              <label class="gc-label" for="gc-fb-18">Vad ska vi veta?</label>
+              <textarea class="gc-textarea" id="gc-fb-18" name="body" rows="3" required aria-describedby="gc-fb-18-help"></textarea>
+              <p class="gc-help" id="gc-fb-18-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+            </div>
+            <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
+          </form>
+        </details></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Villkor och data">
+      <h2 class="gc-footer__head">Villkor och data</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../terms/">Villkor</a></li>
+        <li><a href="../privacy/">Integritet</a></li>
+        <li><a href="../ai-policy/">AI-policy</a></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Språk">
+      <h2 class="gc-footer__head">Språk</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../klartext/" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li>
+        <li><a href="../en/klartext/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="gc-footer__bottom">
+    <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
+    <p>&copy; 2026 TNC 426/430</p>
+  </div>
+</footer>
+</body>
+</html>

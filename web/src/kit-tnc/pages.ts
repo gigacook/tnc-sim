@@ -10,13 +10,16 @@ import { breadcrumbList, jsonLd, learningResource, softwareApplication } from '.
 import type { Thing } from '../kit/seo/schema.ts';
 import { robotsTxt, sitemapXml } from '../kit/seo/sitemap.ts';
 import { checkHtml } from '../kit/seo/check.ts';
-import { salesHtml, SALES_CSS } from '../kit/sales/sales.ts';
+import { SALES_CSS } from '../kit/sales/sales.ts';
 import type { SalesData } from '../kit/sales/sales.ts';
-import { CERT_CSS, schemeHtml } from '../kit/cert/scheme-page.ts';
+import { CERT_CSS } from '../kit/cert/scheme-page.ts';
 import { VERIFY_CSS } from '../kit/cert/verify-page.ts';
 import { checkScheme } from '../kit/cert/cert.ts';
-import { ENGLISH_ONLY, footerConfig, KIT_META, LANGS, PAGES, pagePath, SCHEME, SITE_NAME, SITE_URL, TEXTS, VERIFY_NOTE } from './site.ts';
-import type { Lang, PageId } from './site.ts';
+import { footerConfig, KIT_META, LANGS, PAGES, pagePath, SCHEME, SITE_NAME, SITE_URL, TEXTS, VERIFY_NOTE } from './site.ts';
+import type { Lang } from './site.ts';
+import { learnLinks, learnPages, LEARN_CSS } from './learn.ts';
+import type { Facts } from './learn.ts';
+import { SALES_SV, salesBlock, schemeBody } from './sv.ts';
 
 export interface OutFile {
   path: string; // from the site root (docs/), forward slashes
@@ -33,7 +36,7 @@ const HOME: Record<Lang, string> = { sv: 'Start', en: 'Home' };
 const SKIP: Record<Lang, string> = { sv: 'Till innehållet', en: 'Skip to content' };
 
 /** The kit's footer bar for tnc: feedback opens a new GitHub issue (title and body filled in), so the form is a GET. */
-export function tncFooter(lang: Lang, from: string, self?: PageId): string {
+export function tncFooter(lang: Lang, from: string, self?: string): string {
   const help = { sv: 'Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.', en: 'Opens a new GitHub issue with the text filled in. Issues are public.' }[lang];
   return footerHtml({ ...footerConfig(lang, from, self), signature: `${SITE_NAME} · made by gigacook`, handle: 'gigacook' })
     .replace(/method="post"/, 'method="get"')
@@ -52,7 +55,8 @@ a { color: var(--gc-accent); }
 .wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
 .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
 .bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
-main { display: grid; gap: var(--gc-space-5); padding-block: var(--gc-space-5) var(--gc-space-8); }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
 main > * { min-width: 0; }
 main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
 .gc-sales > * { min-width: 0; }
@@ -70,8 +74,9 @@ nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-
 `;
 
 interface PageInput {
-  id: PageId | '404';
+  id: string; // a page's route under the language root ('help', 'material/steel'), or '404'
   lang: Lang;
+  parent?: { name: string; route: string }; // the section page above it, for the breadcrumbs
   title: string;
   description: string;
   h1: string;
@@ -82,7 +87,7 @@ interface PageInput {
   noindex?: boolean;
 }
 
-const url = (id: PageId, lang: Lang) => SITE_URL + pagePath(id, lang);
+const url = (id: string, lang: Lang) => SITE_URL + pagePath(id, lang);
 
 export function page(p: PageInput): OutFile {
   const path = p.id === '404' ? '404.html' : `${pagePath(p.id, p.lang)}index.html`;
@@ -98,6 +103,7 @@ export function page(p: PageInput): OutFile {
     twins: self ? [...LANGS.map((l) => ({ lang: l, href: url(self, l) })), { lang: 'x-default', href: url(self, 'en') }] : undefined,
   }), `${path} meta`);
   const crumbs: Crumb[] = [{ name: HOME[p.lang], url: SITE_URL + pagePath('', p.lang) }];
+  if (p.parent) crumbs.push({ name: p.parent.name, url: url(p.parent.route, p.lang) });
   if (self) crumbs.push({ name: p.h1, url: url(self, p.lang) });
   const trail = self ? must(breadcrumbHtml(crumbs), `${path} crumbs`) : '';
   const ld = [...(self ? [must(breadcrumbList(crumbs), 'breadcrumbs')] : []), ...(p.ld ?? [])];
@@ -132,51 +138,58 @@ ${footer}
   return { path, text: html };
 }
 
-/** Every file of the kit pages. `sales` is the kit's sales.json. */
-export function buildPages(sales: SalesData, lastmod: string): OutFile[] {
+/** Every file of the kit pages and the learning pages. `sales` is the kit's sales.json; `facts` come from scripts/learn-facts.mjs. */
+export function buildPages(sales: SalesData, lastmod: string, facts: Facts): OutFile[] {
   must(checkScheme(SCHEME), 'scheme');
   const out: OutFile[] = [];
+  const routes: string[] = [];
   for (const lang of LANGS) {
     for (const id of ['help', 'terms', 'privacy'] as const) {
       const t = TEXTS[id][lang];
       out.push(page({ id, lang, title: t.title, description: t.description, h1: t.h1, body: t.body }));
     }
     const m = (id: keyof typeof KIT_META) => KIT_META[id][lang];
-    const only = ENGLISH_ONLY[lang] ? `<p class="note">${ENGLISH_ONLY[lang]}</p>\n` : '';
     out.push(page({
       id: 'ai-policy', lang, ...m('ai-policy'), h1: lang === 'sv' ? 'AI-policy' : 'AI policy',
-      body: aiPolicyHtml({ lang, site: SITE_NAME, helper: { serverOnly: true, onAsk: true } }),
+      body: aiPolicyHtml({ lang, site: SITE_NAME, helper: { serverOnly: true, onAsk: true } }).replace(/<h1\b[^>]*>[\s\S]*?<\/h1>\s*/i, ''),
     }));
     const shop = '../'.repeat(pagePath('sales', lang).split('/').filter(Boolean).length) + 'shop/';
     const contact = `../help/#contact`;
     out.push(page({
-      id: 'sales', lang, ...m('sales'), h1: lang === 'sv' ? 'TNC 426/430-simulatorn' : 'The TNC 426/430 simulator', css: SALES_CSS,
-      body: only + salesHtml(sales, 'tnc', { links: { start: shop, class: contact, company: contact } }),
+      id: 'sales', lang, ...m('sales'), h1: lang === 'sv' ? 'TNC 426/430-simulatorn' : 'The TNC 426/430 simulator', css: SALES_CSS + LEARN_CSS,
+      body: salesBlock(lang === 'sv' ? SALES_SV : sales, 'tnc', { links: { start: shop, class: contact, company: contact } }, lang) + learnLinks(lang, 'sales') + tmNote(lang),
       ld: [must(softwareApplication({ name: 'TNC 426/430 simulator', description: m('sales').description, url: SITE_URL, lang,
         offer: { price: 0, currency: 'SEK' } }), 'SoftwareApplication')],
     }));
     out.push(page({
-      id: 'cert', lang, ...m('cert'), h1: lang === 'sv' ? 'Certifikatet' : 'The certificate', css: CERT_CSS,
-      body: only + schemeHtml(SCHEME, { verifyHref: '../verify/', date: (iso) => iso.slice(0, 10) }),
+      id: 'cert', lang, ...m('cert'), h1: lang === 'sv' ? 'Certifikatet' : 'The certificate', css: CERT_CSS + LEARN_CSS,
+      body: schemeBody(SCHEME, lang, { verifyHref: '../verify/' }) + tmNote(lang),
       ld: [must(learningResource({ name: SCHEME.name, description: m('cert').description, url: url('cert', lang), lang,
         type: 'assessment scheme', teaches: ['HEIDENHAIN TNC 426/430 Klartext programming'] }), 'LearningResource')],
     }));
     out.push(page({
-      id: 'verify', lang, ...m('verify'), h1: m('verify').h1!, css: CERT_CSS + VERIFY_CSS, scripts: ['verify.js'],
-      body: `${only}<p class="note">${VERIFY_NOTE[lang]}</p>\n<gc-cert-verify></gc-cert-verify>`,
+      id: 'verify', lang, ...m('verify'), h1: m('verify').h1!, css: CERT_CSS + VERIFY_CSS + LEARN_CSS, scripts: ['verify.js'],
+      body: `<p class="note">${VERIFY_NOTE[lang]}</p>\n<gc-cert-verify></gc-cert-verify>`,
     }));
     out.push(page({
       id: 'account', lang, ...m('account'), h1: m('account').h1!, scripts: ['account.js'], noindex: true,
       body: `<div id="kit-account" data-lang="${lang}"><noscript>${lang === 'sv' ? 'Kontot behöver JavaScript. Simulatorn gör det inte.' : 'The account needs JavaScript. The simulator does not.'}</noscript></div>`,
     }));
   }
-  out.push(page({ id: '404', lang: 'en', title: `Not found · ${SITE_NAME}`, description: 'This page does not exist.', h1: 'Not found',
+  // the learning pages: materials, Klartext words and cycles, calculators, with their three index pages
+  for (const p of learnPages(facts)) {
+    out.push(page({ id: p.route, lang: p.lang, title: p.title, description: p.description, h1: p.h1, body: p.body, parent: p.parent, scripts: p.scripts,
+      css: LEARN_CSS + (p.css ?? ''),
+      ld: p.ld ? [must(learningResource({ name: p.h1, description: p.description, url: url(p.route, p.lang), lang: p.lang, type: p.ld.kind, teaches: p.ld.teaches }), 'LearningResource')] : undefined }));
+    if (p.lang === 'en') routes.push(p.route);
+  }
+  out.push(page({ id: '404', lang: 'en', title: `Not found · ${SITE_NAME}`, description: 'This page does not exist on the TNC 426/430 simulator site. Go back to the start page to find what you were looking for.', h1: 'Not found',
     body: `<p>This page does not exist. <a href="${SITE_URL}">Back to the start</a>.</p>`, noindex: true }));
 
-  const found = PAGES.filter((id) => id !== 'account');
+  const found = [...PAGES.filter((id) => id !== 'account'), ...routes];
   out.push({ path: 'sitemap.xml', text: must(sitemapXml([
     { loc: SITE_URL, lastmod }, // the front door holds both languages on one page
-    ...found.flatMap((id) => LANGS.map((l) => ({ loc: url(id, l), lastmod, twins: LANGS.map((x) => ({ lang: x, href: url(id, x) })) }))),
+    ...found.flatMap((id) => LANGS.map((l) => ({ loc: url(id, l), lastmod, twins: [...LANGS.map((x) => ({ lang: x, href: url(id, x) })), { lang: 'x-default', href: url(id, 'en') }] }))),
   ]), 'sitemap') });
   // robots.txt only counts at a host's root: it takes effect when the site moves to its own domain (P1 5f)
   out.push({ path: 'robots.txt', text: must(robotsTxt({ sitemaps: [`${SITE_URL}sitemap.xml`], disallow: ['/account/', '/en/account/'] }), 'robots') });
@@ -186,4 +199,11 @@ export function buildPages(sales: SalesData, lastmod: string): OutFile[] {
     if (!c.ok) throw new Error(`${f.path} fails the SEO check: ${[...c.missing, ...c.problems].join(', ')}`);
   }
   return out;
+}
+
+/** The trademark line: this is an independent simulator and the names only say which control it imitates. */
+function tmNote(lang: Lang): string {
+  return lang === 'sv'
+    ? '<p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>'
+    : '<p class="gc-help gc-tm">HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.</p>';
 }
