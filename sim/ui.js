@@ -1626,7 +1626,7 @@ const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],[
   [',','Settings'],['F2','A path block as its dialog (while editing a block) · back to text'],
   ['V','Flowchart view'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['5 – 9','Speed 1× 4× 16× 64× MAX'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
   ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],
-  ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
+  ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder while running: shown · hidden · outline'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
 
 const VIEWS=['3D','TOP','FRONT','SIDE'];
 addEventListener('keydown',e=>{
@@ -1683,6 +1683,7 @@ addEventListener('keydown',e=>{
       else if(K==='v'){ toggleFlow(); } else if(K==='g'){ setView(VIEWS[(VIEWS.indexOf(S.view)+1)%4]); }
       else if(K==='p') $('b-fx').click(); else if(K==='k') $('b-cool').click(); else if(K==='b') $('b-fire').click();
       else if(K==='l') $('b-labels').click(); else if(K==='n'&&S.lesson) $('coach-next').click();
+      else if(K==='o'&&SET&&window.TNC_HOLDERVIEW){ const v=TNC_HOLDERVIEW.next(SET.get('holder')); SET.set('holder',v); say(T('set.holder')+': '+T('holder.'+v)); }
     }
   }
 });
@@ -1932,7 +1933,8 @@ function renderSettings(){
     srow(T('set.profile'),T('set.profile.d'),sbtn('set-prof','set.open'));
   else if(setTab==='look') h=srow(T('set.skin'),T('set.skin.d'),swatchHTML('skin',[['auto',T('skin.auto'),S.machine==='430'?'s430':'s426'],['426',T('skin.426'),'s426'],['430',T('skin.430'),'s430']],g('skin'),T('set.skin'),3),true)+
     srow(T('set.env'),T('set.env.d'),swatchHTML('env',[['cold-steel',T('env.cold-steel'),'ecs'],['workshop-night',T('env.workshop-night'),'ewn']],g('env'),T('set.env'),2),true)+
-    srow(T('set.quality'),T('set.quality.d'),segHTML('quality',[['low',T('q.low')],['medium',T('q.medium')],['high',T('q.high')]],g('quality'),T('set.quality')));
+    srow(T('set.quality'),T('set.quality.d'),segHTML('quality',[['low',T('q.low')],['medium',T('q.medium')],['high',T('q.high')]],g('quality'),T('set.quality')))+
+    srow(T('set.holder'),T('set.holder.d'),segHTML('holder',[['show',T('holder.show')],['hide',T('holder.hide')],['outline',T('holder.outline')]],g('holder'),T('set.holder')));
   else if(setTab==='help') h=srow(T('set.helpopen'),T('set.helpopen.d'),sbtn('set-help','set.open'))+srow(T('set.keys'),T('set.keys.d'),sbtn('set-keys','set.show'))+
     srow(T('set.replay'),T('set.replay.d'),sbtn('set-setup','set.show'))+srow(T('set.reset'),T('set.reset.d'),sbtn('set-reset','set.reset.go'));
   else if(setTab==='adv') h=srow(T('set.dev'),T('set.dev.d'),sbtn('set-dev','set.open'))+
@@ -2022,6 +2024,7 @@ function tick(now){
     if(!ovlPainted){ ovlPainted=true; if(viewFitted) fitCamera(); } }   // the first fit ran before the overlays had text
   controls.update();
   if(CO) try{ CO.update(); }catch(e){}
+  if(window.TNC_HOLDERVIEW) TNC_HOLDERVIEW.apply(toolHolder,SET?SET.get('holder'):'show',S.running,THREE);   // drawing only: the engine still checks HOLDER / VICE_HOLDER
   const draw=()=>{ if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;
     draw(); camera.position.copy(o); S.shake=Math.max(0,S.shake-dt*2.2); }
