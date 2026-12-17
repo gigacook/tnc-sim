@@ -13,7 +13,8 @@
  * skins, both environments, reduced motion, the one New dialog, the first-run setup, the help drawer, tooltips, and the
  * polar block LP through the real dialog: create, save, reload, reopen, run); the cutting-force zones (unknown without data,
  * fine, stall and snapped tool with the plain reason, a ball mill unknown, Swedish, 390 px); chips from the force model (shape,
- * reduced motion, ribbons, sparks); and — when the Rust server is
+ * reduced motion, ribbons, sparks); coolant (the five kinds, wet film, pools, sheet, steam, reduced motion, the rule in the zones,
+ * coolant switched on and off); and — when the Rust server is
  * built — the simulator and web app served with the desktop shell's CSP. Ported from the old untracked .tools/qa/qa.mjs:
  * profile name in IndexedDB, undo / redo and I / E edit keys, Ctrl+S listing, project and profile zips, uploads
  * (Windows-1252, CRLF, lower case, drag-drop, zip, _2 rename, TOOL.T), the tool table, single block in execution order,
@@ -1557,6 +1558,53 @@ async function chipChecks(browser, tag) {
   } catch (e) { ok(false, `${L} crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
 }
 
+/* ---- coolant: 5 kinds, the wet look, the rule fed into the zones (sim/coolant.js, coolant-rules.js, P3 part 6) ---- */
+async function coolantChecks(browser, tag) {
+  const L = `[${tag}] coolant`;
+  const slot = (m, tail = '') => `BEGIN PGM COOL MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+80 Z+0\nTOOL CALL 5 Z S8000\nL Z+50 R0 FMAX ${m}\nL X-10 Y+40 R0 FMAX\nL Z-4 R0 FMAX\nL X+110 Y+40 R0 F1500\n${tail}L Z+50 R0 FMAX M2\nEND PGM COOL MM`;
+  async function cut(o) {
+    const storage = { 'tnc426.material': 'steel', 'tnc.coolant.v1': JSON.stringify({ kind: o.kind, op: 'auto', thin: false }),
+      'tnc.zones.v1': JSON.stringify({ spindle: { 426: { power: 40, torque: 400 } }, tool: { 5: { force: 20000, vc: [80, 400], fz: [0.03, 0.1] } } }) };
+    const sp = await simPage(browser, { width: 1440, height: 900, storage, motion: o.motion || 'reduce' });
+    const { page } = sp;
+    await page.evaluate((p) => TNC_UI.open('COOL', p, {}), o.pgm || slot(o.m || 'M13')); await page.waitForTimeout(200);
+    await page.evaluate(() => { TNC_UI.state.fx = true; TNC_UI.state.speed = 4; TNC_UI.exec('start'); });
+    await page.waitForFunction(o.until || (() => !TNC_UI.state.running || TNC_UI.state.pos.x > 60), null, { timeout: 30000 }).catch(() => {});
+    const st = await page.evaluate(() => ({ c: TNC_COOLANT.state, zone: TNC_ZONES.last && TNC_ZONES.last.zone, why: document.getElementById('z-why').textContent,
+      cwhy: document.getElementById('c-why').textContent, fx: TNC_FX.instance.stats(), kinds: [...document.querySelectorAll('#c-kind option')].map((x) => x.value) }));
+    await page.evaluate(() => TNC_UI.exec('stop'));
+    return { ...sp, st };
+  }
+  try {
+    /* flood in a rough cut: wet, pooled, a sheet off the edges, steam on the hot cut; NEVER FINE with Sandvik's reason */
+    let r = await cut({ kind: 'flood', motion: 'no-preference' });
+    ok(r.st.kinds.join() === 'flood,through,mist,air,dry', `${L}: the card offers the five kinds`, r.st.kinds.join());
+    ok(r.st.c.liquid && r.st.c.wet > 0.2 && r.st.c.pool > 0 && r.st.c.sheet > 0 && r.st.c.steam > 0 && r.st.fx.coolant > 0, `${L}: flood: wet film, pools, a sheet off the edges, steam, fx.js's jet`, JSON.stringify(r.st.c));
+    ok(r.st.zone === 'never' && /Rough milling with cutting fluid/.test(r.st.why) && /Sandvik/.test(r.st.why) && /Rough milling operations should always be run dry/.test(r.st.cwhy), `${L}: flood in rough milling is NEVER FINE, the card names the reason, the source and its words`, r.st.zone + ' | ' + r.st.why + ' | ' + r.st.cwhy);
+    ok(r.errors.length === 0, `${L}: no page errors`, r.errors.slice(0, 3).join(' | '));
+    await r.ctx.close();
+    /* reduced motion: the film and pools stay, nothing flies */
+    r = await cut({ kind: 'through' });
+    ok(r.st.c.reduced && r.st.c.wet > 0.2 && r.st.c.drops === 0 && r.st.fx.coolant === 0, `${L}: reduced motion, through the tool: wet film, no flying spray, no fx.js jet`, JSON.stringify({ c: r.st.c, fx: r.st.fx }));
+    await r.ctx.close();
+    r = await cut({ kind: 'through', motion: 'no-preference' });
+    ok(r.st.c.drops > 0 && r.st.fx.coolant === 0, `${L}: through the tool: a spray from the cutter, no nozzle jet`, JSON.stringify({ drops: r.st.c.drops, fx: r.st.fx }));
+    await r.ctx.close();
+    /* dry: nothing wet, the rule says fine for rough milling dry */
+    r = await cut({ kind: 'flood', m: 'M3' });
+    ok(r.st.c.live === 'dry' && r.st.c.wet === 0 && r.st.c.steam === 0 && /Rough milling dry/.test(r.st.cwhy) && r.st.zone !== 'never', `${L}: coolant off is dry: nothing wet, the rough-milling rule is met`, JSON.stringify({ c: r.st.c, zone: r.st.zone, why: r.st.cwhy }));
+    await r.ctx.close();
+    /* mist in a finishing cut of stainless... here steel rough with mist: fine by the rule; the zone keeps the engine's word */
+    r = await cut({ kind: 'mist', motion: 'no-preference' });
+    ok(r.st.c.live === 'mist' && r.st.c.mist > 0 && r.st.c.pool === 0 && r.st.c.sheet === 0 && /air or oil mist/.test(r.st.cwhy), `${L}: mist: a fine cloud, a sheen, no pools, no sheet`, JSON.stringify({ c: r.st.c, why: r.st.cwhy }));
+    await r.ctx.close();
+    /* coolant on and off in one tool's rough cuts: the edge cracks, NEVER FINE */
+    r = await cut({ kind: 'flood', pgm: slot('M13', 'L Z+2 R0 FMAX M9\nL X-10 Y+15 R0 FMAX\nL Z-4 R0 FMAX\nL X+110 Y+15 R0 F1500\n'), until: () => !TNC_UI.state.running || (TNC_UI.state.pos.y < 16 && TNC_UI.state.pos.x > 50) });
+    ok(r.st.c.switching && r.st.zone === 'never' && /switched on and off/.test(r.st.why), `${L}: coolant switched on and off in rough milling: NEVER FINE, the edge cracks`, JSON.stringify({ sw: r.st.c.switching, zone: r.st.zone, why: r.st.why }));
+    await r.ctx.close();
+  } catch (e) { ok(false, `${L} crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+}
+
 /* TNC_UI_ONLY=io,regress,… runs only those sections (development); unset = everything */
 const want = (n) => !process.env.TNC_UI_ONLY || process.env.TNC_UI_ONLY.split(',').includes(n);
 /* no browser is a failure, not "0 failed": TNC_UI_ALLOW_NO_BROWSER=1 turns a missing Chromium into a skip (WebKit is optional) */
@@ -1580,6 +1628,7 @@ for (const [type, tag] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
     if (want('polar')) await polarFlow(b, tag);
     if (want('zones')) await zoneChecks(b, tag);
     if (want('chips')) await chipChecks(b, tag);
+    if (want('coolant')) await coolantChecks(b, tag);
     if (want('axe')) await axeScan(b, tag);
     if (want('server')) await serverChecks(b, tag);
   } catch (e) { fail++; failures.push(`[${tag}] crashed: ${e.stack || e}`); console.log(e); }

@@ -79,6 +79,8 @@ MODULES = [
     ('materials.js', 'Materials'),
     ('zones.js',     'Cutting-force zones: speed x feed map, load bars, stall and snapped tool (tnc-core force.rs)'),
     ('chips.js',     'Chips and sparks from the force model: 7 shapes, trails, heat colours (P3 part 5)'),
+    ('coolant-rules.js', 'Coolant right and wrong: Sandvik\'s rule, a source on every row (P3 part 6c)'),
+    ('coolant.js',   'Coolant: 5 kinds, wet film, pools, sheet, steam, foam; feeds the zones (P3 part 6)'),
     ('look.js',      'Look: environment, antialiasing'),
     ('profile.js',   'User profile storage'),
     ('part.js',      'Part spec: target geometry, lettering, measured comparison (AI loop)'),

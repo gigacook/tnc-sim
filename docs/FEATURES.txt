@@ -146,6 +146,26 @@ CHIPS AND SPARKS (chips.js):
     stay. Reduced motion: chips appear lying by the cut, nothing flies.
     One line on the Cutting forces card names the chip and why.
 
+COOLANT (coolant.js, coolant-rules.js):
+  - Five kinds, picked on the Cutting forces card for what comes out at
+    M8 / M13 / M14: flood, through the tool, oil mist (a few ml of oil per
+    hour), air, dry. Coolant off is dry.
+  - The look: flood and through the tool wet the part darker and glossier,
+    pool milky in pockets, run off the edges as a milky sheet, pool on the
+    table and foam at the drain; steam where it meets a hot cut. Through
+    the tool sprays from the cutter, mist leaves a sheen and a fine cloud,
+    air blows dust off the cut. Reduced motion: nothing flies or flows.
+    The quality setting sets how much.
+  - Right and wrong, Sandvik Coromant's rule with a source and its words on
+    every row: rough milling runs dry; fluid where it is needed (finishing
+    stainless and aluminium, heat-resistant alloys at low speed, cast iron,
+    thin walls); fine dry titanium chips can burn (a shop's guide). It feeds
+    the zones: a wrong choice, or coolant switched on and off in rough
+    milling, is NEVER FINE with its reason; a combination no source covers
+    says no data here. Two placeholders are named as such: where low speed
+    ends for heat-resistant alloys, and when a cut counts as finishing
+    (the card can set rough or finish by hand).
+
 HIDE THE TOOL HOLDER (holderview.js):
   - Settings > Look > Tool holder, and the O key: shown, hidden or a thin
     outline while the program runs; stopped, the holder is drawn as always.
