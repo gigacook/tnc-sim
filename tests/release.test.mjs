@@ -49,20 +49,21 @@ test('winget manifests: placeholder hash when the installer is not built, the re
   assert.deepEqual(Object.keys(none).sort(), [`${id}.installer.yaml`, `${id}.locale.${WINGET.locale}.yaml`, `${id}.yaml`].sort());
   const inst = none[`${id}.installer.yaml`];
   assert.match(inst, /# PLACEHOLDER/);
-  assert.match(inst, /InstallerSha256: 0{64}\n/);
-  assert.match(inst, new RegExp(`InstallerUrl: https://github.com/${REPO}/releases/download/v0\\.1\\.0/${asset.replace(/\./g, '\\.')}\\n`));
+  // the templates are read as checked out: LF, or CRLF in a Windows checkout with autocrlf, so every line end is \r?\n
+  assert.match(inst, /InstallerSha256: 0{64}\r?\n/);
+  assert.match(inst, new RegExp(`InstallerUrl: https://github.com/${REPO}/releases/download/v0\\.1\\.0/${asset.replace(/\./g, '\\.')}\\r?\\n`));
   for (const text of Object.values(none)) {
-    assert.match(text, new RegExp(`ManifestVersion: ${WINGET.schema.replace(/\./g, '\\.')}\\n`));
+    assert.match(text, new RegExp(`ManifestVersion: ${WINGET.schema.replace(/\./g, '\\.')}\\r?\\n`));
     assert.doesNotMatch(text, /\{\{|\}\}/);
   }
   const loc = none[`${id}.locale.${WINGET.locale}.yaml`];
   assert.match(loc, /ShortDescription: "short: with a colon"/);
   assert.match(loc, /Description: "Long \\"quoted\\" text\."/);
-  assert.match(loc, /Tags:\n- cnc\n/);
+  assert.match(loc, /Tags:\r?\n- cnc\r?\n/);
 
   const sha = 'ab'.repeat(32);
   const built = renderManifests(templates, manifestVars({ winget: WINGET, repo: REPO, version: '0.1.0', product, installer: { assetName: asset, sha256: sha } }));
-  assert.match(built[`${id}.installer.yaml`], new RegExp(`InstallerSha256: ${sha.toUpperCase()}\\n`));
+  assert.match(built[`${id}.installer.yaml`], new RegExp(`InstallerSha256: ${sha.toUpperCase()}\\r?\\n`));
   assert.doesNotMatch(built[`${id}.installer.yaml`], /PLACEHOLDER/);
   assert.ok(sameButHash(inst, built[`${id}.installer.yaml`]));
   assert.ok(!sameButHash(inst, inst.replace('0.1.0', '0.1.1')));
