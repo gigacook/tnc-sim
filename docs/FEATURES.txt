@@ -409,6 +409,10 @@ the system prompt):
   - Two choices in one control: New, or Change current (the open program
     is sent as the base; Load replaces its text as one undo step, Ctrl+Z
     gives the original back; no program is added or lost).
+  - Load also writes the loaded program as a numbered listing into
+    TNC-SIMULATOR/AI-GEN (Chrome/Edge: the picked Downloads folder; other
+    browsers: a download named TNC-SIMULATOR_AI-GEN_<name>), as before the
+    redesign (sim/restored.js).
   - Plateau stop (server policy): a checked-clean round that does not
     raise the measured match by 1.0 point ends the refinement; the best
     program is delivered when it matches at least 85, with its match
@@ -453,6 +457,8 @@ BEYOND THE SINGLE FILE (server/, web/):
     AI proxy to OpenRouter.
   - web/: a React (Vite, TypeScript) app for the server - sign in, edit and
     check programs, browse and restore versions, share by link.
+  - /work: the edge menu says which program is on screen ("On screen:
+    NAME.H · TNC 430", in sv/en/sr): the one Save to library stores.
   - desktop/: the Tauri 2 desktop app. Runs the server's own crate in-process
     on 127.0.0.1 (remembered port), SQLite in the platform app-data folder,
     one-time sign-in link for the local operator, Host allow-list + CSP, no

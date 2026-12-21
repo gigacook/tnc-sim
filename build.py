@@ -115,6 +115,7 @@ MODULES = [
     ('part.js',      'Part spec: target geometry, lettering, measured comparison (AI loop)'),
     ('ai.js',        'AI program generation (OpenRouter)'),
     ('aigen.js',     'AI view of the New program dialog (server generation API)'),
+    ('restored.js',  'Old functions brought back after the redesign (docs/FEATURE_MAP.md): the AI result\'s copy in TNC-SIMULATOR/AI-GEN'),
     ('bridge.js',    'Bridge to the TNC server (when there is one) and to the web app around the page (same-origin iframe)'),
     ('viz.js',       'View aids: axis vectors, click to pick'),
     ('dialogs.js',   'Programming dialogs: path functions, CYCL DEF, TOOL CALL'),

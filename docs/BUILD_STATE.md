@@ -86,7 +86,6 @@ sim -> app
 | The old AI pass-through and `sim/ai.js` are still shipped | docs/AI_API.md, first section; `build.py` module list | decide whether `sim/ai.js` stays (the AI view takes its system prompt from it). Its `testKey()` is gone; the server still answers `GET /key` in OpenRouter's shape and a comment in `server/crates/tnc-server/src/ai.rs` still names `testKey` |
 | WebKit is not installed for Playwright on this machine | browser suite: "SKIP [webkit] all checks" | install it or keep Chromium only here (CI runs both) |
 | No `.gitattributes` at the root | TEST_REPORT section 1.1 | add `index.html text eol=lf` and the same for `docs/index.html` |
-| Feature map: six old functions not found in the new interface | [FEATURE_MAP.md](FEATURE_MAP.md), section NOT FOUND | decide per row: restore or record as removed |
 | `desktop/src-tauri/icons/64x64.png` is named by no tracked file | `git grep 64x64 -- desktop` gives nothing | kept: an icon set may be read by convention; check against the Tauri configs before removing |
 ## Blockers
 none

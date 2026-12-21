@@ -17,6 +17,7 @@ const sv = {
   same: (n: string, v: number) => `${n} är oförändrad (v${v}).`,
   added: (n: string) => `${n} lades till i biblioteket.`,
   noAnswer: 'Simulatorn svarade inte.',
+  onScreen: (n: string, m: string) => `På skärmen: ${n} · TNC ${m}`,
 };
 
 const en: typeof sv = {
@@ -34,6 +35,7 @@ const en: typeof sv = {
   same: (n, v) => `${n} is unchanged (v${v}).`,
   added: (n) => `${n} added to the library.`,
   noAnswer: 'The simulator did not answer.',
+  onScreen: (n, m) => `On screen: ${n} · TNC ${m}`,
 };
 
 const sr: typeof sv = {
@@ -51,6 +53,7 @@ const sr: typeof sv = {
   same: (n, v) => `${n} je nepromenjen (v${v}).`,
   added: (n) => `${n} je dodat u biblioteku.`,
   noAnswer: 'Simulator nije odgovorio.',
+  onScreen: (n, m) => `Na ekranu: ${n} · TNC ${m}`,
 };
 
 /** Every table by language. Swedish is the reference: tests/play/strings.test.ts fails when another one lacks a key. */
