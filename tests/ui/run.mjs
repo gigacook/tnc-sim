@@ -609,7 +609,11 @@ const saved = (p) => p.waitForFunction(() => { try {
   return t === undefined || t === s.text;
 } catch { return true; } }, null, { timeout: 15000 }).catch(() => {});
 async function reload(p) { await p.waitForTimeout(700); await saved(p); await p.reload(); await ready(p); await p.waitForTimeout(500); }
-async function dl(p, dir, fn, timeout = 8000) { const [d] = await Promise.all([p.waitForEvent('download', { timeout }), fn()]); const f = join(dir, d.suggestedFilename()); await d.saveAs(f); return f; }
+/* The wait covers fn() too, and fn() is a Playwright click that first waits for the button to hold still for two frames.
+   On the CI runner (software GL, 1440×900) a frame takes long: the logs of run 50747820356 show one click taking 6–7 s,
+   and the profile export (click Profile, wait, click Export, build the zip) taking 8.8 s in all on a green run; on the red
+   attempt the old 8 s wait for the export ran out. 30 s = Playwright's own action timeout, so a download is not given less time than a click. */
+async function dl(p, dir, fn, timeout = 30000) { const [d] = await Promise.all([p.waitForEvent('download', { timeout }), fn()]); const f = join(dir, d.suggestedFilename()); await d.saveAs(f); return f; }
 async function upload(p, files) {
   const fcP = p.waitForEvent('filechooser', { timeout: 8000 });
   await p.keyboard.press('Control+o');
@@ -624,6 +628,21 @@ async function newDialog(p, which) { await p.click('#b-new'); await p.click(whic
 /* zip entry names, read with the page's own JSZip (inlined by build.py): no unzip binary, no extra package */
 const zipNames = (p, file) => p.evaluate(async (b64) => Object.keys((await JSZip.loadAsync(b64, { base64: true })).files), readFileSync(file).toString('base64'));
 const fileName = (f) => f.split(/[\\/]/).pop();
+/* TNC_UI_CPU=<n> (Chromium): the page runs n× slower, as on a small CI runner, so its timing faults show up on a fast PC */
+async function slowCpu(p, tag) {
+  const n = Number(process.env.TNC_UI_CPU || 0);
+  if (!(n > 1) || tag !== 'chromium') return;
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: n });
+}
+/* what is in front after a reload, and why: names the open card or dialog and the stored first-run flag, so a red check
+   on CI says which of them it was (CI run 50747820356 failed here twice without saying) */
+const shownAfterReload = (p) => p.evaluate(() => {
+  const st = (() => { try { return JSON.parse(localStorage.getItem('tnc.settings.v1') || 'null'); } catch { return 'unreadable'; } })();
+  return JSON.stringify({ setupCard: !document.getElementById('setup').hidden, profDialog: !document.getElementById('m-prof').hidden,
+    modal: [...document.querySelectorAll('.modal:not([hidden])')].map((m) => m.id).join(','), storedSetup: st && st.setup,
+    storedKeys: Object.keys(localStorage).join(','), lang: document.documentElement.lang, focus: document.activeElement && (document.activeElement.id || document.activeElement.tagName) });
+}).catch((e) => 'state unreadable: ' + e.message);
 /* a section that throws records one failure and lets the rest run */
 async function step(p, name, fn) { try { await fn(); } catch (e) { ok(false, `${name} threw`, String(e.message || e).split('\n')[0]); await p.keyboard.press('Escape').catch(() => {}); } }
 
@@ -635,6 +654,7 @@ async function ioFlows(browser, tag) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   await ctx.addInitScript(() => { try { localStorage.setItem('tnc.lang', 'en'); } catch {} });   // the older language key: migrated on the first visit
   const p = await ctx.newPage();
+  await slowCpu(p, tag);
   p.on('filechooser', () => {});      // interception on before the first Ctrl+O
   const errs = [], external = [], dialogs = [];
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
@@ -664,7 +684,7 @@ async function ioFlows(browser, tag) {
       ok(/autosaved/.test(await p.getAttribute('#b-prof', 'data-tip') || ''), `${L} 1: header chip says autosaved (its tooltip)`, await p.getAttribute('#b-prof', 'data-tip'));
       await reload(p);
       ok((await p.textContent('#b-prof')) === NAME, `${L} 1: name persists after reload`);
-      ok(!(await prof().isVisible()) && !(await p.locator('#setup').isVisible()), `${L} 1: no setup card or name prompt after reload`);
+      ok(!(await prof().isVisible()) && !(await p.locator('#setup').isVisible()), `${L} 1: no setup card or name prompt after reload`, await shownAfterReload(p));
       await openInspector(p);
       ok(await p.evaluate((n) => new Promise((r) => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const t = q.result.transaction('keyval').objectStore('keyval').get('tnc.profile.v2');
         t.onsuccess = () => r(!!(t.result && t.result.name === n)); t.onerror = () => r(false); }; q.onerror = () => r(false); }), NAME), `${L} 1: profile stored in IndexedDB (keyval-store / tnc.profile.v2)`);
@@ -788,7 +808,7 @@ END PGM ${n} MM
       const tt = readFileSync(tf, 'utf8');
       ok(fileName(tf) === DL + 'TOOL-TABLES_TOOL_TNC426.T' && /^27\s+\S+\s+\+?0(\.0+)?\s+\+9\.5/m.test(tt), `${L} 5: export TOOL.T: name and T27 R+9.5`, fileName(tf));
       await p.keyboard.press('Escape'); await p.waitForTimeout(150);
-      ok(!(await S(p)).tt, `${L} 5: Esc closes the TOOL LIST`);
+      ok(!(await S(p)).tt, `${L} 5: Esc closes the TOOL LIST`, await shownAfterReload(p));   // an open setup card takes Esc first (ui.js keydown)
       await p.keyboard.press('1'); await p.keyboard.press('Home'); for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown');
       await p.keyboard.press('i'); await p.keyboard.type('TOOL CALL 77 Z S1000'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
       s = await S(p); ok(s.errors.some((e) => /TOOL 77 NOT DEFINED/.test(e)), `${L} 5: hand-typed TOOL CALL 77 → TOOL 77 NOT DEFINED`, s.errors.join('|'));
