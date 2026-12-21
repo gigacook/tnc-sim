@@ -1,7 +1,7 @@
 // contract.test.ts - the kit's account contract (P1 1e), run against tnc's adapters: local, mock and tnc-server.
 // The cases below are copied unchanged from gigacook core kit/accounts/contract.test.ts (the kit copy in web/src/kit
-// carries no tests); the tnc-server subject is new: it starts the real server (server/target/debug/tnc-server[.exe],
-// `cd server && cargo build`) on a throwaway data folder with sign-up open, and logs in by e-mail.
+// carries no tests); the tnc-server subject is new: it starts the real server (<CARGO_TARGET_DIR or server/target>/debug/
+// tnc-server[.exe], `cd server && cargo build`) on a throwaway data folder with sign-up open, and logs in by e-mail.
 // Run: node --test tests/kit/       (TNC_TEST_PORT picks the port; default: a free one from the OS)
 
 import { after, before, describe, test } from "node:test";
@@ -25,8 +25,9 @@ import { tncServerAdapter } from "../../web/src/kit-tnc/server-adapter.ts";
 
 // ---- the real tnc-server, one per test file ----
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-// TNC_SERVER_BIN overrides the path (a shared CARGO_TARGET_DIR builds somewhere else)
-const BIN = process.env.TNC_SERVER_BIN || join(ROOT, "server", "target", "debug", process.platform === "win32" ? "tnc-server.exe" : "tnc-server");
+// TNC_SERVER_BIN overrides the path; else cargo's own CARGO_TARGET_DIR (a shared target folder builds there), else server/target
+const EXE = process.platform === "win32" ? "tnc-server.exe" : "tnc-server";
+const BIN = process.env.TNC_SERVER_BIN || join(process.env.CARGO_TARGET_DIR || join(ROOT, "server", "target"), "debug", EXE);
 let server: ChildProcess | undefined;
 let data = "";
 let api = "";
