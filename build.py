@@ -26,17 +26,30 @@ src = d / 'sim'          # simulator sources (the single-file build's modules + 
 T_VER = '0.186.1'   # three.js; bundled with its addons and three.quarks by esbuild (vendor/three-entry.mjs)
 
 def vendor():
-    """three + addons + three.quarks as one classic script (window.THREE, window.QUARKS)."""
-    out = cache / f'three-vendor-{T_VER}.js'
+    """three + addons + three.quarks as one classic script (window.THREE, window.QUARKS).
+
+    The cached bundle is keyed by everything it is made from (the entry file and the installed esbuild, three and
+    three.quarks versions), so a change to any of them rebuilds it. Keyed by the three version alone, a cache made
+    from an older three-entry.mjs was reused for weeks and the page differed from a clean build (CI red)."""
+    import hashlib
+    import os
+    # root package.json (npm ci) first; the older gitignored .tools/ layout still works
+    for nm in (d / 'node_modules', d / '.tools' / 'node_modules'):
+        esb = nm / '.bin' / ('esbuild.cmd' if os.name == 'nt' else 'esbuild')
+        if esb.exists():
+            break
+    else:
+        nm = esb = None
+    entry = src / 'vendor' / 'three-entry.mjs'
+    h = hashlib.sha256(entry.read_bytes().replace(b'\r\n', b'\n'))
+    if nm:
+        for pkg in ('esbuild', 'three', 'three.quarks'):
+            pj = nm / pkg / 'package.json'
+            h.update(f'\n{pkg}@{json.loads(pj.read_text(encoding="utf-8"))["version"] if pj.exists() else "?"}'.encode())
+    out = cache / f'three-vendor-{T_VER}-{h.hexdigest()[:12]}.js'
     if not out.exists():
-        import os
         import subprocess
-        # root package.json (npm ci) first; the older gitignored .tools/ layout still works
-        for nm in (d / 'node_modules', d / '.tools' / 'node_modules'):
-            esb = nm / '.bin' / ('esbuild.cmd' if os.name == 'nt' else 'esbuild')
-            if esb.exists():
-                break
-        else:
+        if not esb:
             sys.exit('build: esbuild missing — run: npm ci   (in the repo root; pins three@%s three.quarks@0.17.1 esbuild@0.28.2)' % T_VER)
         subprocess.run([str(esb), str(src / 'vendor' / 'three-entry.mjs'), '--bundle', '--format=iife', '--minify',
                         '--legal-comments=none', '--log-level=warning', f'--outfile={out}'], check=True, cwd=nm.parent,
