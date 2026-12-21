@@ -42,7 +42,7 @@ pub(crate) async fn spent(st: &AppState, user: &str) -> ApiResult<(f64, i64)> {
     Ok((cost.unwrap_or(0.0), n))
 }
 
-/// Shaped like OpenRouter's `GET /key`, so ai.js `testKey` works unchanged.
+/// Shaped like OpenRouter's `GET /key`. No shipped client calls it now (sim/ai.js no longer has a key test; the AI view uses `GET /ai/key`); the server's tests/api.rs does.
 async fn key(State(st): State<AppState>, CurrentUser(u): CurrentUser) -> ApiResult<Json<Value>> {
     key_of(&st)?;
     let (cost, _) = spent(&st, &u.id).await?;

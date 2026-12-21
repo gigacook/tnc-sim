@@ -80,13 +80,9 @@ sim -> app
 |---|---|---|
 | Desktop editions not built or started on this machine | `npm run desktop:business` and `npm run desktop:play` exist in `package.json` (`tauri build` with `desktop/src-tauri/tauri.business.conf.json` / `tauri.play.conf.json`); CI's desktop job builds only the default `tauri.conf.json`, unsigned, and starts nothing | run each script once and start each app |
 | No live provider test of the AI | docs/AI_API.md: "No test calls the real OpenRouter" | owner decision: needs a key and credit |
-| `after-ai-dialog.png` is not what `tests/e2e/capture-after.mjs` writes | TEST_REPORT section 4.2 | teach the script to start the server with the mock provider, or keep the picture and do not overwrite it |
-| The page "The TNC server does not answer" and its button "Open the machine" are English only | `web/src/app.tsx` | add the three languages or leave as is |
-| The old AI pass-through and `sim/ai.js` are still shipped | docs/AI_API.md, first section; `build.py` module list | decide whether `sim/ai.js` stays (the AI view takes its system prompt from it). Its `testKey()` is gone; the server still answers `GET /key` in OpenRouter's shape and a comment in `server/crates/tnc-server/src/ai.rs` still names `testKey` |
+| The old AI pass-through (`/api/ai/v1`) and `sim/ai.js` are still shipped | docs/AI_API.md, first section; `build.py` module list | `sim/ai.js` stays on purpose (the AI view takes its system prompt from it); it has no key test any more. Open: whether the pass-through itself is still wanted. The server still answers `GET /api/ai/v1/key` in OpenRouter's shape, which only `server/crates/tnc-server/tests/api.rs` calls |
 | WebKit is not installed for Playwright on this machine | browser suite: "SKIP [webkit] all checks" | install it or keep Chromium only here (CI runs both) |
-| No `.gitattributes` at the root | TEST_REPORT section 1.1 | add `index.html text eol=lf` and the same for `docs/index.html` |
 | Feature map: six old functions not found in the new interface | [FEATURE_MAP.md](FEATURE_MAP.md), section NOT FOUND | decide per row: restore or record as removed |
-| `desktop/src-tauri/icons/64x64.png` is named by no tracked file | `git grep 64x64 -- desktop` gives nothing | kept: an icon set may be read by convention; check against the Tauri configs before removing |
 ## Blockers
 none
 
