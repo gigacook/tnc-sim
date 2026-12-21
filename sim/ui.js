@@ -186,6 +186,12 @@ function persist(){
   clearTimeout(persistT);
   persistT=setTimeout(()=>{ PROF=profileNow(); PSTORE.save(PROF).then(r=>{ profChip(r); }); renderUserPrograms(); },300);
 }
+// save now, not in 300 ms: resolves with the store's answer (false = not stored), so a draft is cleared only after this
+function persistNow(){
+  if(!PROF) return Promise.resolve(false);
+  clearTimeout(persistT); PROF=profileNow(); renderUserPrograms();
+  return PSTORE.save(PROF).then(r=>{ profChip(r); return r; });
+}
 
 /* ================= undo / redo (per program) ================= */
 const UNDO={}, REDO={};
@@ -1352,11 +1358,13 @@ function wireToolTable(root,rerender){
     else if(k==='export'&&window.TNC_PROFILE) download('TOOL_TNC'+S.machine+'.T',new Blob([TNC_PROFILE.toolT(mtools())],{type:'text/plain'}),'TOOL-TABLES'); }; });
   const tb=root.querySelector('.ttab'); if(!tb) return;
   tb.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') e.target.blur(); });
-  tb.addEventListener('change',e=>{ const inp=e.target.closest('input'); if(!inp) return; GCDraft.clear(inp); const tr=inp.closest('tr'), t=+tr.dataset.t;
-    const cur=mtools().find(x=>x.t===t); if(!cur) return; const v=inp.dataset.k==='name'?inp.value.trim().toUpperCase().slice(0,16)||('T'+t):parseFloat(String(inp.value).replace(',','.'));
-    if(inp.dataset.k!=='name'&&!isFinite(v)){ say('NOT A NUMBER'); rerender(); return; }
-    if(inp.dataset.k==='r'&&v<0){ say('RADIUS MUST BE ≥ 0'); rerender(); return; }
-    const e2={t,name:cur.name,l:+cur.l,r:+cur.r}; e2[inp.dataset.k]=v; mergeTools([e2],true); });
+  tb.addEventListener('change',e=>{ const inp=e.target.closest('input'); if(!inp) return; const tr=inp.closest('tr'), t=+tr.dataset.t;
+    const cur=mtools().find(x=>x.t===t); if(!cur){ GCDraft.clear(inp); return; } const v=inp.dataset.k==='name'?inp.value.trim().toUpperCase().slice(0,16)||('T'+t):parseFloat(String(inp.value).replace(',','.'));
+    if(inp.dataset.k!=='name'&&!isFinite(v)){ GCDraft.clear(inp); say('NOT A NUMBER'); rerender(); return; }
+    if(inp.dataset.k==='r'&&v<0){ GCDraft.clear(inp); say('RADIUS MUST BE ≥ 0'); rerender(); return; }
+    // the draft goes only once the profile is stored: a reload before that restores it and commits it again
+    const key=inp.getAttribute('data-autosave'); const e2={t,name:cur.name,l:+cur.l,r:+cur.r}; e2[inp.dataset.k]=v; mergeTools([e2],true);
+    persistNow().then(r=>{ if(r) GCDraft.clear(document.querySelector('.ttab [data-autosave="'+key+'"]')||inp); }); });
   tb.addEventListener('click',e=>{ const d=e.target.closest('[data-del]'); if(!d) return; const t=+d.dataset.del;
     S.tools[S.machine]=(S.tools[S.machine]||[]).filter(x=>x.t!==t); persist(); curToolT=null; compile(); rerender(); say('T'+t+' REMOVED FROM YOUR TABLE'); });
 }

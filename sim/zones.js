@@ -257,14 +257,18 @@ var TNC_ZONES = (function () {
       var nl = $('z-n-l'); if (nl) nl.textContent = T('zone.n', 'Breaking load of this tool, N') + (t != null ? ' · T' + t : '');
       ['z-n', 'z-vc0', 'z-vc1', 'z-fz0', 'z-fz1'].forEach(function (id) { var el = $(id); if (el) el.disabled = t == null; });
     }
-    function readInputs() {
+    function collect(d) {
       var v = function (id) { var el = $(id); return el ? parse(el.value) : null; };
       var pair = function (a, b) { return a != null && b != null && b > a ? [a, b] : null; };
-      data.spindle[machine()] = { power: v('z-kw'), torque: v('z-nm') };
-      if (lastTool != null) data.tool[String(lastTool)] = { force: v('z-n'), vc: pair(v('z-vc0'), v('z-vc1')), fz: pair(v('z-fz0'), v('z-fz1')) };
-      save(data); mapKey = ''; if (cur) { let r = cur.why ? null : ask(cur); show(r, cur); }
+      d.spindle[machine()] = { power: v('z-kw'), torque: v('z-nm') };
+      if (lastTool != null) d.tool[String(lastTool)] = { force: v('z-n'), vc: pair(v('z-vc0'), v('z-vc1')), fz: pair(v('z-fz0'), v('z-fz1')) };
+      return d;
     }
-    ['z-kw', 'z-nm', 'z-n', 'z-vc0', 'z-vc1', 'z-fz0', 'z-fz1'].forEach(function (id) { var el = $(id); if (el) el.addEventListener('change', readInputs); });
+    function readInputs() { save(collect(data)); mapKey = ''; if (cur) { let r = cur.why ? null : ask(cur); show(r, cur); } }
+    // every keystroke is stored, so a reload before the box loses focus keeps it (these boxes are data-autosave-exempt
+    // for that reason); the running cut takes the number only on "change", so a half-typed 1 of 12 kW never stops it
+    function keepTyped() { save(collect(JSON.parse(JSON.stringify(data)))); }
+    ['z-kw', 'z-nm', 'z-n', 'z-vc0', 'z-vc1', 'z-fz0', 'z-fz1'].forEach(function (id) { var el = $(id); if (el) { el.addEventListener('change', readInputs); el.addEventListener('input', keepTyped); } });
 
     ui.on('tick', function (dt, st) {
       acc += dt;
