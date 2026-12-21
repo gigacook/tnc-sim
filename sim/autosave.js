@@ -1,7 +1,8 @@
 /* autosave drafts (#338, made by gigacook): <input|textarea data-autosave="name"> keeps what is typed in localStorage and puts it
    back when the box is drawn again (boxes drawn by JS too, and after a reload). Only a submit that leaves the form gone, or
    GCDraft.clear(box), deletes a draft. A draft typed on an older saved value is still restored, with a note and "Use saved value".
-   data-autosave-commit: after a restore, fire the box's own "change" so the app saves it too. Never password / payment / card
+   data-autosave-commit: after a restore, fire the box's own "change" so the app saves it too. Such a draft is deleted only by
+   the app (GCDraft.clear(box)) once its own save is stored, so a reload before that restores and commits it again. Never password / payment / card
    boxes: mark those data-autosave-exempt="why". Keys: gc:draft:<host><path>:<form scope>:<name> (older gc:draft:<page>: keys migrate). */
 (function () {
   var MAX = 1000000, ls = null, path = location.pathname.replace(/index\.html$/, '');
@@ -14,6 +15,10 @@
     return (s ? s.getAttribute('data-autosave-scope') : '') + (f ? [f.id, f.dataset.form, f.dataset.coll, f.dataset.id, f.dataset.cust, f.dataset.only].join('.') : '');
   }
   function tail(el) { return scope(el) + ':' + (el.getAttribute('data-autosave') || el.id || el.name); }
+  // commit boxes whose "change" fired in this page life (typed and left, or restored): the app holds the value and clears
+  // the draft after its own save is stored
+  var live = {};
+  function commits(el) { return el.hasAttribute('data-autosave-commit'); }
   function unnote(el) { if (el.__gcn) { el.__gcn.remove(); el.__gcn = null; } }
   function note(el, text, label, fn) {
     unnote(el);
@@ -30,7 +35,7 @@
       return raw;
     } catch (e) { return null; }
   }
-  function clear(el) { unnote(el); if (ls) try { ls.removeItem(P + tail(el)); ls.removeItem(OLD + tail(el)); } catch (e) { /* ignore */ } }
+  function clear(el) { unnote(el); delete live[tail(el)]; if (ls) try { ls.removeItem(P + tail(el)); ls.removeItem(OLD + tail(el)); } catch (e) { /* ignore */ } }
   function settle(el) {   // after a submit: drop this tab's draft or one with the same text, but not text another tab typed in the same box
     var raw = read(el), d = null; try { d = raw && JSON.parse(raw); } catch (e) { /* ignore */ }
     if (!d || d.t === TAB || d.v === el.value) clear(el);
@@ -46,9 +51,12 @@
     var raw = read(el); if (raw === null) return;
     var d; try { d = JSON.parse(raw); } catch (e) { return; }
     if (!d || typeof d.v !== 'string') return;
+    // a commit box redrawn after its own commit: the app has the value and clears the draft once it is stored. Restoring
+    // it again would undo the app's own rounding (5 -> 5.000) and fire "change" in a loop
+    if (commits(el) && live[tail(el)]) return;
     if (d.v === el.defaultValue) { clear(el); return; }
     if (el.value !== d.v) el.value = d.v;
-    if (el.hasAttribute('data-autosave-commit')) { el.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (commits(el)) { el.dispatchEvent(new Event('change', { bubbles: true })); return; }
     if (d.b !== el.defaultValue) {   // typed on an older saved value: keep the text, say so, let the user take the saved one
       var saved = el.defaultValue.length > 80 ? el.defaultValue.slice(0, 80) + '...' : el.defaultValue;
       el.__gcr = true;
@@ -61,6 +69,7 @@
     if (root.querySelector('[data-autosave]')) root.querySelectorAll('[data-autosave]').forEach(restore);
   }
   document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('[data-autosave]')) save(e.target); }, true);
+  document.addEventListener('change', function (e) { var el = e.target; if (el.matches && el.matches('[data-autosave][data-autosave-commit]')) live[tail(el)] = 1; }, true);
   // a real submit: the form is gone afterwards (dialog closed, page redrawn). A refused submit keeps the form, so it keeps the text.
   window.addEventListener('submit', function (e) {
     var f = e.target, boxes = f.querySelectorAll ? [].slice.call(f.querySelectorAll('[data-autosave]')) : [];

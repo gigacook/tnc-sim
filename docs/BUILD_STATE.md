@@ -80,7 +80,6 @@ sim -> app
 |---|---|---|
 | Desktop editions not built or started on this machine | `npm run desktop:business` and `npm run desktop:play` exist in `package.json` (`tauri build` with `desktop/src-tauri/tauri.business.conf.json` / `tauri.play.conf.json`); CI's desktop job builds only the default `tauri.conf.json`, unsigned, and starts nothing | run each script once and start each app |
 | No live provider test of the AI | docs/AI_API.md: "No test calls the real OpenRouter" | owner decision: needs a key and credit |
-| `node tests/ui/autosave.mjs` fails on one check | TEST_REPORT section 4.5 | fix in `sim/autosave.js` or accept |
 | `after-ai-dialog.png` is not what `tests/e2e/capture-after.mjs` writes | TEST_REPORT section 4.2 | teach the script to start the server with the mock provider, or keep the picture and do not overwrite it |
 | The page "The TNC server does not answer" and its button "Open the machine" are English only | `web/src/app.tsx` | add the three languages or leave as is |
 | The old AI pass-through and `sim/ai.js` are still shipped | docs/AI_API.md, first section; `build.py` module list | decide whether `sim/ai.js` stays (the AI view takes its system prompt from it). Its `testKey()` is gone; the server still answers `GET /key` in OpenRouter's shape and a comment in `server/crates/tnc-server/src/ai.rs` still names `testKey` |
