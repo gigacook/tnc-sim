@@ -53,14 +53,37 @@ var TNC_VIZ = (function () {
       root.add(vg); root.add(mk); mk.visible = false; pick = null; LP.hidden = true;
     });
 
+    /* the tool on screen (canvas px), once per frame: a value label never sits on it. On a big blank the Z leg is a few
+       pixels long, so its label (and a label pushed in from the view's edge) landed right on the cutter and hid it. */
+    var toolGrp = null, toolBox = new THREE.Box3(), toolRect = null;
+    ui.on('tool', function (e) { toolGrp = e && e.group; });
+    function measureTool() {
+      toolRect = null;
+      if (!toolGrp || !toolGrp.parent) { toolGrp = null; ui.scene.traverse(function (o) { if (!toolGrp && o.name === 'tool' && o.isGroup) toolGrp = o; }); }   // the first tool came before this plugin
+      if (!toolGrp) return;
+      toolGrp.updateMatrixWorld(true); toolBox.setFromObject(toolGrp); if (toolBox.isEmpty()) return;
+      var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, r = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }, q = new THREE.Vector3();
+      for (let i = 0; i < 8; i++) {
+        q.set(i & 1 ? toolBox.max.x : toolBox.min.x, i & 2 ? toolBox.max.y : toolBox.min.y, i & 4 ? toolBox.max.z : toolBox.min.z).project(camera);
+        if (q.z > 1 || q.z < -1) return;
+        let x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h; r.x0 = Math.min(r.x0, x); r.x1 = Math.max(r.x1, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y);
+      }
+      if (r.x1 - r.x0 < w * 0.6) toolRect = r;      // a close-up (the tool fills the view): nowhere to step aside to
+    }
     function toScreen(p, el) {
       var v = root ? root.localToWorld(new THREE.Vector3(p.x, p.y, p.z)) : new THREE.Vector3(p.x, p.y, p.z);
       v.project(camera); var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
       if (v.z > 1 || v.z < -1) { el.hidden = true; return; }
       // the label is centred above its point (translate -50%,-120%): keep the whole box inside the view
       el.hidden = false; var lw = el.offsetWidth, lh = el.offsetHeight;
-      el.style.left = Math.max(lw / 2 + 2, Math.min(w - lw / 2 - 2, (v.x + 1) / 2 * w)) + 'px';
-      el.style.top = Math.max(lh * 1.2 + 2, Math.min(h - 2 + lh * .2, (1 - v.y) / 2 * h)) + 'px';
+      var cx = function (x) { return Math.max(lw / 2 + 2, Math.min(w - lw / 2 - 2, x)); };
+      var x = cx((v.x + 1) / 2 * w), y = Math.max(lh * 1.2 + 2, Math.min(h - 2 + lh * .2, (1 - v.y) / 2 * h));
+      var T = toolRect, hit = function (x) { return T && x + lw / 2 + 4 > T.x0 && x - lw / 2 - 4 < T.x1 && y - lh * 0.2 + 4 > T.y0 && y - lh * 1.2 - 4 < T.y1; };
+      if (hit(x)) {                                   // step aside, to the side with room, then the other
+        let left = cx(T.x0 - lw / 2 - 6), right = cx(T.x1 + lw / 2 + 6);
+        x = !hit(left) && (hit(right) || x - left <= right - x) ? left : (!hit(right) ? right : x);
+      }
+      el.style.left = x + 'px'; el.style.top = y + 'px';
     }
     var f3 = function (v) { return (v >= 0 ? '+' : '') + v.toFixed(3); };
     function arcPts(l, c, r, axis, deg) {
@@ -76,6 +99,7 @@ var TNC_VIZ = (function () {
       var S = ui.state, p = S.pos, show = opts.vectors && root && p && !document.body.classList.contains('focus-novec');
       vg.visible = !!show; [LX, LY, LZ, LA, LB].forEach(function (l) { if (!show) l.hidden = true; });
       if (show) {
+        measureTool();
         var o = { x: 0, y: 0, z: 0 }, px = { x: p.x, y: 0, z: 0 }, pxy = { x: p.x, y: p.y, z: 0 };
         setSeg(lx, o, px); setSeg(ly, px, pxy); setSeg(lz, pxy, p); setSeg(lr, o, p);
         LX.textContent = 'X ' + f3(p.x); LY.textContent = 'Y ' + f3(p.y); LZ.textContent = 'Z ' + f3(p.z);
