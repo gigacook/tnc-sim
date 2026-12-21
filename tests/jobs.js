@@ -96,8 +96,59 @@ const built = job.units.filter((u) => u.lesson).map((u) => u.lesson);
 ok(built.join() === 'rep-off-by-one,chip-load' && built.every((id) => LESSONS.breakit.some((l) => l.id === id && l.why && l.rule)), 'units 3 and 4 are built from the story lessons rep-off-by-one and chip-load');
 ok(LESSONS.breakit.length === 13, 'the 13 story lessons are still there');
 const U = (() => { global.window = undefined; const src = fs.readFileSync(path.join(__dirname, '..', 'sim', 'jobs', 'jobs-ui.js'), 'utf8'); const m = /let STR = (\{[\s\S]*?\n  \});/.exec(src); return m ? Function('return ' + m[1])() : null; })();
-ok(U && Object.keys(U.en).sort().join() === Object.keys(U.sv).sort().join() && Object.keys(J.LAYERS).every((c) => U.en['f_' + c] && U.sv['f_' + c]), 'the sheet\'s own text has the same keys in both, with a line for every fault the judge can name');
-ok(/'jobs\/jobs\.js'[\s\S]*'jobs\/job1\.js'[\s\S]*'jobs\/jobs-ui\.js'[\s\S]*'ui\.js'/.test(fs.readFileSync(path.join(__dirname, '..', 'build.py'), 'utf8')), 'build.py puts the three jobs files into the one HTML file, before ui.js');
+ok(U && ['sv', 'sr'].every((l) => U[l] && Object.keys(U.en).sort().join() === Object.keys(U[l]).sort().join()) && Object.keys(J.LAYERS).every((c) => ['en', 'sv', 'sr'].every((l) => U[l]['f_' + c])), 'the sheet\'s own text has the same keys in English, Swedish and Serbian, with a line for every fault the judge can name');
+const BUILD = fs.readFileSync(path.join(__dirname, '..', 'build.py'), 'utf8');
+ok(/'jobs\/jobs\.js'[\s\S]*'jobs\/job1\.js'[\s\S]*'jobs\/jobs-ui\.js'[\s\S]*'ui\.js'/.test(BUILD), 'build.py puts the jobs files into the one HTML file, before ui.js');
+ok(Array.from({ length: 20 }, (_, i) => i + 1).every((k) => BUILD.indexOf("'jobs/job" + k + ".js'") > BUILD.indexOf("'jobs/jobs.js'") && BUILD.indexOf("'jobs/job" + k + ".js'") < BUILD.indexOf("'jobs/jobs-ui.js'")), 'build.py lists jobs 1 to 20 between the judge and the interface');
+
+/* ---------- every registered job keeps the pattern (job 1 is the pattern; jobs 2 to 20 follow it) ---------- */
+console.log('Every job');
+const ALL = [];
+for (let k = 1; k <= 20; k++) { const f = path.join(__dirname, '..', 'sim', 'jobs', 'job' + k + '.js'); if (fs.existsSync(f)) ALL.push(require(f)); }
+console.log('  (' + ALL.length + ' job files: ' + ALL.map((j) => j.n).join(' ') + ')');
+const MATS = require('../sim/materials.js'), ENGINE_TOOLS = require('../sim/engine.js').TOOLS.map((t) => t.t);
+ok(ALL.length && new Set(ALL.map((j) => j.id)).size === ALL.length && new Set(ALL.map((j) => j.n)).size === ALL.length && ALL.every((j) => j.id === 'job' + j.n && J.byId(j.id) === j), 'ids and numbers unique, id = job<n>, every file registered');
+ok(ALL.every((j) => (j.free === true) === (j.n <= 2)), 'free: jobs 1 and 2 only', ALL.filter((j) => (j.free === true) !== (j.n <= 2)).map((j) => j.id).join());
+ok(ALL.every((j) => J.allowed(j, true) && J.allowed(j, false) === (j.n <= 2)), 'the paid plan opens every job, the free plan jobs 1 and 2');
+const NEED = ['title', 'blurb', 'role', 'customer', 'material', 'drawing', 'due', 'costs', 'budget', 'storyNumbers', 'measureNote', 'whyFault', 'chipRule'];
+const seedsOf = (j) => (typeof j.vary === 'function' ? [1, 7] : [undefined]);
+const codes = (fs_) => fs_.map((f) => f.code).filter((c, i, a) => a.indexOf(c) === i).join();
+ALL.forEach((j) => {
+  const tag = 'job ' + j.n + ': ';
+  ok(j.programName === 'JOB' + j.n && j.units.length === 5 && j.units.map((u) => u.layer).join() === '1,2,3,4,5' && MATS.byId(j.material) && j.tools.every((t) => ENGINE_TOOLS.includes(t)) && j.stages && j.stages.handover,
+    tag + 'JOB' + j.n + '.H, five units one layer deeper each, a material preset, tools from the tool table, a handover stage');
+  if (j.part.showcase) {
+    const file = fs.readFileSync(path.join(__dirname, '..', 'examples', 'showcase', j.part.showcase), 'utf8').replace(/\r\n/g, '\n');
+    ok(J.program(j, 'reference') === file, tag + 'the reference program is examples/showcase/' + j.part.showcase + ', unchanged');
+  } else ok(typeof j.part.text === 'string' && /BEGIN PGM[\s\S]*END PGM/.test(j.part.text), tag + 'the reference program is written into the job (BEGIN PGM ... END PGM)');
+  seedsOf(j).forEach((seed) => {
+    const sTag = tag + (seed == null ? '' : '(seed ' + seed + ') ');
+    const ref = J.program(j, 'reference', seed), ins = J.inspect(j, ref, seed), dims = J.dims(j, seed);
+    ok(ins.errors.length === 0 && ins.events.length === 0 && ins.completed, sTag + 'the reference runs clean: no error, no event, M2/M30 with the tool up', JSON.stringify(ins.errors.concat(ins.events)).slice(0, 200));
+    ok(ins.rows.length === dims.length && dims.length >= 4 && ins.rows.every((r) => r.measured != null && r.ok), sTag + 'every drawing dimension (' + dims.length + ') is measured on the reference, inside its tolerance', JSON.stringify(ins.rows.filter((r) => !r.ok)));
+    ok(j.units.every((u, i) => J.judge(j, i, ref, seed).pass), sTag + 'the reference passes every unit (' + (ins.seconds || 0).toFixed(1) + ' s for ' + J.maxCycle(j) + ' s)');
+    const hand = J.program(j, 'handover', seed), hi = J.inspect(j, hand, seed), hAll = J.judge(j, 4, hand, seed);
+    ok(hi.errors.length === 0 && hi.events.length === 0 && hi.completed && J.judge(j, 0, hand, seed).pass, sTag + 'the handed-over program runs with no engine error and no event: U1 passes', JSON.stringify(hi.errors.concat(hi.events)).slice(0, 200));
+    const planted = [1, 2, 3].map((i) => (j.units[i].solvers.find((s) => s.kind === 'nothing') || {}).fault);
+    ok(planted.every(Boolean) && codes(hAll.faults) === planted.join() && hAll.scrap, sTag + 'it fails exactly at its planted faults, one per layer: ' + planted.join(' '), codes(hAll.faults));
+    j.units.forEach((u, i) => { u.solvers.forEach((s) => {
+      const v = J.judge(j, i, J.program(j, s.stage, seed), seed);
+      ok(s.expect === 'pass' ? v.pass : (!v.pass && v.fault.code === s.fault), `${sTag}${u.id} ${s.kind} ${s.stage} -> ${s.expect}${s.fault ? ' on ' + s.fault : ''}`, v.pass ? 'passed' : codes(v.faults));
+    }); });
+    /* the plain way through: each unit as handed, then with its reference fix; the bill adds up */
+    const st = J.fresh(j, seed);
+    [[0, 'handover'], [1, 'handover'], [1, j.units[1].solvers[0].stage], [2, j.units[1].solvers[0].stage], [2, j.units[2].solvers[0].stage], [3, j.units[2].solvers[0].stage], [3, 'reference'], [4, 'reference']]
+      .forEach(([u, s]) => { J.record(j, st, u, J.judge(j, u, J.program(j, s, seed), seed)); });
+    const b = J.bill(j, st.runs, st.runs[st.runs.length - 1].seconds), sum = b.rows.reduce((a, r) => a + r.amount, 0);
+    ok(st.done && b.runs === 8 && b.good + b.scrapped === 8 && near(b.total, sum, 0.011) && near(b.result, b.quote - b.total, 0.011) && b.quote === j.order.qty * j.order.priceKr && b.withinBudget,
+      sTag + 'the plain way through is done in 8 runs and its bill adds up: ' + b.total + ' kr against ' + b.quote + ' kr, inside the budget', JSON.stringify(b.rows));
+  });
+  ok(['en', 'sv'].every((l) => j.text[l] && NEED.every((k) => j.text[l][k]) && j.units.every((u) => { const t = j.text[l].units[u.id]; return t && t.title && t.speaker && t.text.length && t.task && t.debrief; })) && keys(j.text.en).join() === keys(j.text.sv).join(),
+    tag + 'the text is complete in English and Swedish, with the same keys');
+  ok(j.units.filter((u) => u.lesson).every((u) => LESSONS.breakit.some((l) => l.id === u.lesson)), tag + 'the lessons its units are built from exist');
+});
+const L2 = ALL.map((j) => (j.units[1].solvers.find((s) => s.kind === 'nothing') || {}).stage && JSON.stringify(j.stages.handover.edits));
+ok(new Set(L2).size === L2.length, 'no two jobs plant the same layer-2 fault (the handover\'s own edit differs)');
 
 console.log(fails ? `\njobs: ${fails} FAILED of ${n}` : `\njobs: ALL PASS (${n})`);
 process.exit(fails ? 1 : 0);
