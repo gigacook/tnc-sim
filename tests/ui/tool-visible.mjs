@@ -5,7 +5,8 @@
  * 1. the fitted view holds the tool wherever the cutting moves take it (also where it feeds beyond the blank's edge),
  *    at 1440 x 900 and on a 390 px phone
  * 2. the cutter is drawn while the spindle turns (pixels differ with and without it), with the holder shown, hidden
- *    or as an outline, chips and coolant on
+ *    or as an outline (hidden and outline hold all the time, running or stopped), chips and coolant on; the cutter
+ *    is a separate part from the holder, so it stays drawn when the holder is hidden
  * 3. no X / Y / Z value label sits on the tool
  * 4. zoomed far out, the far clipping plane still holds the blank and the tool
  * TNC_SHOTS=<folder> saves the pictures. */
@@ -68,12 +69,14 @@ const drawn = (page, holder = '') => page.evaluate((holder) => {
   sc.traverse((o) => { if (!tool && o.name === 'tool' && o.isGroup) tool = o; });
   if (!tool) return -1;
   const hd = tool.children.find((o) => o.name === 'holder');
-  if (holder && hd) TNC_HOLDERVIEW.apply(hd, holder, true, U.THREE);      // as drawn while the program runs
+  /* the holder setting holds all the time (running or stopped), so this is how it looks while the spindle turns too;
+     the cutter is its own part of the tool group, not a child of the holder, so hiding the holder leaves it drawn */
+  if (holder && hd) TNC_HOLDERVIEW.apply(hd, holder, U.THREE);
   const w = r.domElement.width, h = r.domElement.height, rt = new U.THREE.WebGLRenderTarget(w, h);
   const grab = () => { r.setRenderTarget(rt); r.clear(); r.render(sc, cam); const b = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, b); r.setRenderTarget(null); return b; };
   const A = grab(); tool.visible = false; const B = grab(); tool.visible = true; rt.dispose();
   let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 12) n++;
-  if (holder && hd) TNC_HOLDERVIEW.apply(hd, 'show', false, U.THREE);
+  if (holder && hd) TNC_HOLDERVIEW.apply(hd, 'show', U.THREE);
   return n;
 }, holder);
 const inView = (page) => page.evaluate(() => { const f = TNC_UI.framing(), t = f.tool, v = f.view;
