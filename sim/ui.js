@@ -512,7 +512,23 @@ function framePoints(){
   const st=ST, P=[];
   for(const x of [st.x0,st.x1]) for(const y of [st.y0,st.y1]) for(const z of [st.z0,st.z1]) P.push(new THREE.Vector3(x,y,z));
   const tool=new THREE.Box3(); if(toolRoot){ toolRoot.updateMatrixWorld(true); tool.setFromObject(toolRoot); }
-  return {blank:P, tool:tool.isEmpty()?[]:[0,1,2,3,4,5,6,7].map(i=>new THREE.Vector3(i&1?tool.max.x:tool.min.x,i&2?tool.max.y:tool.min.y,i&4?tool.max.z:tool.min.z))};
+  const corners=b=>[0,1,2,3,4,5,6,7].map(i=>new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));
+  return {blank:P, tool:tool.isEmpty()?[]:corners(tool), reach:tool.isEmpty()?[]:pathReach(tool).flatMap(corners)};
+}
+/* the tool (holder included) carried to the four outermost points of the cutting moves, so the fitted view keeps the tool
+   in sight for the whole run, also where it feeds beyond the blank (a contour around a 2 m part, an approach from outside).
+   Feed moves only, their height held to the blank's: rapids to a change position or a high clearance do not shrink the part. */
+function pathReach(tool){
+  const st=ST, segs=S.segs||[], ext={x0:null,x1:null,y0:null,y1:null};
+  for(const s of segs){ if(s.kind==='rapid') continue;
+    for(const p of [s.a,s.b]){ if(!p||!isFinite(p.x)||!isFinite(p.y)) continue;
+      if(!ext.x0||p.x<ext.x0.x) ext.x0=p; if(!ext.x1||p.x>ext.x1.x) ext.x1=p;
+      if(!ext.y0||p.y<ext.y0.y) ext.y0=p; if(!ext.y1||p.y>ext.y1.y) ext.y1=p; } }
+  const at=S.pos||{x:0,y:0,z:0}, out=[];
+  for(const p of [ext.x0,ext.x1,ext.y0,ext.y1]){ if(!p) continue;
+    const z=clamp(isFinite(p.z)?p.z:st.z1,st.z0,st.z1), d=toWorld({x:p.x,y:p.y,z}).sub(toWorld(at));
+    out.push(tool.clone().translate(d)); }
+  return out;
 }
 /* the part of the 3-D view not covered by its text overlays (top lines, coordinate box), in px from the canvas edges */
 function freeInsets(){ const g=gfxEl.getBoundingClientRect(), m=8;
@@ -533,7 +549,7 @@ function fitCamera(){
   renderDro(0);                                         // puts the tool where the run stands (now=0: no DRO repaint)
   camera.position.copy(c).add(dir); camera.lookAt(c); camera.updateMatrixWorld();
   const e=camera.matrixWorld.elements, rt=new THREE.Vector3(e[0],e[1],e[2]), up=new THREE.Vector3(e[4],e[5],e[6]);
-  const fp=framePoints(), pts=fp.blank.concat(fp.tool).map(p=>{ const q=p.clone().sub(c); return [q.dot(rt),q.dot(up),q.dot(dir)]; });
+  const fp=framePoints(), pts=fp.blank.concat(fp.tool,fp.reach).map(p=>{ const q=p.clone().sub(c); return [q.dot(rt),q.dot(up),q.dot(dir)]; });
   const f=freeInsets(), tv=Math.tan(camera.fov*Math.PI/360), th=tv*(f.w/Math.max(1,f.h));
   // shift s along an axis fits at distance D when max(p-(D-z)·t·hi) <= min(p-(D-z)·t·lo); wider as D grows -> bisect
   const span=(D,k,t,lo,hi)=>{ let a=-Infinity,b=Infinity; for(const p of pts){ const r=(D-p[2])*t; a=Math.max(a,p[k]-r*hi); b=Math.min(b,p[k]-r*lo); } return [a,b]; };
@@ -550,10 +566,18 @@ function fitCamera(){
   const D=best?best.D:d0*2.5;                           // canvas not laid out yet: a safe distance; resize() refits
   const tgt=best?c.clone().addScaledVector(rt,mid(span(D,0,th,best.xl,best.xr))).addScaledVector(up,mid(span(D,1,tv,best.yb,best.yt))):c;
   camera.position.copy(tgt).addScaledVector(dir,D); controls.target.copy(tgt); camera.lookAt(tgt);
+  sceneR=pts.reduce((m,p)=>Math.max(m,Math.hypot(p[0],p[1],p[2])),0)+c.distanceTo(tgt); fitClip();
   if(CO) try{ CO.setPad(f.cands[0].top-8,f.cands[0].bot-8); }catch(e){}
   viewFitted=true;
 }
 controls.addEventListener('start',()=>{ viewFitted=false; });   // the operator moved the view: a resize keeps it
+/* far clipping plane from the scene, not a fixed 6 m: a 2 m blank seen from a phone's distance, or zoomed out, stayed cut
+   off at 6000 mm (blank and tool gone past the plane). The radius around the view's pivot that holds the blank, the tool
+   and its path; the far plane reaches past it from wherever the camera is. Runs every frame (orbit, zoom, presets). */
+var sceneR=0;                                            // var: fitCamera may run before this line has run
+function fitClip(){ if(!(sceneR>0)) return;
+  const need=camera.position.distanceTo(controls.target)+sceneR*1.5+200;
+  if(need>camera.far||need<camera.far*0.5&&camera.far>6000){ camera.far=Math.max(6000,need*1.25); camera.updateProjectionMatrix(); } }
 /* test hook (read-only): where the blank, the tool and the visible 3-D view are, in client px */
 UIAPI.framing=()=>{ const g=gfxEl.getBoundingClientRect(), fp=framePoints(), dock=isPhone()?$('dock').getBoundingClientRect().top:innerHeight;
   const rect=P=>{ if(!P.length) return null; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -2067,7 +2091,7 @@ function tick(now){
     hdrStat();
     $('ovl-r').innerHTML=`${S.view} · ${S.speed?S.speed+'×':'MAX'}<br>${fmtT(S.t)} / ${fmtT(S.total)}<br>OVR <b>${S.ovr}%</b>`;
     if(!ovlPainted){ ovlPainted=true; if(viewFitted) fitCamera(); } }   // the first fit ran before the overlays had text
-  controls.update();
+  controls.update(); fitClip();                          // the far plane follows a zoom out
   if(CO) try{ CO.update(); }catch(e){}
   if(window.TNC_HOLDERVIEW) TNC_HOLDERVIEW.apply(toolHolder,SET?SET.get('holder'):'show',S.running,THREE);   // drawing only: the engine still checks HOLDER / VICE_HOLDER
   const shown=frameShown();
