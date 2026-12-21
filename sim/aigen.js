@@ -786,6 +786,8 @@ var TNC_AIGEN = (function () {
       if (r.errors.length) return null;
       return window.TNC_PART.compare(ex.spec, r, window.TNC_SIM.expand(r));
     }
+    /* the loaded result also goes to TNC-SIMULATOR/AI-GEN as before the redesign (restored.js, docs/FEATURE_MAP.md) */
+    function kept(name) { if (window.TNC_RESTORED) window.TNC_RESTORED.aiLoaded(name); return name; }
     function names() { return Object.keys((ui.state.pgms || {})[ui.state.machine] || {}); }
     function closeDialog() { var x = document.querySelector('#m-new [data-close]'); if (x && !document.getElementById('m-new').hidden) x.click(); }
     var host = {
@@ -796,12 +798,12 @@ var TNC_AIGEN = (function () {
       active: function () { return ui.program.name; },
       base: function () { var p = ui.program; return p && p.name ? { name: p.name, text: p.text } : null; },
       /* the program the job started from gets the result as one undo step (ui.js changeProgram): Ctrl+Z gives the original back */
-      change: function (name, program) { closeDialog(); return ui.changeProgram(name, program); },
+      change: function (name, program) { closeDialog(); return kept(ui.changeProgram(name, program)); },
       /* the way "New program" does it: a new name, the program added and opened; the one on screen before stays as it is */
       load: function (program) {
         var base = programBase(program);
         closeDialog();
-        return ui.addProgram(base, program);
+        return kept(ui.addProgram(base, program));
       },
       pick: {
         get: function () { try { return window.localStorage.getItem(MODEL_PICK); } catch { return null; } },

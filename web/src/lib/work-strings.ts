@@ -21,6 +21,7 @@ const sv = {
   noServer: 'TNC-servern svarar inte',
   noServerWhy: 'Servern svarar inte på /api/v1. Biblioteket, verktygstabellerna och kontona behöver den.',
   noServerGo: 'Öppna maskinen',
+  onScreen: (n: string, m: string) => `På skärmen: ${n} · TNC ${m}`,
 };
 
 const en: typeof sv = {
@@ -42,6 +43,7 @@ const en: typeof sv = {
   noServer: 'The TNC server does not answer',
   noServerWhy: 'The server does not answer at /api/v1. The library, tool tables and accounts need it.',
   noServerGo: 'Open the machine',
+  onScreen: (n, m) => `On screen: ${n} · TNC ${m}`,
 };
 
 const sr: typeof sv = {
@@ -63,6 +65,7 @@ const sr: typeof sv = {
   noServer: 'TNC server ne odgovara',
   noServerWhy: 'Server ne odgovara na /api/v1. Biblioteka, tabele alata i nalozi zavise od njega.',
   noServerGo: 'Otvori mašinu',
+  onScreen: (n, m) => `Na ekranu: ${n} · TNC ${m}`,
 };
 
 /** Every table by language. Swedish is the reference: tests/play/strings.test.ts fails when another one lacks a key. */

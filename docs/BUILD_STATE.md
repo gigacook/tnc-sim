@@ -82,7 +82,6 @@ sim -> app
 | No live provider test of the AI | docs/AI_API.md: "No test calls the real OpenRouter" | owner decision: needs a key and credit |
 | The old AI pass-through (`/api/ai/v1`) and `sim/ai.js` are still shipped | docs/AI_API.md, first section; `build.py` module list | `sim/ai.js` stays on purpose (the AI view takes its system prompt from it); it has no key test any more. Open: whether the pass-through itself is still wanted. The server still answers `GET /api/ai/v1/key` in OpenRouter's shape, which only `server/crates/tnc-server/tests/api.rs` calls |
 | WebKit is not installed for Playwright on this machine | browser suite: "SKIP [webkit] all checks" | install it or keep Chromium only here (CI runs both) |
-| Feature map: six old functions not found in the new interface | [FEATURE_MAP.md](FEATURE_MAP.md), section NOT FOUND | decide per row: restore or record as removed |
 ## Blockers
 none
 

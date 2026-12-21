@@ -283,6 +283,8 @@ const UIAPI={ THREE, scene, camera, renderer, controls, lights:{key:keyL,fill:fi
     showAlarm(snap?'crash':'warn',snap?'TOOL BROKEN':'SPINDLE STALLED',text); beep(snap?'crash':'warn');
     if(snap){ S.shake=REDUCED?0:1; if(FXO&&S.pos) try{ FXO.crash(toWorld(S.pos)); }catch(e){} } } };
 window.TNC_UI=UIAPI;
+/* restored.js (docs/FEATURE_MAP.md): a program written as a numbered listing into TNC-SIMULATOR/<kind>; the AI result's copy in AI-GEN */
+UIAPI.saveListing=(name,kind)=>{ const t=pg()[name]; if(t==null) return false; download(name,new Blob([listing(t)],{type:'text/plain'}),kind); return true; };
 
 let world=null, partRoot=null, toolRoot=null, rig=null, stockH=null;
 let gStock=null, gSkirt=null, gFloor=null, gPath=null, gTool=null, toolCutter=null, toolHolder=null, curToolT=null;

@@ -27,6 +27,8 @@ export function Work() {
   const { open, setOpen, toggle } = useDisclosure();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string; id?: string } | null>(null);
+  // the program "Save to library" stores (the old /simulator toolbar's "On screen" line), from the simulator's messages
+  const [onScreen, setOnScreen] = useState<{ name: string; machine: string } | null>(null);
   const t = WORK_STRINGS[lang];
   // the language on screen, known at once: a bridge message and the storage event of the same change arrive
   // one after the other, before React has drawn the first
@@ -48,7 +50,11 @@ export function Work() {
       b.plan(p);
     });
     const offReady = b.on('tnc:ready', () => b.plan(paid));
+    const offSelected = b.on('tnc:selected', (m) => setOnScreen({ name: m.name, machine: m.machine }));
+    const offChanged = b.on('tnc:changed', (m) => setOnScreen({ name: m.name, machine: m.machine }));
     return () => {
+      offSelected();
+      offChanged();
       offSettings();
       offStore();
       offPlan();
@@ -70,6 +76,15 @@ export function Work() {
       else root.dataset.theme = before;
     };
   }, []);
+
+  // the menu opens: ask the simulator which program is on screen (the first one is opened before any message is heard)
+  useEffect(() => {
+    if (!open) return;
+    bridge.current
+      ?.current()
+      .then((p) => setOnScreen({ name: p.name, machine: p.machine }))
+      .catch(() => {});
+  }, [open]);
 
   async function store() {
     setBusy(true);
@@ -117,6 +132,7 @@ export function Work() {
           </button>
           {open && (
             <nav id="work-menu" className="work-menu-list" aria-label={t.menu}>
+              <p id="work-onscreen">{onScreen && t.onScreen(onScreen.name, onScreen.machine)}</p>
               {user ? (
                 <>
                   <Link to="/library">{t.library}</Link>
