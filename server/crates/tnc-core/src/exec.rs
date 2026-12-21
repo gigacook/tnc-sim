@@ -86,8 +86,10 @@ pub struct Mach {
     pub probe: Option<[f64; 3]>, // f rapid clr (NaN = missing)
 }
 
+/// block_skip: the OPTIONAL BLOCK SKIP soft key (manual 11.6, p. 415). ON = blocks that begin with "/" are left out
+/// (TOOL DEF blocks still run); OFF = they run like any other block. The manual names no default; OFF is ours (placeholder BS1).
 #[derive(Clone, Debug)]
-pub struct Opts { pub tools: Option<Vec<ToolEntry>>, pub mach: Mach, pub holder_a: Option<f64>, pub auto_tools: bool, pub programs: HashMap<String, String> }
+pub struct Opts { pub tools: Option<Vec<ToolEntry>>, pub mach: Mach, pub holder_a: Option<f64>, pub auto_tools: bool, pub programs: HashMap<String, String>, pub block_skip: bool }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MK { Rapid, Feed, Arc }
@@ -176,6 +178,8 @@ pub struct St<'a> {
     cap_xf: Xf,
     /// CALL PGM / cycle 12: the programs the caller passed (upper-case names), main-program nesting depth
     programs: HashMap<String, String>, pgm_depth: usize,
+    /// OPTIONAL BLOCK SKIP (p. 415): leave out the blocks that begin with "/"
+    block_skip: bool,
 }
 
 fn fail(st: &mut St, bi: usize, msg: &str) {
@@ -1626,7 +1630,7 @@ fn call_pgm(st: &mut St, bi: usize, raw: &str) {
     std::mem::swap(&mut *st.blocks, &mut blocks); std::mem::swap(&mut st.labels, &mut labels);
     st.pgm_depth += 1;
     let last = st.blocks.len() as isize - 1;
-    exec_range(st, 0, last, 0);
+    exec_range(st, 0, last, 0, Scope::Main);
     st.pgm_depth -= 1;
     std::mem::swap(&mut *st.blocks, &mut blocks); std::mem::swap(&mut st.labels, &mut labels);
     for m in st.moves[n_mv..].iter_mut() { match m { Item::M(m) => m.block = bi as f64, Item::K(k) => k.block = bi as f64 } }
@@ -1635,8 +1639,14 @@ fn call_pgm(st: &mut St, bi: usize, raw: &str) {
     for (b, m) in errs { let n = blocks.get(b).and_then(|x| x.n).map(|n| format!(" {}", js::num_str(n))).unwrap_or_default(); fail(st, bi, &format!("{name}{n}: {m}")); }
 }
 
-fn exec_range(st: &mut St, from: usize, to: isize, depth: i32) {
+/// What a range of blocks runs: the main program, a subprogram (called with CALL LBL, it runs until a LBL 0 returns,
+/// p. 342-343) or one repeat of a program section (LBL .. CALL LBL REP, p. 344).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Scope { Main, Sub, Rep }
+
+fn exec_range(st: &mut St, from: usize, to: isize, depth: i32, scope: Scope) {
     if depth > MAX_DEPTH { st.abort = true; fail(st, from, "EXCESSIVE SUBPROGRAM NESTING"); return; }
+    let mut to = to;
     let mut i = from as isize;
     while i <= to && !st.abort && !st.done {
         let iu = i as usize;
@@ -1644,6 +1654,8 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32) {
         st.steps += 1;
         if st.steps > MAX_STEPS { st.abort = true; fail(st, iu, "EXCESSIVE SUBPROGRAM NESTING"); return; }
         let kind = st.blocks[iu].kind;
+        // 11.6 (p. 415): with OPTIONAL BLOCK SKIP on, a block that begins with "/" is passed over; TOOL DEF still runs
+        if st.block_skip && kind != Kind::ToolDef && st.blocks[iu].args.truthy("skip") { i += 1; continue; }
         if !(kind == Kind::CyclParm && !st.blocks[iu].args.truthy("dot")) && st.exec.len() < 400000 { st.seq = st.exec.len() as f64; st.exec.push(iu); }
         if kind == Kind::Blank || kind == Kind::Comment { i += 1; continue; }
         if st.blocks[iu].error.as_deref().map(|e| !e.is_empty()).unwrap_or(false) { i += 1; continue; }
@@ -1717,13 +1729,13 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32) {
                 if !rep_prog { rep = 1.0; }
                 if rep_prog && target < iu {
                     let mut k = 0.0;
-                    while k < rep && !st.abort && !st.done { exec_range(st, target + 1, iu as isize - 1, depth + 1); k += 1.0; }
+                    while k < rep && !st.abort && !st.done { exec_range(st, target + 1, iu as isize - 1, depth + 1, Scope::Rep); k += 1.0; }
                 } else {
                     let mut end = st.blocks.len() as isize - 1;
                     for j in target + 1..st.blocks.len() { if st.blocks[j].kind == Kind::LblEnd { end = j as isize; break; } }
                     let n = js::max(1.0, rep);
                     let mut k2 = 0.0;
-                    while k2 < n && !st.abort && !st.done { exec_range(st, target + 1, end, depth + 1); k2 += 1.0; }
+                    while k2 < n && !st.abort && !st.done { exec_range(st, target + 1, end, depth + 1, Scope::Sub); k2 += 1.0; }
                 }
             }
             Kind::Fn | Kind::Formula => do_fn(st, iu),
@@ -1732,9 +1744,17 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32) {
                     let lbl = Lbl::from_v(st.blocks[iu].args.get("lbl").unwrap_or(&V::Null));
                     match st.labels.get(&lbl.key()).copied() {
                         None => fail(st, iu, "LABEL NUMBER NOT FOUND"),
+                        // 10.6 (p. 364): the TNC "continues the program at the label". Jumping to the label that
+                        // opened this subprogram or section (it lies just before `from`) is an ordinary loop. In a
+                        // subprogram the program goes on from the label wherever it is, until a LBL 0 returns (p. 342).
+                        // Only a jump out of a section repeat while it repeats is refused: the repeat counter lives
+                        // in the CALL LBL REP block and the simulator does not follow it out (placeholder JR1: the
+                        // control's behaviour there is not in the 426/430 sources; the message is ours).
                         Some(jt) => {
-                            if (jt as isize) < from as isize || (jt as isize) > to { fail(st, iu, "JUMP TO LABEL NOT PERMITTED"); st.abort = true; return; }
-                            i = jt as isize;
+                            let jt = jt as isize;
+                            if jt >= from as isize - 1 && jt <= to { i = jt; }
+                            else if scope != Scope::Rep { i = jt; to = st.blocks.len() as isize - 1; }
+                            else { fail(st, iu, "JUMP TO LABEL NOT PERMITTED"); st.abort = true; return; }
                         }
                     }
                 }
@@ -2200,6 +2220,7 @@ pub fn compile(blocks: &mut Vec<Block>, opts: &Opts) -> Compiled {
         tool_table: opts.tools.clone().unwrap_or(builtin), mach: opts.mach.clone(), arc_tol: js::or(opts.mach.arc_tol, ARC_TOL), holder: opts.holder_a, auto_tools: opts.auto_tools,
         labels: HashMap::new(), comment_tools: HashMap::new(), auto_feed: f64::NAN,
         cap: false, sl_labels: None, sl_data: None, cap_xf: Xf { s: 1.0, ..Default::default() }, programs: opts.programs.clone(), pgm_depth: 0,
+        block_skip: opts.block_skip,
     };
     // 10.10 preassigned before any TOOL CALL / M: no tool axis, no spindle status, coolant off, MP 7430 overlap
     st.q.set(109.0, -1.0); st.q.set(110.0, -1.0); st.q.set(111.0, 0.0); st.q.set(112.0, js::or(st.mach.pocket_k, 0.7));
@@ -2220,7 +2241,7 @@ pub fn compile(blocks: &mut Vec<Block>, opts: &Opts) -> Compiled {
         }
     }
     let last = st.blocks.len() as isize - 1;
-    exec_range(&mut st, 0, last, 0);
+    exec_range(&mut st, 0, last, 0, Scope::Main);
     contour_pass(&mut st);
 
     let mut first: isize = -1;

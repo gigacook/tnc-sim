@@ -139,6 +139,10 @@ pub fn analyse(st: &St, segs: &[Seg], g: &Grid, s_max: f64, v: &Vice) -> (Vec<Ev
         let step = js::max(0.3, js::min(s.tool_r * 0.45, 1.5));
         let n = js::max(1.0, js::ceil(s.len / step));
         let mut i = 0.0;
+        // the first move leaves the simulator's start point (the datum), not a real tool position: when the blank's
+        // top lies above the datum (BLK FORM Z+1) the start sits "in" the blank. Those leading samples are not a
+        // rapid into material; the check starts once the tool is clear.
+        let mut start_in = idx == 0;
         while i <= n {
             let u = i / n; let t = s.t0 + (s.t1 - s.t0) * u;
             let p = P { x: s.a.x + (s.b.x - s.a.x) * u, y: s.a.y + (s.b.y - s.a.y) * u, z: s.a.z + (s.b.z - s.a.z) * u };
@@ -152,7 +156,9 @@ pub fn analyse(st: &St, segs: &[Seg], g: &Grid, s_max: f64, v: &Vice) -> (Vec<Ev
             }
             let mut hm = Full { hm: &mut hmv, nx };
             if s.rapid {
-                if stock::probe(&mut hm, st, g, &tool, &p, &ax) { add(&mut ev, "RAPID_IN_MATERIAL", "crash", s, idx, t, &p, ""); break; }
+                let hit = stock::probe(&mut hm, st, g, &tool, &p, &ax);
+                if hit && !start_in { add(&mut ev, "RAPID_IN_MATERIAL", "crash", s, idx, t, &p, ""); break; }
+                if !hit { start_in = false; }
                 i += 1.0; continue;
             }
             if ax.is_some() || inside(&p, s.tool_r) {

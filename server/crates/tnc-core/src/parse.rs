@@ -274,16 +274,30 @@ re!(re_fmax_auto, r"^F?(MAX|AUTO)$");
 
 fn word_tail(s: &str) -> Vec<&str> { js::words(s) }
 
+/// 11.6 (p. 415): a block that begins with "/" can be skipped. The control's listing writes the slash before the
+/// block number ("/20  STOP"); typed in, it stands before the word ("20 /STOP", "/STOP"). Returns the line without
+/// the slash (block number kept) and whether there was one.
+fn strip_skip(t: &str) -> (String, bool) {
+    if let Some(r) = t.strip_prefix('/') { return (r.trim_start_matches(js::is_ws).to_string(), true); }
+    if let Some(e) = lead_num(t) {
+        if let Some(r) = t[e..].strip_prefix('/') { return (format!("{}{}", &t[..e], r.trim_start_matches(js::is_ws)), true); }
+    }
+    (t.to_string(), false)
+}
+
 pub fn parse_line(raw: &str, idx: usize) -> Block {
-    // block.raw: trimmed, a listing's own leading number dropped when a word / comment follows
-    let t = js::trim(raw);
+    // block.raw: trimmed, a listing's own leading number dropped when a word / comment follows; a skip slash stays in front
+    let (t, skip) = strip_skip(js::trim(raw));
+    let t = t.as_str();
     let mut raw_s = t.to_string();
     if let Some(e) = lead_num(t) {
         if t[e..].starts_with(|c: char| c.is_ascii_alphabetic() || c == ';' || c == '*') { raw_s = t[e..].to_string(); }
     }
+    if skip { raw_s = format!("/{raw_s}"); }
     let mut b = Block { n: Some(idx as f64), raw: raw_s, kind: Kind::Unknown, args: Args::default(), indent: false, error: None, perr: None };
+    if skip { b.args.set("skip", V::Bool(true)); }
 
-    let tabs = raw.replace('\t', " ");
+    let tabs = t.replace('\t', " ");
     let mut line = js::trim(&tabs).to_string();
     if let Some(e) = lead_num(&line) { line = line[e..].to_string(); }
 

@@ -70,6 +70,14 @@ INTERPRETER:
   - Klartext parser/interpreter: L/C/CC/CR/CP/LP/CTP moves, RL/RR as real offset
     paths (not centreline), RND, CHF, CT, APPR/DEP, ZX/YZ plane arcs.
   - Q-parameter formulas FN 0-FN 19, jumps (FN 9, CALL LBL n REP), REP Q.
+    FN 9-12 go on at the label (p. 364): a subprogram may loop back to its
+    own label or jump anywhere and returns at the next LBL 0. Only a jump out
+    of a program section while it repeats is refused (the simulator does not
+    follow the REP count out).
+  - Optional block skip (p. 415): blocks that begin with "/" parse in the
+    control's listing form "/20  STOP" and as "20 /STOP"; the listing keeps
+    the slash. They run (skip off) unless the engine option block_skip is on;
+    TOOL DEF always runs. No soft key for it in the simulator yet.
   - Cycles: 1, 2, 4, 17, 18 (old-style); 7, 8, 9, 10, 11, 19, 32, 247 (non-motion:
     datum shift, mirror, rotation, scaling, tolerance, working plane, datum
     point); 200-215 (drilling/reaming/boring/tapping/slots); 220/221

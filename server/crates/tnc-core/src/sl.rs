@@ -75,7 +75,7 @@ fn capture(st: &mut St, bi: usize, lbl: f64, close: bool) -> Option<Sub> {
     st.rc = "R0".into(); st.rc_act = false;
     let n0 = st.moves.len();
     st.cap = true;
-    exec_range(st, target + 1, end, 1);
+    exec_range(st, target + 1, end, 1, Scope::Sub);
     st.cap = false;
     let mut items = st.moves.split_off(n0);
     // the TNC ignores F and M in contour subprograms (p. 285)

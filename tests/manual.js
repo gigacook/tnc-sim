@@ -2,7 +2,7 @@
    chapter 6 "Programming contours". Expected tool-centre geometry is derived from the
    manual's rules: RL/RR offset by R, transitional arcs at outside corners, APPR/DEP on
    the tool-centre path.   Run:  node tests/manual.js                                  */
-const { TNC } = require('../sim/engine.js'), TNC_DIALOGS = require('../sim/dialogs.js');
+const { TNC, TNC_SIM } = require('../sim/engine.js'), TNC_DIALOGS = require('../sim/dialogs.js');
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log('  FAIL ' + msg); } };
 const near = (a, b, e = 1e-3) => Math.abs(a - b) <= e;
@@ -845,6 +845,24 @@ console.log('SL cycles 14, 20-25 (8.6, p. 284-307): contour geometry from subpro
     const d = Math.min(...cut.map(m => dseg(m, x, y)));
     ok(!r.errors.length && d <= (w - 10) / 2 + 0.01 && ms < 5000, `a ${w} mm strip (R5 tool) next to an island in a ${size} mm pocket is cut: nearest path ${d.toFixed(3)} mm from its centre line, ${ms} ms ${r.errors.map(e => e.msg)}`);
   }
+  /* 11.6 (p. 415): blocks that begin with "/" run with OPTIONAL BLOCK SKIP off and are passed over with it on. The
+     control's own listing puts the slash before the block number ("/7  STOP"); the listing keeps showing it */
+  // built on hd (not a literal whole program), so the golden record's harvest and random pool stay as they are
+  const sk = hd + '/6  L X+20 R0 FMAX\n/7  STOP\n8 /L Y+30 R0 FMAX\n9  L Z+60 R0 FMAX\nEND PGM X MM';
+  r = TNC.run(sk);
+  const slash = r.blocks.filter(b => b.raw.startsWith('/'));
+  ok(!r.errors.length && slash.map(b => b.raw).join('|') === '/L X+20 R0 FMAX|/STOP|/L Y+30 R0 FMAX' && slash.map(b => b.n).join() === '6,7,8' && r.moves.length === 4,
+    'block skip off: the three "/" blocks parse, keep their slash and numbers 6 7 8, and run: ' + r.errors.map(e => e.msg));
+  r = TNC.run(sk, { blockSkip: true });
+  ok(!r.errors.length && r.moves.length === 2 && !r.moves.some(m => near(m.to.x, 20) || near(m.to.y, 30)), 'block skip on: the "/" blocks are left out (2 moves, no X20, no Y30)');
+  /* 10.6 (p. 364): FN 11 continues the program at the label. A subprogram called with CALL LBL that loops back to its
+     own label is ordinary on the control (p. 342-343); it ran once as part of another subprogram and failed when called directly */
+  r = TNC.run(hd + 'Q1 = 3\nCALL LBL 1\nQ1 = 2\nCALL LBL 101\nL Z+100 R0 FMAX M2\nLBL 1\nLBL 101\nL IX+1 R0 F100\nQ1 = Q1 - 1\nFN 11: IF +Q1 GT +0 GOTO LBL 101\nLBL 0\nEND PGM X MM');
+  ok(!r.errors.length && r.moves.filter(m => m.kind !== 'rapid').length === 5 && near(r.moves[r.moves.length - 1].to.z, 100), 'FN 11 back to the label of the called subprogram loops (3 + 2 passes, then M2): ' + r.errors.map(e => e.msg));
+  /* the start point is the datum, not a real tool position: a blank whose top lies above it (BLK FORM Z+1) is no rapid into material on the first retract */
+  r = TNC.run(hd.replace('Y+100 Z+0', 'Y+100 Z+1').replace('L X+0 Y+0 Z+50 R0 FMAX', 'L Z+50 R0 FMAX') + 'L X+50 Y+50 R0 FMAX\nL Z-2 R0 FMAX\nEND PGM X MM');
+  { const ex = TNC_SIM.expand(r), ev = TNC_SIM.analyse(r, ex, TNC_SIM.grid(r.stock, ex.segs)).filter(e => e.code === 'RAPID_IN_MATERIAL');
+    ok(ev.length === 1 && r.blocks[ev[0].block].raw === 'L Z-2 R0 FMAX', 'BLK FORM Z+1: the first retract from the datum is clear, the later rapid to Z-2 is still a crash: ' + ev.map(e => e.block)); }
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL MANUAL EXAMPLES PASS');
