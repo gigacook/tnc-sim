@@ -13,6 +13,7 @@ import { Pad } from './Pad';
 import { Panel } from './Panel';
 import { SECRETS, type SecretId } from './secrets';
 import type { Key, T } from './strings';
+import { envLabel } from './env-strings';
 import { at } from '../lib/base';
 import { followPlan } from '../kit-tnc/follow-plan';
 
@@ -744,7 +745,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
               {seg('c.lang', settings.lang, LANGS, (k) => LANG_NAMES[k], (lang) => setting({ lang }))}
               {seg('c.quality', settings.quality, ['low', 'medium', 'high'] as const, (k) => t(`c.q.${k}`), (quality) => setting({ quality }))}
               {seg('c.motion', settings.motion, ['full', 'reduced'] as const, (k) => t(`c.m.${k}`), (motion) => setting({ motion }))}
-              {seg('c.env', settings.env, ['cold-steel', 'workshop-night', 'black'] as const, (k) => t(`c.e.${k}`), (env) => setting({ env }))}
+              {seg('c.env', settings.env, ['cold-steel', 'workshop-night', 'black'] as const, (k) => envLabel(settings.lang, k), (env) => setting({ env }))}
               {onOff('c.sound', settings.sound, (sound) => setting({ sound }))}
               {onOff('c.captions', prefs.captions, (captions) => updatePrefs({ captions }))}
               {onOff('c.boss', prefs.npc.boss, (boss) => updatePrefs({ npc: { ...prefs.npc, boss } }))}
