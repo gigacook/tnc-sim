@@ -1,0 +1,64 @@
+# Release: runs ONLY by hand (Actions -> Release -> Run workflow) or when a version tag vX.Y.Z is pushed. Never on a plain push.
+# A new version: `npm run release -- --bump X.Y.Z`, commit, push, then run this workflow (or push the tag vX.Y.Z).
+# It builds the Windows installer the same way the CI desktop job does (unsigned), then runs the one release command
+# (scripts/release.mjs), which checks the versions agree, writes the zip + SHA256SUMS and the winget manifests with the real
+# installer hash. Everything is uploaded as a workflow artifact. A GitHub release is only made as a DRAFT (on a tag push,
+# or by hand with draft = true); the owner publishes it, and sends the winget manifests to microsoft/winget-pkgs as a PR.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Also create a DRAFT GitHub release (v<version>) with the files"
+        type: boolean
+        default: false
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write # only used by the draft release step
+
+jobs:
+  windows:
+    name: Windows installer, zip and winget manifests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\nweb/package-lock.json" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop/src-tauri }
+      - run: npm ci
+      - name: Release command unit tests
+        run: node --test tests/release.test.mjs
+      - name: Versions agree (and match the tag on a tag push)
+        run: node scripts/release.mjs --check
+      - name: tauri build (unsigned, as in CI)
+        working-directory: desktop
+        run: npx tauri build --ci
+      - name: Release files (zip, SHA256SUMS, winget manifests with the real hash)
+        run: node scripts/release.mjs
+      - name: Version
+        id: v
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ steps.v.outputs.version }}
+          path: |
+            dist/release/${{ steps.v.outputs.version }}/
+            packaging/winget/manifests/
+          if-no-files-found: error
+      - name: Draft GitHub release (not published)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.draft
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=${{ steps.v.outputs.version }}
+          d=dist/release/$v
+          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "v$v" \
+            --notes "Unsigned Windows installer, the offline single-file simulator (in the zip) and SHA-256 sums. Winget manifests are in the workflow artifact." \
+            "$d/tnc-sim_${v}.zip" "$d/tnc-sim_${v}_x64-setup.exe" "$d/SHA256SUMS.txt"

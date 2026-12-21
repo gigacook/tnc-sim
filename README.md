@@ -110,6 +110,16 @@ The interface comes in Swedish, English and Serbian; Swedish is the default. The
 
 An educational simulator. It is not affiliated with HEIDENHAIN and is not for verifying programs for real machines. Works in a browser on Windows, macOS and Linux; the desktop app and the server are optional. MIT licence, see [LICENSE](LICENSE).
 
+### Releasing a new version
+
+1. `npm run release -- --bump 0.2.0` writes the version into `package.json` (the one source) and the desktop files that follow it.
+2. Commit and push, then run the **Release** workflow on GitHub (Actions → Release → Run workflow), or push the tag `v0.2.0`.
+3. The workflow builds the Windows installer, runs `node scripts/release.mjs` and uploads the zip, `SHA256SUMS.txt` and the winget manifests; on a tag it makes a **draft** release.
+4. Locally, `npm run release` writes the same into `dist/release/<version>/` and `packaging/winget/manifests/`; `npm run release:check` only checks, `--dry-run` lists what it would write.
+5. Publish the draft release, then send the manifests folder as a pull request to `microsoft/winget-pkgs`.
+
+Still needs the owner: a code-signing certificate (the installer is unsigned, so Windows SmartScreen warns); the Mac build needs a Mac (and an Apple certificate to sign it); the winget submission is a pull request to `microsoft/winget-pkgs` that the owner sends.
+
 made by gigacook — per libertatem claritas vincit
 
 ## The gigacook kit

@@ -6,6 +6,9 @@
   "license": "MIT",
   "scripts": {
     "render:hero": "node media/landing-hyperframes/render.mjs",
+    "release": "node scripts/release.mjs",
+    "release:check": "node scripts/release.mjs --check",
+    "test:release": "node --test tests/release.test.mjs",
     "build:sim": "python3 build.py",
     "test:manual": "node tests/manual.js",
     "test:ui": "node tests/ui/run.mjs",
