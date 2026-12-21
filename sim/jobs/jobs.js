@@ -76,6 +76,7 @@ var TNC_JOBS = (function () {
     return t != null && v && v.edits ? applyEdits(t, v.edits, 'vary(' + seed + ')') : t;
   }
   function program(job, stage, seed) {
+    /* part.text: a job that carries its own program (jobs 17-20: no showcase file); both sources are read by referenceText */
     let ref = referenceText(job, seed);
     if (ref == null) return null;
     if (!stage || stage === 'reference') return ref;
@@ -188,10 +189,14 @@ var TNC_JOBS = (function () {
     out.seconds = r.stats.cycleTime;
     out.blank = { x: [st.x0, st.x1], y: [st.y0, st.y1], z: [st.z0, st.z1] };
     /* per tool: the box the cutter's edge swept while feeding below the blank top, and the deepest point */
+    out.process = {};             // per tool, while it cut: the highest cutting speed (m/min) and whether it cut dry
     ex.segs.forEach(function (s) {
       if (s.kind !== 'feed' || s.probe || !s.spindle) return;
       [s.a, s.b].forEach(function (q) {
         if (!(q.z < st.z1 - 1e-6)) return;
+        if (!out.process[s.tool]) out.process[s.tool] = { vc: 0, dry: false };
+        const p = out.process[s.tool];
+        p.vc = Math.max(p.vc, r3(Math.PI * 2 * s.toolR * Math.abs(s.spindle) / 1000)); if (!s.coolant) p.dry = true;
         if (!out.env[s.tool]) out.env[s.tool] = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity };
         const e = out.env[s.tool];
         e.x0 = Math.min(e.x0, q.x - s.toolR - st.x0); e.x1 = Math.max(e.x1, q.x + s.toolR - st.x0);
@@ -229,7 +234,7 @@ var TNC_JOBS = (function () {
   }
 
   /* ---------- the faults, named. Order = what stops the job first. ---------- */
-  let LAYERS = { ERROR: 1, CRASH: 1, NOT_FINISHED: 1, CHIP_LOAD: 1, WARNING: 1, NOT_CUT: 2, OFFSET: 2, FORM: 2, SIZE: 2, POSITION: 2, DEPTH: 3, TIME: 4 };
+  let LAYERS = { ERROR: 1, CRASH: 1, NOT_FINISHED: 1, CHIP_LOAD: 1, WARNING: 1, NOT_CUT: 2, OFFSET: 2, FORM: 2, SIZE: 2, POSITION: 2, DEPTH: 3, SPEED: 4, COOLANT: 4, TIME: 4 };
   /* an edge of a feature (a wall or a side of the box), as opposed to a centre */
   function edge(r) { return r.what === 'wall' || /^[xy][01]$/.test(r.what); }
   function faults(job, ins) {
@@ -282,6 +287,13 @@ var TNC_JOBS = (function () {
     ins.rows.filter(function (r) { return r.kind === 'depth' && !r.ok; }).forEach(function (r) {
       f.push({ code: 'DEPTH', row: r.id, measured: r.measured, nominal: r.nominal, tol: r.tol });
     });
+    /* a job that names its material's limits (job.process, jobs 19-20): cutting speed per tool, and coolant on every cut */
+    let pr = job.process;
+    if (pr) Object.keys(ins.process || {}).forEach(function (t) {
+      let p = ins.process[t], vmax = pr.vcMax && pr.vcMax[t];
+      if (vmax && p.vc > vmax + 1e-9) f.push({ code: 'SPEED', tool: +t, vc: p.vc, max: vmax });
+      if (pr.coolant && p.dry) f.push({ code: 'COOLANT', tool: +t });
+    });
     let max = maxCycle(job);
     if (ins.seconds != null && ins.seconds > max + 1e-9) f.push({ code: 'TIME', seconds: ins.seconds, max: max });
     return f;
@@ -295,7 +307,7 @@ var TNC_JOBS = (function () {
     if (!u) throw new Error('job ' + job.id + ': no unit ' + unitIndex);
     let ins = inspect(job, text, seed), all = faults(job, ins);
     let seen = all.filter(function (f) { return LAYERS[f.code] <= u.layer; });
-    let broken = all.filter(function (f) { return f.code === 'CHIP_LOAD'; }).length ? 1 : 0;
+    let broken = all.filter(function (f) { return f.code === 'CHIP_LOAD' || f.code === 'SPEED' || f.code === 'COOLANT'; }).length ? 1 : 0;
     /* scrap is about the part, whatever the unit has looked at so far: stopped, broken or a dimension out */
     let partBad = all.some(function (f) { return f.code !== 'TIME'; });
     return { job: job.id, unit: u.id, pass: seen.length === 0, faults: seen, fault: seen[0] || null,
