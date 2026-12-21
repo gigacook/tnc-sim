@@ -1,19 +1,21 @@
 /* ============================================================
    TNC_HOLDERVIEW — hide the tool holder (P3 part 3). Presentation only.
-   The setting `holder` (settings.js): 'show' (default) | 'hide' | 'outline'. While the program runs the holder is not
-   drawn ('hide') or drawn as a thin outline ('outline'); stopped, it is drawn as always, so the setup stays readable.
+   The setting `holder` (settings.js): 'show' (default) | 'hide' | 'outline'. The holder is not drawn ('hide') or drawn
+   as a thin outline ('outline') ALWAYS: running, stopped, single block and test run alike, so a person who chose
+   "no holder" never sees it come back (until 2026-12-21 it came back whenever the program stopped).
    The crash check never looks here: the engine checks the holder (codes HOLDER and VICE_HOLDER in
    server/crates/tnc-core/src/sim.rs) from the tool table and the holder size, drawn or not.
-   ui.js calls apply() once per frame and cycles the setting with the O key.
+   ui.js calls apply() once per frame (and hides the holder's label with it), cycles the setting with the O key and
+   shows it as the "Tool holder" choice under the 3-D view and in Settings, Look.
    ============================================================ */
 var TNC_HOLDERVIEW = (function () {
   'use strict';
   var MODES = ['show', 'hide', 'outline'];
 
-  /* what the holder looks like now: 'solid', 'none' or 'outline' */
-  function state(mode, running) {
-    if (!running || mode === 'show' || MODES.indexOf(mode) < 0) return 'solid';
-    return mode === 'hide' ? 'none' : 'outline';
+  /* what the holder looks like: 'solid', 'none' or 'outline' (the setting alone decides; running or not plays no part) */
+  function state(mode) {
+    if (mode === 'hide') return 'none';
+    return mode === 'outline' ? 'outline' : 'solid';
   }
 
   /* one thin edge outline per mesh of the holder, made the first time it is needed and kept on the holder */
@@ -35,9 +37,9 @@ var TNC_HOLDERVIEW = (function () {
   }
 
   /* apply the setting to one holder (THREE.Object3D) for this frame; returns the state drawn */
-  function apply(holder, mode, running, THREE) {
-    if (!holder) return 'solid';
-    var s = state(mode, running);
+  function apply(holder, mode, THREE) {
+    var s = state(mode);
+    if (!holder) return s;
     if (holder.userData.tncHolderState === s) return s;
     holder.userData.tncHolderState = s;
     holder.visible = s !== 'none';

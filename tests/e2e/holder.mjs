@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /* The single-file simulator (index.html from build.py), opened from disk with every network request refused:
  *   1. it runs with NO account (P3 0b, rule 3): no login, no account screen, a program runs to its end;
- *   2. hide the tool holder (P3 part 3): the view setting and the O key; while the program runs the holder is not drawn
- *      ('hide') or drawn as a thin outline ('outline'); stopped it is drawn; and a holder crash (engine code HOLDER,
- *      server/crates/tnc-core/src/sim.rs) still fires and stops the machine while the holder is hidden.
+ *   2. hide the tool holder (P3 part 3; always since 2026-12-21): the choice under the 3-D view, the settings panel and the
+ *      O key; the holder is not drawn ('hide') or drawn as a thin outline ('outline') ALWAYS - stopped, running, single
+ *      block, test run - and its label goes with it; a holder crash (engine code HOLDER, server/crates/tnc-core/src/sim.rs)
+ *      still fires and stops the machine while the holder is hidden.
  *
  *   python build.py && node tests/e2e/holder.mjs        (KIT_SHOTS=<folder> puts the pictures there; else artifacts/holder)
  */
@@ -51,6 +52,9 @@ const holderNow = (page) => page.evaluate(() => {
   h?.traverse((o) => { if (o.name === 'holder-outline') { outline++; if (o.visible) outlineOn++; } });
   return { has: !!h, visible: !!h?.visible, outline, outlineOn, state: h?.userData.tncHolderState, running: TNC_UI.state.running, t: TNC_UI.state.t };
 });
+const frameDrawn = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+/* the keyboard belongs to the page, not to a control */
+const unfocus = (page) => page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
 
 try {
   /* ---- 1. the offline file runs with no account ---- */
@@ -75,9 +79,21 @@ try {
     await r.page.waitForTimeout(300);
     const ev = await r.page.evaluate(() => TNC_UI.state.events.map((e) => e.code + ':' + e.sev));
     c.ok(ev.includes('HOLDER:crash'), `[${w}] the check finds the holder crash with the holder hidden`, ev.join(' '));
+    await frameDrawn(r.page);
     const still = await holderNow(r.page);
-    c.ok(still.has && still.visible && !still.running, `[${w}] stopped: the holder is drawn (setting hide)`, JSON.stringify(still));
-    if (w === 1440) await r.page.screenshot({ path: join(OUT, `holder-shown-stopped-${w}.png`) });
+    c.ok(still.has && !still.visible && still.state === 'none' && !still.running, `[${w}] stopped: the holder is not drawn either (setting hide)`, JSON.stringify(still));
+    const label = await r.page.evaluate(() => [...document.querySelectorAll('#callouts *')].some((e) => /COLLET|ARBOR|PROBE BODY/.test(e.textContent || '') && e.getBoundingClientRect().left > -1000 && e.children.length === 0));
+    c.ok(!label, `[${w}] stopped: the holder's label is not shown with the holder hidden`);
+    if (w === 1440) await r.page.screenshot({ path: join(OUT, `holder-hidden-stopped-${w}.png`) });
+    /* single block (mode 3, S steps one block) and test run (mode 2): still not drawn */
+    await unfocus(r.page);
+    await r.page.keyboard.press('3'); await r.page.keyboard.press('s'); await r.page.waitForTimeout(400); await frameDrawn(r.page);
+    const single = await holderNow(r.page);
+    c.ok(!single.visible && single.state === 'none', `[${w}] single block: the holder is not drawn`, JSON.stringify(single));
+    await r.page.keyboard.press('Escape'); await r.page.keyboard.press('2'); await r.page.waitForTimeout(200); await frameDrawn(r.page);
+    const test = await holderNow(r.page);
+    c.ok(!test.visible && test.state === 'none', `[${w}] test run, stopped: the holder is not drawn`, JSON.stringify(test));
+    await r.page.evaluate(() => TNC_UI.exec('reset')); await r.page.waitForTimeout(200);
     await r.page.evaluate(() => { TNC_UI.state.speed = 1; TNC_UI.exec('start'); });
     await r.page.waitForFunction(() => TNC_UI.state.running && TNC_UI.state.t > 0.2, null, { timeout: 15000 }).catch(() => {});
     await r.page.waitForTimeout(150);
@@ -91,17 +107,20 @@ try {
       alarm: document.getElementById('alarm').hidden ? '' : document.getElementById('alarm').textContent, t: TNC_UI.state.t, total: TNC_UI.state.total }));
     c.ok(/CRASH/.test(end.state) && /HOLDER/.test(end.alarm) && end.t < end.total, `[${w}] the holder crash fires while hidden: CRASH, the holder alarm, the run stops at it`, JSON.stringify(end));
     if (w === 1440) await r.page.screenshot({ path: join(OUT, `holder-hidden-crash-${w}.png`) });
+    await frameDrawn(r.page);
     const after = await holderNow(r.page);
-    c.ok(after.visible && after.state === 'solid', `[${w}] stopped at the crash: the holder is drawn again`, JSON.stringify(after));
+    c.ok(!after.visible && after.state === 'none', `[${w}] stopped at the crash: the holder stays hidden (it does not come back)`, JSON.stringify(after));
     c.ok(r.errors.length === 0, `[${w}] no page errors`, r.errors.slice(0, 3).join(' | '));
     await r.ctx.close();
   }
 
-  /* ---- 2b. outline while running; shown means shown ---- */
+  /* ---- 2b. outline stopped and running; shown means shown ---- */
   for (const w of [1440, 390]) {
     r = await open({ holder: 'outline', w });
     await r.page.evaluate((p) => TNC_UI.open('SAFE', p, {}), SAFE);
-    await r.page.waitForTimeout(300);
+    await r.page.waitForTimeout(300); await frameDrawn(r.page);
+    const o0 = await holderNow(r.page);
+    c.ok(!o0.running && o0.visible && o0.state === 'outline' && o0.outline > 0 && o0.outlineOn === o0.outline, `[${w}] outline: stopped, the holder is a thin outline`, JSON.stringify(o0));
     await r.page.evaluate(() => { TNC_UI.state.speed = 1; TNC_UI.exec('start'); });
     await r.page.waitForFunction(() => TNC_UI.state.running && TNC_UI.state.t > 0.2, null, { timeout: 15000 }).catch(() => {});
     await r.page.waitForTimeout(150);
@@ -112,7 +131,9 @@ try {
 
     r = await open({ holder: 'show', w });
     await r.page.evaluate((p) => TNC_UI.open('SAFE', p, {}), SAFE);
-    await r.page.waitForTimeout(300);
+    await r.page.waitForTimeout(300); await frameDrawn(r.page);
+    const s0 = await holderNow(r.page);
+    c.ok(!s0.running && s0.visible && s0.state === 'solid', `[${w}] shown (default): stopped, the holder is drawn`, JSON.stringify(s0));
     await r.page.evaluate(() => { TNC_UI.state.speed = 1; TNC_UI.exec('start'); });
     await r.page.waitForFunction(() => TNC_UI.state.running && TNC_UI.state.t > 0.2, null, { timeout: 15000 }).catch(() => {});
     await r.page.waitForTimeout(150);
@@ -122,7 +143,7 @@ try {
     await r.ctx.close();
   }
 
-  /* ---- 3. the O key cycles; the settings panel has the switch ---- */
+  /* ---- 3. the O key cycles; the settings panel has the switch; the choice under the 3-D view ---- */
   r = await open();
   await r.page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
   await r.page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
@@ -137,13 +158,22 @@ try {
   const tab = r.page.locator('#set-tabs [data-tab="look"]');
   if (await tab.count()) await tab.click();
   await r.page.waitForTimeout(200);
-  const radios = await r.page.locator('[data-set="holder"] [role="radio"]').count();
+  const radios = await r.page.locator('#set-body [data-set="holder"] [role="radio"]').count();
   c.ok(radios === 3, 'settings, Look: the tool holder switch has three choices', String(radios));
   if (radios === 3) {
-    await r.page.locator('[data-set="holder"] [data-v="hide"]').click();
+    await r.page.locator('#set-body [data-set="holder"] [data-v="hide"]').click();
     c.ok(await r.page.evaluate(() => JSON.parse(localStorage.getItem('tnc.settings.v1')).holder === 'hide'), 'settings: choosing Hidden is stored');
     await r.page.screenshot({ path: join(OUT, 'holder-setting-1440.png') });
   }
+  await r.page.keyboard.press('Escape'); await r.page.waitForTimeout(200);
+  /* the visible choice under the 3-D view: a labelled radio group, the current one checked, a click stores it and the holder goes */
+  const vg = await r.page.evaluate(() => { const g = document.querySelector('#vlook [data-set="holder"]'), l = g && document.getElementById(g.getAttribute('aria-labelledby'));
+    return g ? { role: g.getAttribute('role'), name: l && l.textContent, shown: !!(g.offsetWidth && g.offsetHeight), radios: [...g.querySelectorAll('[role=radio]')].map((b) => b.dataset.v + ':' + b.getAttribute('aria-checked')).join() } : null; });
+  c.ok(vg && vg.role === 'radiogroup' && vg.name === 'Tool holder' && vg.shown && vg.radios === 'show:false,hide:true,outline:false', 'under the 3-D view: the Tool holder choice is in sight, named, and shows the stored Hidden', JSON.stringify(vg));
+  await r.page.locator('#vlook [data-set="holder"] [data-v="outline"]').click(); await frameDrawn(r.page);
+  const vo = await r.page.evaluate(() => ({ stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder, checked: document.querySelector('#vlook [data-set="holder"] [aria-checked="true"]').dataset.v, state: window.__holder && window.__holder.userData.tncHolderState }));
+  c.ok(vo.stored === 'outline' && vo.checked === 'outline' && vo.state === 'outline', 'under the 3-D view: choosing Outline stores it and draws the outline at once (stopped)', JSON.stringify(vo));
+  await r.page.screenshot({ path: join(OUT, 'holder-view-control-1440.png') });
   c.ok(r.errors.length === 0, 'key and settings: no page errors', r.errors.slice(0, 3).join(' | '));
   await r.ctx.close();
 } finally {

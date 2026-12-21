@@ -26,6 +26,12 @@
   /* warm dark neutrals (--gcw-*): theme "yellow", dark column */
   --gcw-canvas:#0D0C0A; --gcw-surface:#1E1C19; --gcw-hover:#262420; --gcw-elevated:#2E2B27; --gcw-fill:#3C3934; --gcw-line-subtle:#2A2824; --gcw-line:#3B3833;
   --gcc-canvas:#0B0B0D; --gcc-line:#2E2E33;   /* the cold neutrals again, for the environment preview */
+  /* black (--gck-*): environment "Black", the simulator's own colours before 2026-11-18 (git 0d2b033^: sim-shell.html :root,
+     scene 0x04070d, grid 0x1d3752 / 0x122437), the look the landing film (docs/hero/loop.mp4) was recorded with.  --gck-fill and
+     --gck-danger are new: a fill step between panel-2 and the lines, and a red that keeps 4.5:1 on the selected program line */
+  --gck-canvas:#04070D; --gck-surface:#161D29; --gck-elevated:#1E2733; --gck-fill:#243145; --gck-line-subtle:#122437; --gck-line:#1D3752; --gck-line-strong:#6A7A90;
+  --gck-ink:#F2F6FB; --gck-ink-2:#CDD8E6; --gck-muted:#A7B4C6; --gck-accent:#6FDCFF;
+  --gck-scr:#04121F; --gck-scr-2:#070B12; --gck-scr-hi:#0C2740; --gck-scr-line:#16405F; --gck-success:#63E6B0; --gck-warning:#FFB03A; --gck-danger:#FF8A80;
   /* end of the copied values: nothing below this line names a colour */
   --scr:var(--gcl-surface); --scr-2:var(--gcl-canvas); --scr-hi:var(--gcl-elevated); --scr-fill:var(--gcl-fill); --scr-line:var(--gcl-line); --scr-line-strong:var(--gcl-line-strong);
   --scr-ink:var(--gcl-ink); --scr-ink-2:var(--gcl-ink-2); --scr-muted:var(--gcl-muted); --scr-accent:var(--gcl-accent); --scr-accent-soft:var(--gcl-accent-soft);
@@ -68,6 +74,17 @@
 html[data-env="workshop-night"]{
   --gc-canvas:var(--gcw-canvas); --gc-surface:var(--gcw-surface); --gc-hover:var(--gcw-hover); --gc-elevated:var(--gcw-elevated); --gc-fill:var(--gcw-fill);
   --gc-line-subtle:var(--gcw-line-subtle); --gc-line:var(--gcw-line); --scene-tint:var(--gc-warning);
+}
+/* environment "Black": near-black scene with a faint navy grid, navy frame, and a dark program screen with light text (both skins;
+   :root[...] outranks html[data-skin="430"], which sets --scr). Contrast (WCAG 2.x) is listed in local/llm/dad-mail/done/L346.json */
+:root[data-env="black"]{
+  --gc-canvas:var(--gck-canvas); --gc-surface:var(--gck-surface); --gc-hover:var(--gck-elevated); --gc-elevated:var(--gck-elevated); --gc-fill:var(--gck-fill);
+  --gc-line-subtle:var(--gck-line-subtle); --gc-line:var(--gck-line); --gc-line-strong:var(--gck-line-strong);
+  --gc-ink:var(--gck-ink); --gc-ink-2:var(--gck-ink-2); --gc-muted:var(--gck-muted); --gc-accent:var(--gck-accent); --gc-focus:var(--gck-accent);
+  --scr:var(--gck-scr); --scr-2:var(--gck-scr-2); --scr-hi:var(--gck-scr-hi); --scr-fill:var(--gck-scr-2); --scr-line:var(--gck-scr-line); --scr-line-strong:var(--gck-line-strong);
+  --scr-ink:var(--gck-ink); --scr-ink-2:var(--gck-ink-2); --scr-muted:var(--gck-muted); --scr-accent:var(--gck-accent); --scr-accent-soft:var(--gck-scr-line);
+  --scr-success:var(--gck-success); --scr-warning:var(--gck-warning); --scr-danger:var(--gck-danger);
+  --scene-tint:var(--gck-accent);
 }
 html,body{height:100%}
 body{margin:0;background:var(--gc-canvas);color:var(--gc-ink);font-family:var(--gc-font-sans);font-size:15px;line-height:22px;
@@ -328,6 +345,14 @@ html:not([data-tier="free"]) #z-tier{display:none}
 .tier-line{margin:0;font-size:12.5px;line-height:1.45;color:var(--gc-ink-2);overflow-wrap:anywhere}
 .spd button[data-on="1"]{background:var(--gc-fill);border-color:var(--gc-line-strong);color:var(--gc-ink);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
 .tp-state{font-family:var(--gc-font-mono);font-size:12px;color:var(--gc-muted);align-self:center;margin-right:auto}
+/* tool holder and background, always in view under the 3-D view (not folded into Effects and view): label + radio group each */
+.vlook{gap:6px 14px}
+.vlook .vg{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vlook .vl{font-size:12px;color:var(--gc-ink-2)}
+.vlook .seg{border-color:var(--gc-line-strong)}
+.vlook .seg button{font-size:12.5px;min-height:28px;padding:0 9px;color:var(--gc-ink)}
+.vlook .seg button[aria-checked="true"]::before{content:"\2713\00A0";color:var(--gc-accent)}
+@media (pointer:coarse),(max-width:900px){ .vlook .vg{width:100%} .vlook .seg{flex:1} .vlook .seg button{flex:1;min-width:44px;min-height:44px} }
 .fxmenu>summary{cursor:pointer;font-size:12px;color:var(--gc-ink-2);padding:2px;list-style:none}
 .fxmenu>summary::before{content:'\25B8  '}.fxmenu[open]>summary::before{content:'\25BE  '}
 .fxmenu[open]>summary{margin-bottom:6px}
@@ -533,6 +558,8 @@ html[data-tips="off"] .sb-hint{display:none}
 .pv.ecs{--pv-c:var(--gc-accent)}.pv.ewn{--pv-c:var(--gc-warning)}
 .pv.ecs,.pv.ewn{background:var(--pv-a);border-color:var(--pv-b);grid-template-rows:1fr 3px}.pv.ecs u,.pv.ewn u{background:var(--pv-c)}.pv.ecs i,.pv.ewn i{background:linear-gradient(90deg,var(--pv-b) 1px,transparent 1px) 0 0/12px 100%}
 .pv.ewn{--pv-a:var(--gcw-canvas);--pv-b:var(--gcw-line)}
+.pv.ebk{--pv-a:var(--gck-canvas);--pv-b:var(--gck-line);--pv-c:var(--gck-accent);background:var(--pv-a);border-color:var(--pv-b);grid-template-rows:1fr 3px}
+.pv.ebk u{background:var(--pv-c)}.pv.ebk i{background:linear-gradient(90deg,var(--pv-b) 1px,transparent 1px) 0 0/12px 100%}
 .diag{font-family:var(--gc-font-mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;background:var(--gc-canvas);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:9px 11px;margin:0 0 10px;user-select:text}
 /* first-run setup: a compact card over the open workspace */
 .setup{position:fixed;right:16px;bottom:46px;z-index:50;width:min(380px,calc(100% - 32px));background:var(--gc-elevated);border-radius:var(--gc-radius-xl);box-shadow:var(--gc-shadow-3);display:flex;flex-direction:column}
@@ -826,6 +853,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
          </div>
        </div>
        <p class="tier-line" id="spd-note" hidden><span data-i18n="tier.speed">Gratis: realtid, som vid maskinen. Betald: snabbspola till 50× och hoppa till ett block.</span></p>
+       <div class="tp-row vlook" id="vlook"><!-- ui.js vlookRender(): Tool holder (settings holder) and Background (settings env) --></div>
        <details class="fxmenu" id="fxmenu"><summary data-i18n="btn.effects">Effekter och vy</summary>
        <div class="tp-row">
          <button class="tb fx" id="b-view" type="button" aria-pressed="false" data-i18n-tip="tip.flow" data-key="V"><span data-i18n="btn.flow">Flödesvy</span></button>

@@ -218,6 +218,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(await frame.evaluate(() => TNC_UI.state.sound === false && document.getElementById('b-new').textContent.trim() === 'New program' && TNC_UI.state.machine === '426'), 'sound off, the bar in English, the machine untouched by the skin');
     ok(await engine() === e0, 'tnc:present does not change the engine result');
     ok((await since(page, n, 'tnc:settings')).length === 0, 'a tnc:present from the app is not echoed back as tnc:settings');
+    await send(page, { type: 'tnc:present', env: 'black' }); await sleep(300);
+    s = await sim(frame);
+    ok(s.html.env === 'black' && await frame.evaluate(() => TNC_UI.scene.background.getHexString() === '04070d'), 'tnc:present env "black" sets the Black environment (scene 04070d, the film\'s look)', JSON.stringify(s.html));
+    await send(page, { type: 'tnc:present', env: 'workshop-night' }); await sleep(200);
     await send(page, { type: 'tnc:present', lang: 'sr' }); await sleep(300);
     s = await sim(frame);
     ok(s.lang === 'sr' && s.htmlLang === 'sr-Latn' && await frame.evaluate(() => document.getElementById('b-new').textContent.trim() === 'Novi program' && JSON.parse(localStorage.getItem('tnc.settings.v1')).lang === 'sr'),

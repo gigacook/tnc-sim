@@ -491,6 +491,13 @@ Ett program väljer verktyg med `TOOL CALL`, till exempel `TOOL CALL 4 Z S2000`.
 
 Skruvstycket är på från början och kan slås av under **Effekter och vy**. Simulatorn larmar om verktyget eller hållaren går in i skruvstycket.
 
+Direkt under 3D-vyn, alltid synliga, finns två val:
+
+- **Verktygshållare**: **Synlig**, **Dold** eller **Kontur** (en tunn kontur). Valet gäller hela tiden, när programmet körs, står still, körs block för block eller i TEST RUN. Tangenten `O` växlar mellan de tre, och samma val finns under kugghjulet, på fliken Utseende. Bara bilden ändras: kollisionskontrollen räknar fortfarande med hållaren, så en hållare som skulle träffa detaljen eller skruvstycket stoppar fortfarande maskinen.
+- **Bakgrund**: **Cold Steel**, **Workshop Night** eller **Svart**, samma som miljön nedan.
+
+Båda valen sparas i den här webbläsaren. Med tangentbordet: Tab till gruppen, piltangenterna flyttar och väljer, valet läses upp.
+
 Med servern har varje maskin också en verktygstabell på sidan Verktygstabeller. I Play skriver ett verktygsbyte in det nya verktyget i tabellen, se [Byta verktyg](#byta-verktyg).
 
 ## Play: verkstaden
@@ -647,7 +654,7 @@ Ta upp **skjutmåttet** och välj **Mät detaljen** vid en maskin med stängd lu
 
 Det som sparas är oljenivån, strömmen och verktyget i spindeln för varje maskin, vad du har i handen och vilka påskägg du har hittat. Var du står sparas inte. En maskin som sparades med tom spindel kommer tillbaka öppen och låst, i väntan på ett verktyg. Dina program hör till simulatorns profil och sparas där.
 
-**Inställningar.** Språk (Svenska, English, Srpski), Grafik (Låg, Mellan, Hög), Rörelse (Full, Minskad), Miljö (Cold Steel, Workshop Night), Ljud, Textning och de två figurerna. Språk, grafik, rörelse, miljö och ljud delas med simulatorn. Decimaltecknet ställs in i simulatorns egna inställningar. **Visa introduktionen igen** öppnar de tre stegen på nytt.
+**Inställningar.** Språk (Svenska, English, Srpski), Grafik (Låg, Mellan, Hög), Rörelse (Full, Minskad), Miljö (Cold Steel, Workshop Night, Svart), Ljud, Textning och de två figurerna. Språk, grafik, rörelse, miljö och ljud delas med simulatorn. Decimaltecknet ställs in i simulatorns egna inställningar. **Visa introduktionen igen** öppnar de tre stegen på nytt.
 
 **Hemligheter.** Datorn har en lista över påskäggen. Det du har hittat går att öppna därifrån. Resten får du leta efter själv.
 
@@ -705,8 +712,9 @@ De två utseendena är egna ritningar och inga kopior av de riktiga styrsystemen
 |---|---|
 | **Cold Steel** (förvalt) | kall, blågrå 3D-bakgrund |
 | **Workshop Night** | mörk verkstad med varmare ljus |
+| **Svart** | nästan svart 3D-vy med ett svagt marinblått rutnät och en mörk programskärm med ljus text, utseendet i filmen på startsidan |
 
-Miljön gäller 3D-scenen och ramen runt den. I Play gäller samma val också verkstaden.
+Miljön gäller 3D-scenen och ramen runt den; **Svart** gör också programskärmen mörk. I Play gäller samma val också verkstaden. Du kan också byta den direkt under 3D-vyn, under **Bakgrund** (se nedan).
 
 ![TNC 430 med styrsystemet 430 Steel i miljön Workshop Night](shots/business-430-workshop-night.png)
 

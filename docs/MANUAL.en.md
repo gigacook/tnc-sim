@@ -493,6 +493,13 @@ A program selects a tool with `TOOL CALL`, for example `TOOL CALL 4 Z S2000`. In
 
 The vice is on from the start and can be switched off under **Effects and view**. The simulator raises an alarm if the tool or the holder runs into the vice.
 
+Right under the 3D view, always in sight, are two choices:
+
+- **Tool holder**: **Shown**, **Hidden** or **Outline** (a thin outline). The choice holds all the time, whether the program runs, stands still, runs block by block or in TEST RUN. The `O` key switches through the three, and the same choice is under the gear, on the Appearance tab. Only the picture changes: the crash check still counts the holder, so a holder that would hit the part or the vice still stops the machine.
+- **Background**: **Cold Steel**, **Workshop Night** or **Black**, the same as the environment below.
+
+Both choices are remembered in this browser. With the keyboard: Tab to the group, the arrow keys move and choose, the choice is read out.
+
 With the server each machine also has a tool table on the Tool tables page. In Play a tool change writes the new tool into the table, see [Changing the tool](#changing-the-tool).
 
 ## Play: the workshop
@@ -649,7 +656,7 @@ Open it with the button Computer, or walk up to it and press `E`.
 
 What is saved is the oil level, the power and the tool in the spindle of each machine, what you hold in your hand and which Easter eggs you have found. Where you stand is not saved. A machine that was saved with an empty spindle comes back open and locked out, waiting for a tool. Your programs belong to the simulator's profile and are saved there.
 
-**Settings.** Language (Svenska, English, Srpski), Graphics (Low, Medium, High), Motion (Full, Reduced), Environment (Cold Steel, Workshop Night), Sound, Captions and the two characters. Language, graphics, motion, environment and sound are shared with the simulator. The decimal character is set in the simulator's own settings. **Show the introduction again** opens the three steps once more.
+**Settings.** Language (Svenska, English, Srpski), Graphics (Low, Medium, High), Motion (Full, Reduced), Environment (Cold Steel, Workshop Night, Black), Sound, Captions and the two characters. Language, graphics, motion, environment and sound are shared with the simulator. The decimal character is set in the simulator's own settings. **Show the introduction again** opens the three steps once more.
 
 **Secrets.** The computer keeps a list of the Easter eggs. What you have found can be opened from there. The rest is for you to look for.
 
@@ -707,8 +714,9 @@ Both looks are drawings of their own and not copies of the real controls' panels
 |---|---|
 | **Cold Steel** (default) | a cold, blue-grey 3D background |
 | **Workshop Night** | a dark workshop with warmer light |
+| **Black** | a near-black 3D view with a faint navy grid and a dark program screen with light text, the look of the film on the start page |
 
-The environment applies to the 3D scene and the frame around it. In Play the same choice also applies to the workshop.
+The environment applies to the 3D scene and the frame around it; **Black** also turns the program screen dark. In Play the same choice also applies to the workshop. You can also change it right under the 3D view, under **Background** (see below).
 
 ![The TNC 430 with the 430 Steel controller in the Workshop Night environment](shots/business-430-workshop-night.png)
 

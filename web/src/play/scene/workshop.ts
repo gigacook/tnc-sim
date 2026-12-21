@@ -19,7 +19,7 @@ export type QualityTier = 'low' | 'medium' | 'high';
 export interface WorkshopOptions {
   canvas: HTMLCanvasElement;
   quality: QualityTier;
-  env: 'cold-steel' | 'workshop-night';
+  env: 'cold-steel' | 'workshop-night' | 'black';
   reducedMotion: boolean;
   /** the thing the player is looking at changed (null = nothing in reach) */
   onTarget(t: TargetId | null): void;
@@ -54,7 +54,7 @@ export interface Workshop {
   setInput(on: boolean): void;
   /** the on-screen thumb pad: x = right, y = forward, each -1..1 (0, 0 = let go) */
   setStick(x: number, y: number): void;
-  setEnv(env: 'cold-steel' | 'workshop-night'): void;
+  setEnv(env: 'cold-steel' | 'workshop-night' | 'black'): void;
   setReducedMotion(on: boolean): void;
   setCabinetOpen(open: boolean): void;
   /** put characters in front of the player; `talking` is who speaks, `cheer` raises their arms (0..1) */

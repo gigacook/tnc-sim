@@ -6,13 +6,16 @@
  *   4  /shop/ START shows a focus ring on arrival, and the ring contrasts with its background
  *   5  the simulator copy inside the shop is the same file as docs/sim/ (the generator was run)
  *   6  docs/BUILD_SPEC.md no longer says that personal scenes stay out of the repository
+ *   7  the tool holder and background choices under the 3-D view (2026-12-21) and the Black environment: named radio groups,
+ *      one Tab stop each, arrows and Space choose, the choice is announced, a visible focus ring (3:1) in Black, text 4.5:1 in
+ *      Black, the checked one marked by more than colour, 44 px targets on a phone, no transition under reduced motion
  * Then axe on /sim/ and /shop/ at 390 and 1440, listed by rule, so a run before and after can be compared.
  *
  *   python build.py && node scripts/build-site.mjs && node tests/ui/a11y.mjs
  *
  * The simulator is read from docs/sim/ and docs/shop/sim/ over a small server on 127.0.0.1 (TNC_A11Y_PORT, default 5444; take a
  * free one from the catalog: node %USERPROFILE%\gigacook\core\infra\scripts\catalog.mjs --free dev). PW_CHROMIUM=<chrome exe> when
- * Playwright's pinned Chromium is missing. ONLY=3,axe runs only those groups (1 to 6, axe). Exit 1 on any failure.
+ * Playwright's pinned Chromium is missing. ONLY=3,axe runs only those groups (1 to 7, axe). Exit 1 on any failure.
  */
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -46,11 +49,11 @@ const exe = process.env.PW_CHROMIUM;
 const browser = await chromium.launch({ ...(exe && existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 /* a page as an operator who has been here before (first-run card done), motion reduced; touch = a phone with a finger */
-async function open(url, { width, height, touch = width <= 900, setup = true, lang = 'en' }) {
+async function open(url, { width, height, touch = width <= 900, setup = true, lang = 'en', extra = {} }) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: touch || undefined, hasTouch: touch, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-  await ctx.addInitScript(([setup, lang]) => { try {
-    if (setup && localStorage.getItem('tnc.settings.v1') == null) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang, setup: 1 }));
-  } catch {} }, [setup, lang]);
+  await ctx.addInitScript(([setup, lang, extra]) => { try {
+    if (setup && localStorage.getItem('tnc.settings.v1') == null) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang, setup: 1, ...extra }));
+  } catch {} }, [setup, lang, extra]);
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForTimeout(1200);
@@ -216,9 +219,70 @@ async function shopStart(width, height, touch) {
   await ctx.close();
 }
 
+/* ---------- 7  the view choices under the 3-D view, and the Black environment ---------- */
+/* the first opaque background behind an element (the page canvas when none is set) */
+const bgOf = (e) => { for (let n = e; n; n = n.parentElement) { const b = getComputedStyle(n).backgroundColor; const a = (b.match(/[\d.]+/g) || []).map(Number); if (a.length >= 3 && (a.length < 4 || a[3] >= 0.99)) return b; }
+  return getComputedStyle(document.body).backgroundColor; };
+async function viewChoices(width, height, touch) {
+  const L = `${width}px${touch ? ' touch' : ''}`;
+  const { page, ctx } = await open(SIM, { width, height, touch, extra: { env: 'black', holder: 'show' } });
+  if (width <= 900) { await page.click('#mt-gfx'); await page.waitForTimeout(300); }
+  await page.evaluate(`window.__bgOf = ${bgOf}`);   // the helper above, in the page
+  const groups = await page.evaluate(() => [...document.querySelectorAll('#vlook [role=radiogroup]')].map((g) => {
+    const l = document.getElementById(g.getAttribute('aria-labelledby') || ''), rs = [...g.querySelectorAll('[role=radio]')], r = g.getBoundingClientRect();
+    return { key: g.dataset.set, name: l ? l.textContent.trim() : '', labelShown: !!l?.offsetWidth, shown: r.width > 0 && r.height > 0,
+      radios: rs.length, buttons: rs.every((b) => b.tagName === 'BUTTON' && b.textContent.trim()), checked: rs.filter((b) => b.getAttribute('aria-checked') === 'true').length,
+      tabStops: rs.filter((b) => b.tabIndex >= 0).length,
+      sizes: rs.map((b) => { const q = b.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; }) };
+  }));
+  const by = Object.fromEntries(groups.map((g) => [g.key, g]));
+  ok(by.holder && by.env && groups.every((g) => g.shown && g.labelShown && g.name && g.buttons), `${L}: Tool holder and Background are radio groups in sight under the 3-D view, each with a visible label as its name`, JSON.stringify(groups));
+  ok(by.holder?.name === 'Tool holder' && by.env?.name === 'Background' && by.holder.radios === 3 && by.env.radios === 3, `${L}: three choices each (shown, hidden, outline; Cold Steel, Workshop Night, Black)`, JSON.stringify(groups));
+  ok(groups.every((g) => g.checked === 1 && g.tabStops === 1), `${L}: exactly one choice checked and one Tab stop per group`, JSON.stringify(groups.map((g) => [g.key, g.checked, g.tabStops])));
+  if (width <= 900) ok(groups.every((g) => g.sizes.every(([w, h]) => w >= 44 && h >= 44)), `${L}: every choice is at least 44 x 44 px`, JSON.stringify(groups.map((g) => g.sizes)));
+  // keyboard alone: focus the checked holder choice, an arrow moves and chooses, Space chooses, the choice is announced and kept
+  await page.focus('#vlook [data-set="holder"] [aria-checked="true"]');
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150);
+  let st = await page.evaluate(() => ({ focus: document.activeElement?.dataset?.v, checked: document.querySelector('#vlook [data-set="holder"] [aria-checked="true"]')?.dataset.v,
+    stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder, toast: document.getElementById('toast').textContent, live: document.getElementById('toast').getAttribute('aria-live') }));
+  ok(st.focus === 'hide' && st.checked === 'hide' && st.stored === 'hide', `${L}: Arrow Right moves to Hidden, checks it and stores it`, JSON.stringify(st));
+  ok(/Tool holder: Hidden/.test(st.toast) && (st.live === 'polite' || st.live === 'assertive'), `${L}: the choice is announced in the live line`, JSON.stringify(st));
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press(' '); await page.waitForTimeout(150);
+  st = await page.evaluate(() => ({ checked: document.querySelector('#vlook [data-set="holder"] [aria-checked="true"]')?.dataset.v, stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder }));
+  ok(st.checked === 'show' && st.stored === 'show', `${L}: arrows wrap round and Space keeps the focused choice`, JSON.stringify(st));
+  // the focus ring on the black environment, keyboard-visible, 3:1 against the button
+  const ring = await page.evaluate(() => { const e = document.activeElement, c = getComputedStyle(e);
+    return { style: c.outlineStyle, w: parseFloat(c.outlineWidth), color: c.outlineColor, bg: window.__bgOf(e), env: document.documentElement.dataset.env }; });
+  ok(ring.env === 'black' && ring.style !== 'none' && ring.w >= 2 && contrast(rgb(ring.color), rgb(ring.bg)) >= 3,
+    `${L}: Black: the focus ring is drawn and has at least 3:1 (${contrast(rgb(ring.color), rgb(ring.bg)).toFixed(1)}:1)`, JSON.stringify(ring));
+  // not colour alone: the checked choice also carries a check mark and bold type
+  const mark = await page.evaluate(() => { const b = document.querySelector('#vlook [data-set="env"] [aria-checked="true"]'), c = getComputedStyle(b), m = getComputedStyle(b, '::before');
+    return { content: m.content, weight: +c.fontWeight }; });
+  ok(/\u2713|✓/.test(mark.content) && mark.weight >= 600, `${L}: the checked choice has a check mark and bold type, not colour alone`, JSON.stringify(mark));
+  // text and control contrast in Black: the labels, the choices, the frame text and the program screen
+  const pairs = await page.evaluate(() => { const bgOf = window.__bgOf;
+    return ['#vlook .vl', '#vlook [role=radio]', '.ch', '#tp-state', '.blk .bt', '.blk .bn', '.t-num', '.t-f', '.t-q', '.t-cm', '.lgd', '#dlg-hint', '.sb-hint, #sb-hint']
+      .flatMap((q) => [...document.querySelectorAll(q)].slice(0, 3)).filter((e) => e.offsetWidth && e.textContent.trim())
+      .map((e) => ({ q: (e.id ? '#' + e.id : e.className || e.tagName).toString().slice(0, 24), fg: getComputedStyle(e).color, bg: bgOf(e) })); });
+  const low = pairs.filter((p) => contrast(rgb(p.fg), rgb(p.bg)) < 4.5).map((p) => `${p.q} ${contrast(rgb(p.fg), rgb(p.bg)).toFixed(2)}:1 (${p.fg} on ${p.bg})`);
+  ok(pairs.length >= 5 && low.length === 0, `${L}: Black: text is at least 4.5:1 (${pairs.length} samples)`, low.join(' | '));
+  const edge = await page.evaluate(() => { const g = document.querySelector('#vlook [data-set="env"]'); return { border: getComputedStyle(g).borderTopColor, bg: window.__bgOf(g.parentElement) }; });
+  ok(contrast(rgb(edge.border), rgb(edge.bg)) >= 3, `${L}: Black: the choice group's edge has at least 3:1 (${contrast(rgb(edge.border), rgb(edge.bg)).toFixed(2)}:1)`, JSON.stringify(edge));
+  // the scene is the film's near-black, and choosing another background by keyboard works and is announced
+  const bg0 = await page.evaluate(() => window.TNC_UI.scene.background.getHexString());
+  ok(bg0 === '04070d', `${L}: Black: the 3-D scene is 04070d`, bg0);
+  await page.focus('#vlook [data-set="env"] [aria-checked="true"]'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(200);
+  st = await page.evaluate(() => ({ env: document.documentElement.dataset.env, toast: document.getElementById('toast').textContent, focus: document.activeElement?.dataset?.v }));
+  ok(st.env === 'workshop-night' && st.focus === 'workshop-night' && /Background: Workshop Night/.test(st.toast), `${L}: Arrow Left from Black picks Workshop Night, keeps the focus there and announces it`, JSON.stringify(st));
+  // reduced motion: the choices do not animate
+  const tr = await page.evaluate(() => ({ motion: document.documentElement.dataset.motion, t: [...document.querySelectorAll('#vlook [role=radio]')].map((b) => getComputedStyle(b).transitionDuration).filter((d) => d !== '0s') }));
+  ok(tr.motion === 'reduced' && tr.t.length === 0, `${L}: reduced motion: the choices have no transition`, JSON.stringify(tr));
+  await ctx.close();
+}
+
 /* ---------- axe ---------- */
-async function axe(name, url, width, height, touch) {
-  const { page, ctx } = await open(url, { width, height, touch });
+async function axe(name, url, width, height, touch, extra) {
+  const { page, ctx } = await open(url, { width, height, touch, extra });
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
   const rules = res.violations.map((v) => `${v.id}x${v.nodes.length}`).sort();
   console.log(`  axe   ${name} ${width}: ${res.violations.length} violations${rules.length ? '  ' + rules.join(', ') : ''}`);
@@ -226,7 +290,7 @@ async function axe(name, url, width, height, touch) {
   return res.violations.length;
 }
 
-const only = (process.env.ONLY || '1,2,3,4,5,6,axe').split(',');
+const only = (process.env.ONLY || '1,2,3,4,5,6,7,axe').split(',');
 const want = (g) => only.includes(g);
 try {
   if (want('1')) { console.log('1  the modes from the keyboard'); await modesKeyboard(1440, 900); await modesKeyboard(390, 844); }
@@ -245,9 +309,10 @@ try {
     const spec = readFileSync(join(ROOT, 'docs', 'BUILD_SPEC.md'), 'utf8');
     ok(/father-and-son/.test(spec) && !/personal(ised)? scenes? (stay|stays|remain|remains) (out|outside)/i.test(spec), 'BUILD_SPEC names the one owner-approved pack in the repository and does not say personal scenes stay out');
   }
+  if (want('7')) { console.log('7  the view choices under the 3-D view, Black'); await viewChoices(1440, 900, false); await viewChoices(390, 844, true); }
   if (want('axe')) {
     console.log('axe (count only; the rules are listed so a run before and after can be compared)');
-    for (const [w, h, t] of [[390, 844, true], [1440, 900, false]]) { await axe('/sim/', SIM, w, h, t); await axe('/shop/', SHOP, w, h, t); }
+    for (const [w, h, t] of [[390, 844, true], [1440, 900, false]]) { await axe('/sim/', SIM, w, h, t); await axe('/shop/', SHOP, w, h, t); await axe('/sim/ Black', SIM, w, h, t, { env: 'black' }); }
   }
 } finally {
   await browser.close();
