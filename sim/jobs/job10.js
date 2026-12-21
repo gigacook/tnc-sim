@@ -8,6 +8,9 @@
  *   layer 3  the groove at Z-3 for Z-3.5                        3 deep from the blank's top, 2.5 from the faced top
  *   layer 4  Q240=6 facing cuts for 3                           130 s a plate for 105
  * None of them raises an alarm: the run looks right until the part is measured.
+ * Coolant: titanium is cut under coolant (job.process.coolant), so a dry cut is judged COOLANT at layer 4. It is not
+ * planted in the handed-over program (each dry run would burn a cutter on the plain way through, and the story's fault
+ * is the face); it is the u4 wrong fix "dryFace": the M8 block before cycle 230 taken out as a wasted block.
  *
  * The face cutter's sweep ends are measured with a one-sided meaning: it must run off both ends of the blank
  * (nominal = the reference, tolerance 50 mm: anything from 5 mm past the end on is a full face).
@@ -34,8 +37,8 @@
     drawing: {
       blank: { x: 140, y: 80, z: 20 },
       dims: [
-        { id: 'D1', tool: 6, group: 'face', what: 'x0', nominal: -55, tol: 50 },
-        { id: 'D2', tool: 6, group: 'face', what: 'x1', nominal: 195, tol: 50 },
+        { id: 'D1', tool: 6, group: 'face', what: 'x0', nominal: -55, tol: 50, draw: 'none' },    // off the blank: in the table only
+        { id: 'D2', tool: 6, group: 'face', what: 'x1', nominal: 195, tol: 50, draw: 'none' },
         { id: 'D3', tool: 6, group: 'face', what: 'depth', nominal: 0.5, tol: 0.05 },
         { id: 'D4', tool: 22, group: 'groove', what: 'x0', nominal: 12, tol: 0.1 },
         { id: 'D5', tool: 22, group: 'groove', what: 'x1', nominal: 128, tol: 0.1 },
@@ -52,8 +55,12 @@
       /* wrong fixes, for the solver tests */
       flush: { from: 'deep', edits: [{ find: '  Q218=200\n', put: '  Q218=145\n' }] },
       faceDown: { from: 'slow', edits: [{ find: 'L Z-3.5 R0 F150', put: 'L Z-3 R0 F150' }, { find: '  Q227=-0.5\n', put: '  Q227=-1\n' }] },
-      overfed: { edits: [{ find: 'L X+115 R0 F500', put: 'L X+115 R0 F1500' }] }
+      overfed: { edits: [{ find: 'L X+115 R0 F500', put: 'L X+115 R0 F1500' }] },
+      /* "the M8 block is a wasted block": taken out, the face runs dry (cycle 230 has no coolant of its own; M08 is a
+         block of its own, 426/430 manual 7.2) and the groove gets coolant from its own M8 */
+      dryFace: { edits: [{ find: 'L Z+50 R0 FMAX M3\nM8\n', put: 'L Z+50 R0 FMAX M3\n' }] }
     },
+    process: { coolant: true },               // titanium is cut under coolant: a dry cut is judged (COOLANT, layer 4)
 
     units: [
       { id: 'u1', layer: 1, lesson: null, solvers: [
@@ -69,7 +76,8 @@
       { id: 'u4', layer: 4, lesson: 'chip-load', solvers: [
         { kind: 'reference', stage: 'reference', expect: 'pass' },
         { kind: 'nothing', stage: 'slow', expect: 'fail', fault: 'TIME' },
-        { kind: 'wrongStop', stage: 'overfed', expect: 'fail', fault: 'CHIP_LOAD' }] },
+        { kind: 'wrongStop', stage: 'overfed', expect: 'fail', fault: 'CHIP_LOAD' },
+        { kind: 'wrongStop', stage: 'dryFace', expect: 'fail', fault: 'COOLANT' }] },
       { id: 'u5', layer: 5, lesson: null, solvers: [
         { kind: 'reference', stage: 'reference', expect: 'pass' },
         { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' }] }
@@ -89,7 +97,7 @@
         storyNumbers: 'The money, the times and the customer are this story\'s own numbers, not market prices.',
         measureNote: 'Measured on the simulated part: where each cutter\'s edge went, from the engine\'s tool path and the tool table\'s radius. For the face: how far past each end of the plate the Ø50 ran (at least 5 mm counts as faced).',
         whyFault: 'Why a facing length is this job\'s fault: in cycle 230 Q218 is the length of the pass from the starting point Q225, not the length of the part. The program starts the Ø50 30 mm before the plate so it enters off the titanium. With Q218=140, the plate\'s length, its centre stops at X110 and its edge at X135: a 5 mm strip at the far end keeps its skin. A legal cycle, a clean run, and a lid that will not seal.',
-        chipRule: 'In this job a chip-load warning counts as a broken ball Ø6 and a scrapped plate. The engine itself only warns.',
+        chipRule: 'In this job a chip-load warning, or a cut in titanium without coolant, counts as a broken cutter and a scrapped plate. The engine itself only warns about chip load.',
         units: {
           u1: { title: 'It runs', speaker: 'The shift lead',
             text: ['The program comes from the last batch: face with the Ø50, groove with the ball Ø6, coolant on for both.', 'Clamp a blank and run it.'],
@@ -126,7 +134,7 @@
         storyNumbers: 'Pengarna, tiderna och kunden är berättelsens egna siffror, inte marknadspriser.',
         measureNote: 'Mätt på den simulerade detaljen: var varje fräs egg gick, ur motorns verktygsbana och verktygstabellens radie. För planfräsningen: hur långt förbi plattans ändar Ø50 gick (minst 5 mm räknas som planfräst).',
         whyFault: 'Varför en planfräsningslängd är det här jobbets fel: i cykel 230 är Q218 dragets längd från startpunkten Q225, inte detaljens längd. Programmet startar Ø50 30 mm före plattan så att den går in utanför titanet. Med Q218=140, plattans längd, stannar dess centrum på X110 och dess egg på X135: en remsa på 5 mm i bortre änden behåller sitt skinn. En tillåten cykel, en ren körning, och ett lock som inte tätar.',
-        chipRule: 'I det här jobbet räknas en varning för spånbelastning som en avbruten kulfräs Ø6 och en kasserad platta. Motorn själv bara varnar.',
+        chipRule: 'I det här jobbet räknas en varning för spånbelastning, eller ett skär i titan utan kylvätska, som en avbruten fräs och en kasserad platta. Motorn själv varnar bara för spånbelastning.',
         units: {
           u1: { title: 'Det går', speaker: 'Skiftledaren',
             text: ['Programmet kommer från förra satsen: planfräs med Ø50, spår med kulfräs Ø6, kylvätska på för båda.', 'Spänn upp ett ämne och kör.'],

@@ -36,6 +36,12 @@ var TNC_JOBS_UI = (function () {
       f_SIZE: 'Wrong size: {group} is {by} mm off across {axis}. Its edges are out one each way: the size is wrong, not the place.',
       f_POSITION: 'Position out of tolerance: {rows}.', f_DEPTH: 'Depth: {row} is {measured} mm, the drawing says {nominal} ±{tol}.',
       f_TIME: 'Time: one part takes {s} s, the order allows {max} s.',
+      f_SPEED: 'Cutting speed: T{tool} cut at {vc} m/min, the limit is {max}.', f_COOLANT: 'Coolant: T{tool} cut dry.',
+      oLimits: 'Limits', oExam: 'Exam', exam: 'Exam', attempt: 'attempt code {seed}',
+      g_counterbore: 'counterbore', g_bore: 'bore', g_pocket: 'pocket', g_pockets: 'pockets', g_island: 'round island', g_diamond: 'diamond island',
+      g_teeth: 'teeth', g_hub: 'hub', g_face: 'face', g_groove: 'groove', g_rosette: 'rosette', g_rings: 'inner rings', g_outside: 'outside contour',
+      g_holes: 'holes', g_threads: 'threads', g_spots: 'spot holes', g_edge: 'edge', g_numerals: 'numerals', g_frame: 'frame', g_rivets: 'rivets',
+      g_outline: 'outline', g_cavity: 'cavity', g_rough: 'roughing', g_seat: 'bearing seat', g_bolts: 'bolt holes', g_slot: 'slot', g_firtree: 'fir-tree',
       lesson: 'From the lesson', lessonLang: 'The lesson text is in English.', jobLang: 'This job\'s story is in English.',
       bill: 'The bill', billSoFar: 'The bill so far', bItem: 'Item', bCount: 'Count', bAmount: 'Amount', bBudget: 'Budget',
       b_tools: 'Tools: cutters broken', b_machine: 'Machine hours', b_blanks: 'Blanks for delivered parts', b_scrap: 'Scrap: blanks lost',
@@ -63,6 +69,12 @@ var TNC_JOBS_UI = (function () {
       f_SIZE: 'Fel mått: {group} är {by} mm fel tvärs {axis}. Kanterna är fel åt var sitt håll: det är måttet som är fel, inte läget.',
       f_POSITION: 'Läge utanför tolerans: {rows}.', f_DEPTH: 'Djup: {row} är {measured} mm, ritningen säger {nominal} ±{tol}.',
       f_TIME: 'Tid: en detalj tar {s} s, ordern tillåter {max} s.',
+      f_SPEED: 'Skärhastighet: T{tool} skar med {vc} m/min, gränsen är {max}.', f_COOLANT: 'Kylning: T{tool} skar torrt.',
+      oLimits: 'Gränser', oExam: 'Prov', exam: 'Prov', attempt: 'försökskod {seed}',
+      g_counterbore: 'försänkning', g_bore: 'urborrning', g_pocket: 'ficka', g_pockets: 'fickor', g_island: 'rund ö', g_diamond: 'rutformad ö',
+      g_teeth: 'kuggar', g_hub: 'nav', g_face: 'planyta', g_groove: 'ränna', g_rosette: 'rosett', g_rings: 'inre ringar', g_outside: 'ytterkontur',
+      g_holes: 'hål', g_threads: 'gängor', g_spots: 'centrumborrningar', g_edge: 'kant', g_numerals: 'siffror', g_frame: 'ram', g_rivets: 'nitar',
+      g_outline: 'kontur', g_cavity: 'formrum', g_rough: 'grovbearbetning', g_seat: 'lagersäte', g_bolts: 'bulthål', g_slot: 'spår', g_firtree: 'granfot',
       lesson: 'Ur lektionen', lessonLang: 'Lektionstexten är på engelska.', jobLang: 'Jobbets berättelse är på engelska.',
       bill: 'Räkningen', billSoFar: 'Räkningen hittills', bItem: 'Post', bCount: 'Antal', bAmount: 'Belopp', bBudget: 'Budget',
       b_tools: 'Verktyg: avbrutna fräsar', b_machine: 'Maskintimmar', b_blanks: 'Ämnen till levererade detaljer', b_scrap: 'Kassation: förlorade ämnen',
@@ -90,6 +102,12 @@ var TNC_JOBS_UI = (function () {
       f_SIZE: 'Pogrešna mera: {group} odstupa {by} mm preko {axis}. Ivice su van, svaka na svoju stranu: pogrešna je mera, ne položaj.',
       f_POSITION: 'Položaj van tolerancije: {rows}.', f_DEPTH: 'Dubina: {row} je {measured} mm, crtež kaže {nominal} ±{tol}.',
       f_TIME: 'Vreme: jedan komad traje {s} s, porudžbina dozvoljava {max} s.',
+      f_SPEED: 'Brzina rezanja: T{tool} je rezao sa {vc} m/min, granica je {max}.', f_COOLANT: 'Hlađenje: T{tool} je rezao na suvo.',
+      oLimits: 'Ograničenja', oExam: 'Ispit', exam: 'Ispit', attempt: 'šifra pokušaja {seed}',
+      g_counterbore: 'upust', g_bore: 'provrt', g_pocket: 'džep', g_pockets: 'džepovi', g_island: 'okruglo ostrvo', g_diamond: 'rombasto ostrvo',
+      g_teeth: 'zupci', g_hub: 'glavčina', g_face: 'čeona površina', g_groove: 'kanal', g_rosette: 'rozeta', g_rings: 'unutrašnji prstenovi', g_outside: 'spoljna kontura',
+      g_holes: 'rupe', g_threads: 'navoji', g_spots: 'zabušenja', g_edge: 'ivica', g_numerals: 'brojevi', g_frame: 'okvir', g_rivets: 'zakivci',
+      g_outline: 'kontura', g_cavity: 'šupljina', g_rough: 'grubo glodanje', g_seat: 'ležište', g_bolts: 'rupe za zavrtnje', g_slot: 'žleb', g_firtree: 'jelkasti profil',
       lesson: 'Iz lekcije', lessonLang: 'Tekst lekcije je na engleskom.', jobLang: 'Priča ovog posla je na engleskom.',
       bill: 'Račun', billSoFar: 'Račun do sada', bItem: 'Stavka', bCount: 'Količina', bAmount: 'Iznos', bBudget: 'Budžet',
       b_tools: 'Alati: polomljena glodala', b_machine: 'Mašinski sati', b_blanks: 'Pripremci za isporučene komade', b_scrap: 'Škart: izgubljeni pripremci',
@@ -111,7 +129,8 @@ var TNC_JOBS_UI = (function () {
   function signed(v) { return (v > 0 ? '+' : v < 0 ? '−' : '±') + num(Math.abs(v)); }
   function kr(v) { let s = Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return s + ' kr'; }
   function $(id) { return document.getElementById(id); }
-  function TX(j) { return JOBS.text(j, lang()); }
+  /* the job's text; the open job's with its seed (the exam: each attempt's debriefs say what it planted) */
+  function TX(j) { return JOBS.text(j, lang(), j === job ? seedOf() : undefined); }
   function seedOf() { return st && st.seed != null ? st.seed : undefined; }
   function newSeed(j) { return typeof j.vary === 'function' ? Math.floor(Math.random() * 1e9) : undefined; }
 
@@ -187,7 +206,7 @@ var TNC_JOBS_UI = (function () {
     let all = loadAll(), p = paid();
     body.innerHTML = '<div class="prose" style="margin-bottom:12px"><p>' + esc(S('lead')) + '</p></div><div class="lgrid">' + JOBS.list.map(function (j) {
       let t = TX(j), s = all[j.id], open_ = JOBS.allowed(j, p);
-      let tag = s && s.done ? '✓ ' + esc(S('done')) : j.free ? esc(S('free')) : open_ ? '' : esc(S('paidOnly'));
+      let tag = s && s.done ? '✓ ' + esc(S('done')) : j.free ? esc(S('free')) : open_ ? (j.exam ? esc(S('exam')) : '') : esc(S('paidOnly'));
       return '<button type="button" class="lcard learn" data-job="' + esc(j.id) + '"' + (open_ ? '' : ' aria-disabled="true" title="' + esc(TT('tier.jobs')) + '"') + '><span class="n">' + esc(S('job')) + ' ' + j.n + '</span><span class="t">' + esc(t.title) + '</span>' +
         '<span class="dn">' + tag + '</span><span class="b">' + esc(t.blurb) + '</span></button>';
     }).join('') + '</div>';
@@ -250,7 +269,7 @@ var TNC_JOBS_UI = (function () {
   }
 
   /* ---------- the sheet ---------- */
-  function groupName(g) { let t = TX(job); return (t.groups && t.groups[g]) || S('g_' + g); }
+  function groupName(g) { let t = TX(job), s = String((t.groups && t.groups[g]) || S('g_' + g)); return s.charAt(0).toUpperCase() + s.slice(1); }
   function dimName(r) {
     let t = TX(job), own = t.dims && t.dims[r.id];
     let what = own || (r.what === 'wall' ? S('w_wall') + ', ' + r.axis : S('w_' + (r.what || (r.kind === 'depth' ? 'depth' : 'x0'))));
@@ -262,7 +281,10 @@ var TNC_JOBS_UI = (function () {
     if (f.x != null) { v.x = signed(f.x); v.y = signed(f.y); }
     if (f.measured != null || f.code === 'DEPTH') { v.measured = num(f.measured); v.nominal = num(f.nominal, 1); v.tol = num(f.tol, 1); }
     if (f.seconds != null) { v.s = Math.ceil(f.seconds); v.max = f.max; }
-    return S('f_' + f.code, v) + (f.code === 'CHIP_LOAD' ? ' ' + TX(job).chipRule : '');
+    if (f.vc != null) { v.vc = num(f.vc, 1); v.max = num(f.max, 0); }
+    if (f.tool != null) v.tool = f.tool;
+    /* a broken cutter, by the engine (chip load) or by the job's own limits (speed, coolant) */
+    return S('f_' + f.code, v) + (/^(CHIP_LOAD|SPEED|COOLANT)$/.test(f.code) ? ' ' + TX(job).chipRule : '');
   }
   function resultHtml(res, u, ut) {
     if (!res || res.unit !== u.id) return '<div class="jb-res"><p class="jb-k">' + esc(S('result')) + '</p><p>' + esc(S('noRun')) + '</p></div>';
@@ -308,6 +330,8 @@ var TNC_JOBS_UI = (function () {
       return '<li><button type="button" data-unit="' + i + '"' + (i === st.unit ? ' aria-current="step"' : '') + (open_ ? '' : ' disabled title="' + esc(S('locked')) + '"') + '>' + (passed ? '✓ ' : '') + (i + 1) + ' · ' + esc(t.units[x.id].title) + '</button></li>';
     }).join('') + '</ol>';
     if (!(job.text && job.text[lang()])) h += '<p class="jb-note">' + esc(S('jobLang')) + '</p>';
+    /* the exam: each attempt is its own seed (a new one on "Start the job over"); the note says no certificate */
+    if (job.exam || t.examNote) h += '<p class="jb-note" id="jb-exam"><strong>' + esc(S('oExam')) + (seedOf() != null ? ' · ' + esc(S('attempt', { seed: seedOf() })) : '') + '.</strong> ' + esc(t.examNote || '') + '</p>';
     h += '<div class="jb-card"><h4>' + esc(ut.title) + '</h4><p class="who">' + esc(ut.speaker) + '</p>' + ut.text.map(function (p) { return '<p>' + md(p) + '</p>'; }).join('') +
       '<p class="jb-k" style="margin-top:10px">' + esc(S('task')) + '</p><p><strong>' + md(ut.task) + '</strong></p></div>';
     h += resultHtml(res, u, ut);
@@ -315,7 +339,7 @@ var TNC_JOBS_UI = (function () {
     else if (st.runs.length) h += '<p class="jb-note">' + esc(S('spent', { runs: st.runs.length, s: Math.ceil(st.runs.reduce(function (a, r) { return a + r.seconds; }, 0)) })) + '</p>';
     if (st.done && u.layer === 5) h += '<p><strong>' + esc(S('jobDone', { n: job.n })) + '</strong></p>';
     h += '<details' + (st.unit === 0 && !res ? ' open' : '') + '><summary>' + esc(S('order')) + '</summary><p class="jb-note">' + esc(t.role) + '</p>' + drawing(job) + '<dl>' +
-      [['oCustomer', t.customer], ['oMaterial', t.material], ['oDrawing', t.drawing], ['oTools', t.tools], ['oDue', t.due], ['oCosts', t.costs], ['oBudget', t.budget]].filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(S(r[0])) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') +
+      [['oCustomer', t.customer], ['oMaterial', t.material], ['oDrawing', t.drawing], ['oTools', t.tools], ['oLimits', t.limits], ['oDue', t.due], ['oCosts', t.costs], ['oBudget', t.budget]].filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(S(r[0])) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') +
       '</dl><p class="jb-k">' + esc(S('oDims')) + '</p>' + dimsTable(job) + '<p class="jb-note">' + esc(t.storyNumbers) + '</p></details>';
     let body = $('jb-body'); body.innerHTML = h; body.scrollTop = 0;
     $('jb-run').textContent = S('run'); $('jb-restart').textContent = S('restart'); $('jb-leave').textContent = S('leave');

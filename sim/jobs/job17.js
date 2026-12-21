@@ -98,7 +98,7 @@
 
     order: { qty: 12, priceKr: 1400, windowS: 5760, changeS: 120 },   // 12 dies, 1.6 h of machine, 2 min to change a blank: 360 s a die
     cost: { machineKrPerHour: 1100, blankKr: 180, toolKr: 650 },
-    budget: { toolsKr: 650, machineHours: 2.5, scrapParts: 3 },
+    budget: { toolsKr: 650, machineHours: 2.5, scrapParts: 4 },
 
     drawing: {
       blank: { x: 80, y: 80, z: 30 },
@@ -160,7 +160,7 @@
         drawing: 'A spherical cavity R30, 10 deep, centred X40 Y40. Roughed in four steps 2 deep, finished with a Ø6 ball on Z levels 0.5 apart. Cavity ±0.05, its depth ±0.02; the roughing steps ±0.2, their depth ±0.1.',
         due: 'The machine is booked for 1.6 hours. Changing a blank takes 2 minutes, so one die may take 360 s at most.',
         costs: 'Machine 1 100 kr an hour. A blank 180 kr. A Ø6 ball cutter 650 kr. The customer pays 1 400 kr a die.',
-        budget: 'One spare ball cutter (650 kr), 2.5 machine hours (2 750 kr), three scrapped blanks (540 kr).',
+        budget: 'One spare ball cutter (650 kr), 2.5 machine hours (2 750 kr), four scrapped blanks (720 kr).',
         storyNumbers: 'The money, the times and the customer are this story\'s own numbers, not market prices.',
         measureNote: 'Measured on the simulated part: where the cutter\'s edge went, from the engine\'s tool path and the tool table\'s radius. The cavity\'s edges are the ball\'s sweep on its first level, 0.5 below the top.',
         whyFault: 'Why a centre in a Q parameter is this job\'s fault: the sphere is not drawn block by block, it is worked out. One number, Q1, places every level of it. A wrong Q1 moves the whole finished cavity and nothing else, and the control has no reason to object.',
@@ -197,7 +197,7 @@
         drawing: 'En sfärisk kavitet R30, 10 djup, centrerad X40 Y40. Grovbearbetad i fyra steg om 2, finfräst med en Ø6 kulfräs på Z-nivåer 0,5 isär. Kaviteten ±0,05, dess djup ±0,02; grovstegen ±0,2, deras djup ±0,1.',
         due: 'Maskinen är bokad i 1,6 timmar. Ett ämnesbyte tar 2 minuter, så ett verktyg får ta högst 360 s.',
         costs: 'Maskinen 1 100 kr i timmen. Ett ämne 180 kr. En Ø6 kulfräs 650 kr. Kunden betalar 1 400 kr per verktyg.',
-        budget: 'En reservkulfräs (650 kr), 2,5 maskintimmar (2 750 kr), tre kasserade ämnen (540 kr).',
+        budget: 'En reservkulfräs (650 kr), 2,5 maskintimmar (2 750 kr), fyra kasserade ämnen (720 kr).',
         storyNumbers: 'Pengarna, tiderna och kunden är berättelsens egna siffror, inte marknadspriser.',
         measureNote: 'Mätt på den simulerade detaljen: var fräsens egg gick, ur motorns verktygsbana och verktygstabellens radie. Kavitetens kanter är kulans svep på första nivån, 0,5 under toppen.',
         whyFault: 'Varför ett centrum i en Q-parameter är det här jobbets fel: sfären ritas inte block för block, den räknas fram. Ett enda tal, Q1, placerar varje nivå. Ett fel Q1 flyttar hela den färdiga kaviteten och inget annat, och styrningen har inget skäl att protestera.',

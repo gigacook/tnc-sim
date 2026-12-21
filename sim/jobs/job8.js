@@ -37,7 +37,13 @@
         { id: 'D2', tool: 4, group: 'pocket', what: 'x1', nominal: 92, tol: 0.05 },
         { id: 'D3', tool: 4, group: 'pocket', what: 'y0', nominal: 15, tol: 0.05 },
         { id: 'D4', tool: 4, group: 'pocket', what: 'y1', nominal: 85, tol: 0.05 },
-        { id: 'D5', tool: 4, group: 'pocket', what: 'depth', nominal: 8, tol: 0.05 }
+        { id: 'D5', tool: 4, group: 'pocket', what: 'depth', nominal: 8, tol: 0.05 },
+        /* the islands inside the pocket, which the box cannot see: a caliper along Y50, 4 mm down, from the pocket floor
+           to each island's wall (the round island Ø18 round X35, the diamond X59 to X77) */
+        { id: 'D6', group: 'island', what: 'wall', at: [20, 50], dir: '+x', z: -4, nominal: 26, tol: 0.05 },
+        { id: 'D7', group: 'island', what: 'wall', at: [50, 50], dir: '-x', z: -4, nominal: 44, tol: 0.05 },
+        { id: 'D8', group: 'diamond', what: 'wall', at: [50, 50], dir: '+x', z: -4, nominal: 59, tol: 0.05 },
+        { id: 'D9', group: 'diamond', what: 'wall', at: [86, 50], dir: '-x', z: -4, nominal: 77, tol: 0.05 }
       ]
     },
 
@@ -47,6 +53,8 @@
       handover: { from: 'deep', edits: [{ find: 'TOOL CALL 4 Z S3000', put: 'TOOL CALL 4 Z S3000 DR+0.2' }] },
       /* wrong fixes, for the solver tests */
       drMinus: { from: 'deep', edits: [{ find: 'TOOL CALL 4 Z S3000', put: 'TOOL CALL 4 Z S3000 DR-0.2' }] },
+      /* the DR taken out, and the round island "corrected" to CC X+36: the pocket right, the island 1 mm off */
+      islandMoved: { from: 'deep', edits: [{ find: 'CC X+35 Y+50\nL X+26 Y+50 RL\nC X+26 DR-', put: 'CC X+36 Y+50\nL X+27 Y+50 RL\nC X+27 DR-' }] },
       upside: { from: 'slow', edits: [{ find: '  Q5=+0 ;WORKPIECE SURFACE COORD.', put: '  Q5=+2 ;WORKPIECE SURFACE COORD.' }] },
       overfed: { edits: [{ find: '  Q12=700 ;FEED RATE FOR MILLING', put: '  Q12=1400 ;FEED RATE FOR MILLING' }] }
     },
@@ -56,8 +64,9 @@
         { kind: 'reference', stage: 'handover', expect: 'pass' }] },
       { id: 'u2', layer: 2, lesson: null, solvers: [
         { kind: 'reference', stage: 'deep', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' },
-        { kind: 'wrongStop', stage: 'drMinus', expect: 'fail', fault: 'POSITION' }] },
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' },
+        { kind: 'wrongStop', stage: 'drMinus', expect: 'fail', fault: 'SIZE' },
+        { kind: 'wrongStop', stage: 'islandMoved', expect: 'fail', fault: 'POSITION' }] },
       { id: 'u3', layer: 3, lesson: null, solvers: [
         { kind: 'reference', stage: 'slow', expect: 'pass' },
         { kind: 'nothing', stage: 'deep', expect: 'fail', fault: 'DEPTH' },
@@ -68,7 +77,7 @@
         { kind: 'wrongStop', stage: 'overfed', expect: 'fail', fault: 'CHIP_LOAD' }] },
       { id: 'u5', layer: 5, lesson: null, solvers: [
         { kind: 'reference', stage: 'reference', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' }] }
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' }] }
     ],
 
     text: {
@@ -78,7 +87,7 @@
         role: 'You are the machinist on the TNC 426. The order is yours from the first blank to the bill.',
         customer: 'A food-machine maker: 16 valve bodies in stainless, the pocket takes a moulded seal.',
         material: 'Stainless 304, blank 100 × 100 × 20 mm.',
-        drawing: 'A pocket from X8 to X92 and Y15 to Y85, corners R10, 8 deep, round a Ø18 island and a diamond island. Roughed with a Ø12 (SL cycles 20 and 22), finished with a Ø6 (cycles 23 and 24). Walls ±0.05 (the seal is moulded to it), floor 8 deep ±0.05.',
+        drawing: 'A pocket from X8 to X92 and Y15 to Y85, corners R10, 8 deep, round a Ø18 island and a diamond island. Roughed with a Ø12 (SL cycles 20 and 22), finished with a Ø6 (cycles 23 and 24). Walls ±0.05 (the seal is moulded to it), floor 8 deep ±0.05. The islands are measured along Y50: the round one from X26 to X44, the diamond from X59 to X77, ±0.05.',
         due: 'The truck leaves when the machine has run 2 hours 40 minutes. Changing a part takes 60 s, so one body may take 540 s at most.',
         costs: 'Machine 900 kr an hour. A blank 260 kr: a scrapped part costs its blank and the machine time of its run. A Ø12 cutter 380 kr. The customer pays 420 kr a body.',
         budget: 'One spare cutter (380 kr), 3.4 machine hours (3 060 kr), four scrapped blanks (1 040 kr).',
@@ -115,7 +124,7 @@
         role: 'Du kör TNC 426. Ordern är din från första ämnet till räkningen.',
         customer: 'En livsmedelsmaskintillverkare: 16 ventilhus i rostfritt, fickan tar en gjuten tätning.',
         material: 'Rostfritt 304, ämne 100 × 100 × 20 mm.',
-        drawing: 'En ficka från X8 till X92 och Y15 till Y85, hörn R10, 8 djup, runt en ö Ø18 och en rombformad ö. Grovfräst med Ø12 (SL-cykel 20 och 22), finfräst med Ø6 (cykel 23 och 24). Väggar ±0,05 (tätningen är gjuten efter dem), botten 8 djup ±0,05.',
+        drawing: 'En ficka från X8 till X92 och Y15 till Y85, hörn R10, 8 djup, runt en ö Ø18 och en rombformad ö. Grovfräst med Ø12 (SL-cykel 20 och 22), finfräst med Ø6 (cykel 23 och 24). Väggar ±0,05 (tätningen är gjuten efter dem), botten 8 djup ±0,05. Öarna mäts längs Y50: den runda från X26 till X44, den rombformade från X59 till X77, ±0,05.',
         due: 'Lastbilen går när maskinen har gått 2 timmar 40 minuter. Ett detaljbyte tar 60 s, så ett hus får ta högst 540 s.',
         costs: 'Maskinen 900 kr i timmen. Ett ämne 260 kr: en kasserad detalj kostar sitt ämne och körningens maskintid. En Ø12-fräs 380 kr. Kunden betalar 420 kr per hus.',
         budget: 'En reservfräs (380 kr), 3,4 maskintimmar (3 060 kr), fyra kasserade ämnen (1 040 kr).',

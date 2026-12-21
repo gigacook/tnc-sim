@@ -88,7 +88,7 @@
 
     order: { qty: 8, priceKr: 2600, windowS: 4320, changeS: 120 },    // 8 brackets, 1.2 h of machine, 2 min to change: 420 s a bracket
     cost: { machineKrPerHour: 1200, blankKr: 900, toolKr: 520 },
-    budget: { toolsKr: 2080, machineHours: 2.5, scrapParts: 4 },     // the way through the units burns cutters until unit 4 finds why
+    budget: { toolsKr: 3120, machineHours: 2.5, scrapParts: 6 },     // the way through the units burns cutters until unit 4 finds why
 
     drawing: {
       blank: { x: 100, y: 60, z: 20 },
@@ -151,7 +151,7 @@
         drawing: 'A slot 50 × 10, 6 deep, from X25 to X75 at Y25-35: ±0.05, depth ±0.05. Six holes Ø8.5, 12 deep, in three columns 35 apart from X15 and two rows 40 apart from Y10: ±0.1, depth ±0.1.',
         due: 'The machine is free for 1.2 hours. Changing a blank takes 2 minutes, so one bracket may take 420 s at most.',
         costs: 'Machine 1 200 kr an hour. A titanium blank 900 kr. A cutter 520 kr. The customer pays 2 600 kr a bracket.',
-        budget: 'Four cutters from the tool crib (2 080 kr), 2.5 machine hours (3 000 kr), four scrapped blanks (3 600 kr).',
+        budget: 'Six cutters from the tool crib (3 120 kr), 2.5 machine hours (3 000 kr), six scrapped blanks (5 400 kr).',
         limits: 'This shop\'s limits in titanium: cutting speed at most 60 m/min for the Ø8 end mill and 40 m/min for the Ø8.5 drill (vc = π × D × S / 1000), coolant on for every cut. Over the speed, or dry, the edge burns: the cutter is gone and the part with it.',
         storyNumbers: 'The money, the times, the limits and the customer are this story\'s own numbers, not market prices and not a cutter maker\'s data.',
         measureNote: 'Measured on the simulated part: where the cutter\'s edge went, from the engine\'s tool path and the tool table\'s radius. Speed and coolant are read off the same path: the spindle speed and the coolant state of every cut.',
@@ -189,7 +189,7 @@
         drawing: 'Ett spår 50 × 10, 6 djupt, från X25 till X75 i Y25-35: ±0,05, djup ±0,05. Sex hål Ø8,5, 12 djupa, i tre kolumner 35 isär från X15 och två rader 40 isär från Y10: ±0,1, djup ±0,1.',
         due: 'Maskinen är ledig i 1,2 timmar. Ett ämnesbyte tar 2 minuter, så en konsol får ta högst 420 s.',
         costs: 'Maskinen 1 200 kr i timmen. Ett titanämne 900 kr. En fräs 520 kr. Kunden betalar 2 600 kr per konsol.',
-        budget: 'Fyra fräsar ur verktygsförrådet (2 080 kr), 2,5 maskintimmar (3 000 kr), fyra kasserade ämnen (3 600 kr).',
+        budget: 'Sex fräsar ur verktygsförrådet (3 120 kr), 2,5 maskintimmar (3 000 kr), sex kasserade ämnen (5 400 kr).',
         limits: 'Verkstadens gränser i titan: skärhastighet högst 60 m/min för Ø8-pinnfräsen och 40 m/min för Ø8,5-borren (vc = π × D × S / 1000), kylvätska på vid varje skär. Över hastigheten, eller torrt, bränns eggen: fräsen är slut och detaljen med den.',
         storyNumbers: 'Pengarna, tiderna, gränserna och kunden är berättelsens egna siffror, inte marknadspriser och inte en verktygstillverkares data.',
         measureNote: 'Mätt på den simulerade detaljen: var fräsens egg gick, ur motorns verktygsbana och verktygstabellens radie. Hastighet och kylning läses ur samma bana: varvtalet och kylningen vid varje skär.',

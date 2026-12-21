@@ -16,9 +16,13 @@
  *   part: { showcase: 'file.H' }   the reference program is that showcase file, unchanged, or
  *   part: { text: '...' }          the reference program written into the job itself (jobs that are not a showcase part)
  *   stages: { name: { from, edits: [{find, put, all, nth}] } }   each stage = the one before it with text edits planted
- *   vary(seed) -> { edits: [...], dims: [...] }   optional, pure: a seeded variant of the part. Its edits are applied to the
- *       reference first (so the reference and every stage are that variant); its dims are merged over drawing.dims by id
- *       (fields given replace the drawing's, a new id is added). Without a seed, or without vary, nothing changes.
+ *   vary(seed) -> { edits: [...], dims: [...], stages: {...}, solvers: {...}, text: {...} }   optional, pure: a seeded
+ *       variant of the part. Its edits are applied to the reference first (so the reference and every stage are that
+ *       variant); its dims are merged over drawing.dims by id (fields given replace the drawing's, a new id is added);
+ *       its stages replace the job's stages of the same name (where the seed plants the faults, job 20: the exam);
+ *       its solvers ({unitId: [...]}, TNC_JOBS.solvers) and text ({lang: {...}}, TNC_JOBS.text) say what that seed
+ *       planted. Every key is optional. Without a seed, or without vary, nothing changes: the job's own data counts.
+ *   TNC_JOBS.solvers(job, unitIndex, seed)  the unit's solvers for the seed; TNC_JOBS.text(job, lang, seed) its text
  *
  * The measuring is done on the engine's own tool path: where the cutter's edge was (tool centre and the tool
  * table's radius) while it fed below the blank top. It is the simulated part, not a part off a real machine.
@@ -75,14 +79,24 @@ var TNC_JOBS = (function () {
     let v = variant(job, seed);
     return t != null && v && v.edits ? applyEdits(t, v.edits, 'vary(' + seed + ')') : t;
   }
+  /* a stage for this seed: the variant's own stage of that name (vary(seed).stages) or the job's */
+  function stageOf(job, stage, seed) {
+    let v = variant(job, seed);
+    return (v && v.stages && v.stages[stage]) || job.stages[stage];
+  }
   function program(job, stage, seed) {
     /* part.text: a job that carries its own program (jobs 17-20: no showcase file); both sources are read by referenceText */
     let ref = referenceText(job, seed);
     if (ref == null) return null;
     if (!stage || stage === 'reference') return ref;
-    let st = job.stages[stage];
+    let st = stageOf(job, stage, seed);
     if (!st) throw new Error('job ' + job.id + ': no stage ' + stage);
     return applyEdits(st.from ? program(job, st.from, seed) : ref, st.edits, stage);
+  }
+  /* a unit's solvers for this seed: the variant's (vary(seed).solvers[unitId]) or the unit's own */
+  function solvers(job, unitIndex, seed) {
+    let u = job.units[unitIndex], v = variant(job, seed);
+    return (v && v.solvers && v.solvers[u.id]) || u.solvers;
   }
   /* the drawing's dimensions for this seed: the variant's dims merged over the drawing's by id */
   function dims(job, seed) {
@@ -351,10 +365,18 @@ var TNC_JOBS = (function () {
       withinBudget: rowsOut.every(function (r) { return r.budget == null || r.amount <= r.budget + 1e-9; }) };
   }
 
-  /* text: the job's own tables, in the interface language, English when the language has none */
-  function text(job, lang) { return (job.text && (job.text[lang] || job.text.en)) || {}; }
+  /* text: the job's own tables, in the interface language, English when the language has none. With a seed, the
+     variant's text (vary(seed).text[lang]) is laid over it: its top-level keys replace, its units replace per unit field. */
+  function text(job, lang, seed) {
+    let has = job.text && job.text[lang], base = (job.text && (has || job.text.en)) || {};
+    let v = variant(job, seed), over = v && v.text && v.text[has ? lang : 'en'];
+    if (!over) return base;
+    let out = Object.assign({}, base, over, { units: Object.assign({}, base.units) });
+    Object.keys(over.units || {}).forEach(function (id) { out.units[id] = Object.assign({}, base.units && base.units[id], over.units[id]); });
+    return out;
+  }
 
   return { list: JOBS, add: add, byId: byId, program: program, dims: dims, inspect: inspect, faults: faults, judge: judge, maxCycle: maxCycle,
-    fresh: fresh, canOpen: canOpen, allowed: allowed, record: record, bill: bill, text: text, LAYERS: LAYERS };
+    fresh: fresh, canOpen: canOpen, allowed: allowed, record: record, bill: bill, text: text, solvers: solvers, LAYERS: LAYERS };
 })();
 if (typeof module !== 'undefined') module.exports = TNC_JOBS;

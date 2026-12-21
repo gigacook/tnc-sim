@@ -37,7 +37,9 @@
         { id: 'D2', tool: 5, group: 'counterbore', what: 'x1', nominal: 68, tol: 0.1 },
         { id: 'D3', tool: 5, group: 'counterbore', what: 'y0', nominal: 12, tol: 0.1 },
         { id: 'D4', tool: 5, group: 'counterbore', what: 'y1', nominal: 68, tol: 0.1 },
-        { id: 'D5', tool: 5, group: 'bore', what: 'depth', nominal: 18, tol: 0.1 }
+        { id: 'D5', tool: 5, group: 'bore', what: 'depth', nominal: 18, tol: 0.1 },
+        /* the bore inside the counterbore, which the box cannot see: a caliper across it at Z-10 */
+        { id: 'D6', tool: 5, group: 'bore', what: 'dia', at: [40, 40], z: -10, axis: 'x', nominal: 40, tol: 0.1 }
       ]
     },
 
@@ -47,6 +49,8 @@
       handover: { from: 'deep', edits: [{ find: 'CP IPA+1800 IZ-5 DR+', put: 'CP IPA+1800 IZ+5 DR+' }] },
       /* wrong and other fixes, for the solver tests */
       turnBack: { from: 'deep', edits: [{ find: 'CP IPA+1800 IZ-5 DR+', put: 'CP IPA-1800 IZ+5 DR-' }] },
+      /* the counterbore right, but the bore's wall helix "tidied" to PR+13: the bore Ø38 inside a good counterbore */
+      boreSmall: { from: 'deep', edits: [{ find: '; ---------- WALL HELIX, RADIUS 14 = BORE 40 ----------\nLP PR+14', put: '; ---------- WALL HELIX, RADIUS 14 = BORE 40 ----------\nLP PR+13' }] },
       overDeep: { from: 'slow', edits: [{ find: 'L Z+1 R0 FMAX\nCP IPA+6840 IZ-19', put: 'CP IPA+6840 IZ-21', all: true }] },
       longer: { from: 'slow', edits: [{ find: 'L Z+1 R0 FMAX\nCP IPA+6840 IZ-19', put: 'CP IPA+6840 IZ-20', all: true }] },
       steep: { edits: [{ find: 'CP IPA+3420 IZ-19', put: 'CP IPA+2280 IZ-19', all: true }, { find: 'CP IPA+900 IZ-5', put: 'CP IPA+600 IZ-5' }] },
@@ -58,8 +62,9 @@
         { kind: 'reference', stage: 'handover', expect: 'pass' }] },
       { id: 'u2', layer: 2, lesson: null, solvers: [
         { kind: 'reference', stage: 'deep', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' },
-        { kind: 'wrongStop', stage: 'turnBack', expect: 'fail', fault: 'POSITION' }] },
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' },
+        { kind: 'wrongStop', stage: 'turnBack', expect: 'fail', fault: 'SIZE' },
+        { kind: 'wrongStop', stage: 'boreSmall', expect: 'fail', fault: 'SIZE' }] },
       { id: 'u3', layer: 3, lesson: null, solvers: [
         { kind: 'reference', stage: 'slow', expect: 'pass' },
         { kind: 'other', stage: 'longer', expect: 'pass' },
@@ -72,7 +77,7 @@
         { kind: 'wrongStop', stage: 'overfed', expect: 'fail', fault: 'CHIP_LOAD' }] },
       { id: 'u5', layer: 5, lesson: null, solvers: [
         { kind: 'reference', stage: 'reference', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' }] }
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' }] }
     ],
 
     text: {
@@ -82,12 +87,12 @@
         role: 'You are the machinist on the TNC 426. The order is yours from the first blank to the bill.',
         customer: 'A conveyor builder: 24 bearing plates, each with a seat for a flanged bearing.',
         material: 'Mild steel, blank 80 × 80 × 30 mm.',
-        drawing: 'In the middle of the plate (X40 Y40): a bore Ø40, 18 deep, and a counterbore Ø56, 4 deep, for the bearing\'s flange. All of it milled with one Ø12 cutter on helix blocks. Measured: the counterbore\'s edges 12 mm from each side of the plate ±0.1, the bore floor 18 deep ±0.1.',
+        drawing: 'In the middle of the plate (X40 Y40): a bore Ø40, 18 deep, and a counterbore Ø56, 4 deep, for the bearing\'s flange. All of it milled with one Ø12 cutter on helix blocks. Measured: the counterbore\'s edges 12 mm from each side of the plate ±0.1, the bore Ø40 ±0.1 across X at 10 deep, the bore floor 18 deep ±0.1.',
         due: 'The truck leaves when the machine has run 2 hours. Changing a plate takes 45 s, so one plate may take 255 s at most.',
         costs: 'Machine 900 kr an hour. A blank 120 kr: a scrapped part costs its blank and the machine time of its run. A Ø12 cutter 420 kr. The customer pays 260 kr a plate.',
         budget: 'One spare cutter (420 kr), 2.25 machine hours (2 025 kr), four scrapped blanks (480 kr).',
         storyNumbers: 'The money, the times and the customer are this story\'s own numbers, not market prices.',
-        measureNote: 'Measured on the simulated part: where the cutter\'s edge went, from the engine\'s tool path and the tool table\'s radius. One cutter cuts it all, so its widest sweep is the counterbore and its deepest point the bore floor.',
+        measureNote: 'Measured on the simulated part: where the cutter\'s edge went, from the engine\'s tool path and the tool table\'s radius. One cutter cuts it all, so its widest sweep is the counterbore and its deepest point the bore floor. The bore inside the counterbore is measured with a caliper across it, 10 mm down.',
         whyFault: 'Why a helix climbing the wrong way is this job\'s fault: a helix is one CP block, and its IZ is incremental: a distance from where the tool is, with a sign. IZ+5 is a legal block. The tool spirals up from Z+1 to Z+6 in the air, at feed, with the spindle on: no alarm, no noise, no chips. Turning the other way round (IPA-, DR-) changes how it goes round, never whether it goes up or down.',
         chipRule: 'In this job a chip-load warning counts as a broken Ø12 cutter and a scrapped plate. The engine itself only warns.',
         units: {
@@ -119,12 +124,12 @@
         role: 'Du kör TNC 426. Ordern är din från första ämnet till räkningen.',
         customer: 'En transportbandstillverkare: 24 lagerplattor, var och en med ett säte för ett flänslager.',
         material: 'Konstruktionsstål, ämne 80 × 80 × 30 mm.',
-        drawing: 'Mitt på plattan (X40 Y40): ett hål Ø40, 18 djupt, och en försänkning Ø56, 4 djup, för lagrets fläns. Allt fräst med en Ø12-fräs i helixblock. Mäts: försänkningens kanter 12 mm från plattans alla sidor ±0,1, hålets botten 18 djup ±0,1.',
+        drawing: 'Mitt på plattan (X40 Y40): ett hål Ø40, 18 djupt, och en försänkning Ø56, 4 djup, för lagrets fläns. Allt fräst med en Ø12-fräs i helixblock. Mäts: försänkningens kanter 12 mm från plattans alla sidor ±0,1, hålet Ø40 ±0,1 tvärs X på 10 djup, hålets botten 18 djup ±0,1.',
         due: 'Lastbilen går när maskinen har gått 2 timmar. Ett plattbyte tar 45 s, så en platta får ta högst 255 s.',
         costs: 'Maskinen 900 kr i timmen. Ett ämne 120 kr: en kasserad detalj kostar sitt ämne och körningens maskintid. En Ø12-fräs 420 kr. Kunden betalar 260 kr per platta.',
         budget: 'En reservfräs (420 kr), 2,25 maskintimmar (2 025 kr), fyra kasserade ämnen (480 kr).',
         storyNumbers: 'Pengarna, tiderna och kunden är berättelsens egna siffror, inte marknadspriser.',
-        measureNote: 'Mätt på den simulerade detaljen: var fräsens egg gick, ur motorns verktygsbana och verktygstabellens radie. En fräs skär allt, så dess bredaste svep är försänkningen och dess djupaste punkt hålets botten.',
+        measureNote: 'Mätt på den simulerade detaljen: var fräsens egg gick, ur motorns verktygsbana och verktygstabellens radie. En fräs skär allt, så dess bredaste svep är försänkningen och dess djupaste punkt hålets botten. Hålet innanför försänkningen mäts med skjutmått tvärs över, 10 mm ner.',
         whyFault: 'Varför en helix som går åt fel håll är det här jobbets fel: en helix är ett CP-block, och dess IZ är inkrementell: ett avstånd från där verktyget står, med tecken. IZ+5 är ett tillåtet block. Verktyget skruvar sig uppåt från Z+1 till Z+6 i luften, med matning och spindeln igång: inget larm, inget ljud, inga spån. Att vrida åt andra hållet (IPA-, DR-) ändrar hur den går runt, aldrig om den går upp eller ner.',
         chipRule: 'I det här jobbet räknas en varning för spånbelastning som en avbruten Ø12-fräs och en kasserad platta. Motorn själv bara varnar.',
         units: {

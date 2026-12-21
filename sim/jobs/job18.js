@@ -5,7 +5,7 @@
  * There is no showcase program for this part: the reference program is carried here (part.text). It roughs the seat
  * with a CIRCULAR POCKET (Cycle 5), finishes it with CIRCULAR POCKET FINISHING (Cycle 214, 426/430 manual p. 266) and
  * drills the bolt holes with PECKING (Cycle 1). The handed-over program has three things planted in it, one per layer:
- *   layer 2  Q223 = 51.95 for 52 (finished diameter)        the seat is 0.05 small: a bearing will not go in  (POSITION)
+ *   layer 2  Q223 = 51.95 for 52 (finished diameter)        the seat is 0.05 small: a bearing will not go in  (SIZE)
  *   layer 3  Q201 = -15.5 for -15 (the drawing before rev B) the seat is 0.5 too deep                          (DEPTH)
  *   layer 4  Q202 = 1 for 15 (finishing infeed)              fifteen finishing passes for one                   (TIME)
  * None of them raises an alarm.
@@ -82,7 +82,7 @@
 
     order: { qty: 16, priceKr: 950, windowS: 10080, changeS: 90 },    // 16 covers, 2.8 h of machine, 90 s to change: 540 s a cover
     cost: { machineKrPerHour: 950, blankKr: 260, toolKr: 480 },
-    budget: { toolsKr: 480, machineHours: 3.5, scrapParts: 2 },
+    budget: { toolsKr: 480, machineHours: 4, scrapParts: 4 },
 
     drawing: {
       blank: { x: 120, y: 90, z: 25 },
@@ -116,8 +116,8 @@
         { kind: 'reference', stage: 'handover', expect: 'pass' }] },
       { id: 'u2', layer: 2, lesson: null, solvers: [
         { kind: 'reference', stage: 'deep', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' },
-        { kind: 'wrongStop', stage: 'bigger', expect: 'fail', fault: 'POSITION' }] },
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' },
+        { kind: 'wrongStop', stage: 'bigger', expect: 'fail', fault: 'SIZE' }] },
       { id: 'u3', layer: 3, lesson: null, solvers: [
         { kind: 'reference', stage: 'slow', expect: 'pass' },
         { kind: 'nothing', stage: 'deep', expect: 'fail', fault: 'DEPTH' },
@@ -129,7 +129,7 @@
         { kind: 'wrongStop', stage: 'overfed', expect: 'fail', fault: 'CHIP_LOAD' }] },
       { id: 'u5', layer: 5, lesson: null, solvers: [
         { kind: 'reference', stage: 'reference', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' }] }
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' }] }
     ],
 
     text: {
@@ -142,7 +142,7 @@
         drawing: 'Revision B. A bearing seat Ø52, 15 deep, at X60 Y45: its wall ±0.01, its depth ±0.02. Four bolt holes Ø8.5, 20 deep, at X12/X108 and Y12/Y78: ±0.1, depth ±0.2.',
         due: 'The machine is free for 2.8 hours. Changing a cover takes 90 s, so one cover may take 540 s at most.',
         costs: 'Machine 950 kr an hour. A casting 260 kr. A Ø8 finishing cutter 480 kr. The customer pays 950 kr a cover.',
-        budget: 'One spare finishing cutter (480 kr), 3.5 machine hours (3 325 kr), two scrapped castings (520 kr).',
+        budget: 'One spare finishing cutter (480 kr), 4 machine hours (3 800 kr), four scrapped castings (1 040 kr).',
         storyNumbers: 'The money, the times and the customer are this story\'s own numbers, not market prices.',
         measureNote: 'Measured on the simulated part: where the cutter\'s edge went, from the engine\'s tool path and the tool table\'s radius. The seat\'s wall is the finishing cutter\'s sweep.',
         whyFault: 'Why a diameter in a cycle parameter is this job\'s fault: a finishing cycle cuts exactly the number it is given. Q223 was taken down by 0.05 once, for a cutter that cut big. The cutter is gone, the number stayed, and a bearing seat 0.05 small runs without a sound.',
@@ -179,7 +179,7 @@
         drawing: 'Revision B. Ett lagersäte Ø52, 15 djupt, i X60 Y45: väggen ±0,01, djupet ±0,02. Fyra bulthål Ø8,5, 20 djupa, i X12/X108 och Y12/Y78: ±0,1, djup ±0,2.',
         due: 'Maskinen är ledig i 2,8 timmar. Ett lockbyte tar 90 s, så ett lock får ta högst 540 s.',
         costs: 'Maskinen 950 kr i timmen. Ett gjutämne 260 kr. En Ø8 finfräs 480 kr. Kunden betalar 950 kr per lock.',
-        budget: 'En reservfinfräs (480 kr), 3,5 maskintimmar (3 325 kr), två kasserade gjutämnen (520 kr).',
+        budget: 'En reservfinfräs (480 kr), 4 maskintimmar (3 800 kr), fyra kasserade gjutämnen (1 040 kr).',
         storyNumbers: 'Pengarna, tiderna och kunden är berättelsens egna siffror, inte marknadspriser.',
         measureNote: 'Mätt på den simulerade detaljen: var fräsens egg gick, ur motorns verktygsbana och verktygstabellens radie. Sätets vägg är finfräsens svep.',
         whyFault: 'Varför en diameter i en cykelparameter är det här jobbets fel: en finbearbetningscykel skär exakt det tal den får. Q223 sänktes en gång med 0,05 för en fräs som skar stort. Fräsen är borta, talet blev kvar, och ett lagersäte 0,05 för litet går utan ett ljud.',

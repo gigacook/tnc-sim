@@ -3,7 +3,8 @@
    The finish line: the REFERENCE program passes (runs clean, every dimension inside the drawing's tolerances, the bill
    computed) and the PLANTED FAULT program fails for the right reason (the measuring step names the wrong offset).
    Also: every unit's solvers, the units open in order, the bill's arithmetic, the text in both languages, the lessons
-   the units are built from, and that the judge reads only its own tools. */
+   the units are built from, and that the judge reads only its own tools. Then every job 1 to 20 on the same pattern,
+   a label on the sheet for everything any job shows, and the exam (job 20): one attempt = one seed. */
 const fs = require('fs'), path = require('path');
 const J = require('../sim/jobs/jobs.js'), job = require('../sim/jobs/job1.js'), LESSONS = require('../sim/lessons.js');
 let fails = 0, n = 0;
@@ -129,15 +130,23 @@ ALL.forEach((j) => {
     ok(j.units.every((u, i) => J.judge(j, i, ref, seed).pass), sTag + 'the reference passes every unit (' + (ins.seconds || 0).toFixed(1) + ' s for ' + J.maxCycle(j) + ' s)');
     const hand = J.program(j, 'handover', seed), hi = J.inspect(j, hand, seed), hAll = J.judge(j, 4, hand, seed);
     ok(hi.errors.length === 0 && hi.events.length === 0 && hi.completed && J.judge(j, 0, hand, seed).pass, sTag + 'the handed-over program runs with no engine error and no event: U1 passes', JSON.stringify(hi.errors.concat(hi.events)).slice(0, 200));
-    const planted = [1, 2, 3].map((i) => (j.units[i].solvers.find((s) => s.kind === 'nothing') || {}).fault);
-    ok(planted.every(Boolean) && codes(hAll.faults) === planted.join() && hAll.scrap, sTag + 'it fails exactly at its planted faults, one per layer: ' + planted.join(' '), codes(hAll.faults));
-    j.units.forEach((u, i) => { u.solvers.forEach((s) => {
+    const SV = (i) => J.solvers(j, i, seed);
+    const planted = [1, 2, 3].map((i) => (SV(i).find((s) => s.kind === 'nothing') || {}).fault);
+    /* a later job may plant more than one fault in a layer, a fault may bring a second name with it (the wrong side of
+       a contour: a size and a position), and a fault may hide another (a loop cut short also runs shorter): the full
+       check names the layer-2 and layer-3 planted faults first, and only measured faults (no alarm, layer 1) */
+    const firstOf = (layer) => (hAll.faults.find((f) => J.LAYERS[f.code] === layer) || {}).code;
+    ok(planted.every(Boolean) && firstOf(2) === planted[0] && firstOf(3) === planted[1] && hAll.faults.every((f) => J.LAYERS[f.code] >= 2) && hAll.scrap,
+      sTag + 'the full check names its planted faults, layer by layer: ' + planted.join(' '), codes(hAll.faults));
+    /* LJA's rule: units 2 and 3 open with their reference fix, the stage the next unit starts from */
+    ok([1, 2].every((i) => SV(i)[0].kind === 'reference' && SV(i)[0].expect === 'pass'), sTag + 'units 2 and 3: solvers[0] is the unit\'s reference stage');
+    j.units.forEach((u, i) => { SV(i).forEach((s) => {
       const v = J.judge(j, i, J.program(j, s.stage, seed), seed);
       ok(s.expect === 'pass' ? v.pass : (!v.pass && v.fault.code === s.fault), `${sTag}${u.id} ${s.kind} ${s.stage} -> ${s.expect}${s.fault ? ' on ' + s.fault : ''}`, v.pass ? 'passed' : codes(v.faults));
     }); });
     /* the plain way through: each unit as handed, then with its reference fix; the bill adds up */
     const st = J.fresh(j, seed);
-    [[0, 'handover'], [1, 'handover'], [1, j.units[1].solvers[0].stage], [2, j.units[1].solvers[0].stage], [2, j.units[2].solvers[0].stage], [3, j.units[2].solvers[0].stage], [3, 'reference'], [4, 'reference']]
+    [[0, 'handover'], [1, 'handover'], [1, SV(1)[0].stage], [2, SV(1)[0].stage], [2, SV(2)[0].stage], [3, SV(2)[0].stage], [3, 'reference'], [4, 'reference']]
       .forEach(([u, s]) => { J.record(j, st, u, J.judge(j, u, J.program(j, s, seed), seed)); });
     const b = J.bill(j, st.runs, st.runs[st.runs.length - 1].seconds), sum = b.rows.reduce((a, r) => a + r.amount, 0);
     ok(st.done && b.runs === 8 && b.good + b.scrapped === 8 && near(b.total, sum, 0.011) && near(b.result, b.quote - b.total, 0.011) && b.quote === j.order.qty * j.order.priceKr && b.withinBudget,
@@ -149,6 +158,39 @@ ALL.forEach((j) => {
 });
 const L2 = ALL.map((j) => (j.units[1].solvers.find((s) => s.kind === 'nothing') || {}).stage && JSON.stringify(j.stages.handover.edits));
 ok(new Set(L2).size === L2.length, 'no two jobs plant the same layer-2 fault (the handover\'s own edit differs)');
+
+/* ---------- the sheet can name everything every job shows: no raw key on any job's sheet ---------- */
+console.log('The sheet for every job');
+const LANGS = ['en', 'sv', 'sr'];
+const noLabel = [];
+for (const j of ALL) for (const seed of seedsOf(j)) for (const d of J.dims(j, seed)) {
+  const own = ['en', 'sv'].every((l) => j.text[l].groups?.[d.group]);
+  if (!own && !LANGS.every((l) => U[l]['g_' + d.group])) noLabel.push(j.id + ':' + d.group);
+  if (!LANGS.every((l) => U[l]['w_' + d.what])) noLabel.push(j.id + ':w_' + d.what);
+}
+ok(noLabel.length === 0, 'every group and every kind of dimension any job draws has a label in English, Swedish and Serbian (its own or the sheet\'s)', [...new Set(noLabel)].join(' '));
+ok(LANGS.every((l) => ['oLimits', 'oExam', 'exam', 'attempt'].every((k) => U[l][k])), 'the sheet has its lines for a job\'s limits and the exam, in all three languages');
+ok(ALL.filter((j) => j.text.en.limits).map((j) => j.n).join() === '19,20' && ALL.filter((j) => j.text.en.examNote).map((j) => j.n).join() === '20' && ALL.every((j) => !j.text.en.limits === !j.text.sv.limits && !j.text.en.examNote === !j.text.sv.examNote),
+  'jobs 19 and 20 name their limits, job 20 its exam note, in English and Swedish');
+ok(ALL.filter((j) => j.process).every((j) => Object.keys(j.process.vcMax || {}).every((t) => j.tools.includes(+t))), 'a job\'s speed limits name its own tools');
+
+/* ---------- the exam: one attempt = one seed, through the shared contract ---------- */
+console.log('The exam (job 20)');
+const EX = J.byId('job20');
+if (EX) {
+  ok(EX.exam === true && typeof EX.vary === 'function' && typeof EX.planFor === 'function' && typeof EX.reseed === 'undefined', 'job 20 is seeded through vary(seed); planFor is the pure plan behind it; nothing is planted in place');
+  /* two separate calls with the same seed: pure, nothing kept between them */
+  const twice = (s) => [J.program(EX, 'handover', s), J.program(EX, 'handover', s)];
+  const same = [1, 7, 123456789].every((s) => { const [a, b] = twice(s); return a === b && JSON.stringify(EX.vary(s).plan) === JSON.stringify(EX.planFor(s)); });
+  ok(same && J.program(EX, 'handover', 1) === J.program(EX, 'handover') && J.program(EX, 'reference', 7) === J.program(EX, 'reference'), 'the same seed plants the same faults; no seed reads seed 1\'s attempt; the reference is the same for every seed');
+  const hands = new Set(Array.from({ length: 12 }, (_, s) => J.program(EX, 'handover', s)));
+  ok(hands.size >= 8, 'other seeds plant other faults (' + hands.size + ' different programs from 12 seeds)');
+  const t7 = J.text(EX, 'en', 7), t7sv = J.text(EX, 'sv', 7), t7sr = J.text(EX, 'sr', 7);
+  ok(t7.units.u2.debrief !== J.text(EX, 'en', 1).units.u2.debrief || t7.units.u4.debrief !== J.text(EX, 'en', 1).units.u4.debrief, 'each attempt\'s debrief says what that seed planted');
+  ok(t7sv.units.u2.debrief && t7sv.title === EX.text.sv.title && t7sr.units.u2.debrief === t7.units.u2.debrief && t7.units.u2.title === EX.text.en.units.u2.title, 'the seeded text keeps the job\'s own text; Serbian reads the English');
+  const fr = J.fresh(EX, 99);
+  ok(fr.seed === 99, 'a fresh attempt keeps its seed in the saved state');
+}
 
 console.log(fails ? `\njobs: ${fails} FAILED of ${n}` : `\njobs: ALL PASS (${n})`);
 process.exit(fails ? 1 : 0);

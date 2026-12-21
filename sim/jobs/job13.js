@@ -61,9 +61,9 @@
         { kind: 'reference', stage: 'handover', expect: 'pass' }] },
       { id: 'u2', layer: 2, lesson: 'wrong-side', solvers: [
         { kind: 'reference', stage: 'deep', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' },
-        { kind: 'halfFix', stage: 'oversize', expect: 'fail', fault: 'POSITION' },
-        { kind: 'wrongStop', stage: 'outsideR0', expect: 'fail', fault: 'POSITION' }] },
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' },
+        { kind: 'halfFix', stage: 'oversize', expect: 'fail', fault: 'SIZE' },
+        { kind: 'wrongStop', stage: 'outsideR0', expect: 'fail', fault: 'SIZE' }] },
       { id: 'u3', layer: 3, lesson: null, solvers: [
         { kind: 'reference', stage: 'slow', expect: 'pass' },
         { kind: 'other', stage: 'middleAt6', expect: 'pass' },
@@ -76,7 +76,7 @@
         { kind: 'wrongStop', stage: 'overfed', expect: 'fail', fault: 'CHIP_LOAD' }] },
       { id: 'u5', layer: 5, lesson: null, solvers: [
         { kind: 'reference', stage: 'reference', expect: 'pass' },
-        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'POSITION' }] }
+        { kind: 'nothing', stage: 'handover', expect: 'fail', fault: 'SIZE' }] }
     ],
 
     text: {

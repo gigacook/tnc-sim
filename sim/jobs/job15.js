@@ -34,7 +34,7 @@
 
     order: { qty: 16, priceKr: 780, windowS: 5400, changeS: 45 },     // 16 brackets, 1.5 h of machine before the courier, 45 s to change a part
     cost: { machineKrPerHour: 1400, blankKr: 260, toolKr: 450 },
-    budget: { toolsKr: 450, machineHours: 2, scrapParts: 3 },
+    budget: { toolsKr: 450, machineHours: 2, scrapParts: 4 },
 
     drawing: {
       blank: { x: 100, y: 80, z: 40 },
@@ -96,7 +96,7 @@
         drawing: 'The X+100 end cut away at 30 degrees: a sloped face from the top down to Z-20 at the end, milled with the Ø16 in the plane tilted B-30. Two holes Ø8.5 square to that face, 12 deep along their axis, at Y20 and Y60. Measured in the machine\'s axes: the face cutter\'s reach on the top X62.56 and its lowest point 21; the holes\' far edge X87.93, their edges Y15.75 and Y64.25, their lowest point 20.39. Positions ±0.06, depths ±0.04.',
         due: 'The courier comes when the machine has run 1.5 hours. Changing a part takes 45 s, so one part may take 292 s at most.',
         costs: 'Machine 1 400 kr an hour. A blank 260 kr: a scrapped part costs its blank and the machine time of its run. A Ø16 cutter 450 kr. The customer pays 780 kr a bracket.',
-        budget: 'One spare Ø16 cutter (450 kr), 2 machine hours (2 800 kr), three scrapped blanks (780 kr).',
+        budget: 'One spare Ø16 cutter (450 kr), 2 machine hours (2 800 kr), four scrapped blanks (1 040 kr).',
         storyNumbers: 'The money, the times and the customer are this story\'s own numbers, not market prices.',
         measureNote: 'Measured on the simulated part: where each cutter\'s edge went, from the engine\'s tool path and the tool table\'s radius, as a box in the machine\'s X, Y and Z. On a tilted face that box is how the judge reads the part, not a caliper reading along the face.',
         whyFault: 'Why a wrong plane is this job\'s fault: cycle 19 tilts the working plane, and every move after it is read in that plane. A wrong angle that the head can reach runs with no alarm: the cutter does exactly what the program says, on a face that is not the one on the drawing. And the program sets its datum twice, once per tool: a number typed differently in the second one moves only the holes.',
@@ -133,7 +133,7 @@
         drawing: 'X+100-änden bortfräst i 30 grader: en lutande yta från ovansidan ner till Z-20 vid änden, fräst med Ø16 i planet lutat B-30. Två hål Ø8,5 vinkelräta mot ytan, 12 djupa längs sin axel, vid Y20 och Y60. Mätt i maskinens axlar: planfräsens räckvidd på ovansidan X62,56 och dess lägsta punkt 21; hålens bortre kant X87,93, deras kanter Y15,75 och Y64,25, deras lägsta punkt 20,39. Lägen ±0,06, djup ±0,04.',
         due: 'Budet kommer när maskinen har gått 1,5 timmar. Ett detaljbyte tar 45 s, så en detalj får ta högst 292 s.',
         costs: 'Maskinen 1 400 kr i timmen. Ett ämne 260 kr: en kasserad detalj kostar sitt ämne och körningens maskintid. En Ø16-fräs 450 kr. Kunden betalar 780 kr per konsol.',
-        budget: 'En reservfräs Ø16 (450 kr), 2 maskintimmar (2 800 kr), tre kasserade ämnen (780 kr).',
+        budget: 'En reservfräs Ø16 (450 kr), 2 maskintimmar (2 800 kr), fyra kasserade ämnen (1 040 kr).',
         storyNumbers: 'Pengarna, tiderna och kunden är berättelsens egna siffror, inte marknadspriser.',
         measureNote: 'Mätt på den simulerade detaljen: var varje fräs egg gick, ur motorns verktygsbana och verktygstabellens radie, som en låda i maskinens X, Y och Z. På en lutande yta är den lådan hur domaren läser detaljen, inte ett skjutmått längs ytan.',
         whyFault: 'Varför fel plan är det här jobbets fel: cykel 19 lutar bearbetningsplanet, och varje rörelse efter den läses i det planet. En fel vinkel som huvudet når går utan larm: fräsen gör precis det programmet säger, på en yta som inte är ritningens. Och programmet sätter sin nollpunkt två gånger, en gång per verktyg: ett tal som skrivits annorlunda i den andra flyttar bara hålen.',
