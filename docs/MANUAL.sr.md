@@ -493,6 +493,13 @@ Program bira alat sa `TOOL CALL`, na primer `TOOL CALL 4 Z S2000`. U režimu PRG
 
 Stega je uključena od početka i može se isključiti pod **Efekti i prikaz**. Simulator javlja alarm ako alat ili držač uđe u stegu.
 
+Odmah ispod 3D prikaza, uvek vidljiva, su dva izbora:
+
+- **Držač alata**: **Vidljiv**, **Skriven** ili **Kontura** (tanka kontura). Izbor važi sve vreme, dok program radi, kad stoji, kad ide blok po blok ili u TEST RUN. Taster `O` menja između ta tri, a isti izbor je i pod zupčanikom, na kartici Izgled. Menja se samo slika: provera sudara i dalje računa držač, pa držač koji bi udario u obradak ili stegu i dalje zaustavlja mašinu.
+- **Pozadina**: **Cold Steel**, **Workshop Night** ili **Crna**, isto kao okruženje niže.
+
+Oba izbora se pamte u ovom pregledaču. Tastaturom: Tab do grupe, strelice pomeraju i biraju, izbor se izgovara.
+
 Sa serverom svaka mašina ima i tabelu alata na strani Tabele alata. U izdanju Play zamena alata upisuje novi alat u tabelu, vidite [Zamena alata](#zamena-alata).
 
 ## Play: radionica
@@ -649,7 +656,7 @@ Otvorite ga dugmetom Računar, ili mu priđite i pritisnite `E`.
 
 Čuva se nivo ulja, napajanje i alat u vretenu svake mašine, ono što držite u ruci i skrivena iznenađenja koja ste pronašli. Mesto na kome stojite se ne čuva. Mašina koja je sačuvana sa praznim vretenom vraća se otvorena i zaključana, u čekanju na alat. Vaši programi pripadaju profilu simulatora i čuvaju se tamo.
 
-**Podešavanja.** Jezik (Svenska, English, Srpski), Grafika (Niska, Srednja, Visoka), Kretanje (Puno, Smanjeno), Okruženje (Cold Steel, Workshop Night), Zvuk, Titlovi i dva lika. Jezik, grafika, kretanje, okruženje i zvuk dele se sa simulatorom. Decimalni znak se podešava u podešavanjima samog simulatora. **Prikaži uvod ponovo** ponovo otvara tri koraka uvoda.
+**Podešavanja.** Jezik (Svenska, English, Srpski), Grafika (Niska, Srednja, Visoka), Kretanje (Puno, Smanjeno), Okruženje (Cold Steel, Workshop Night, Crna), Zvuk, Titlovi i dva lika. Jezik, grafika, kretanje, okruženje i zvuk dele se sa simulatorom. Decimalni znak se podešava u podešavanjima samog simulatora. **Prikaži uvod ponovo** ponovo otvara tri koraka uvoda.
 
 **Tajne.** Računar vodi listu skrivenih iznenađenja. Ono što ste pronašli možete da otvorite odatle. Ostalo tražite sami.
 
@@ -707,8 +714,9 @@ Oba izgleda su sopstveni crteži, a ne kopije panela pravih upravljanja.
 |---|---|
 | **Cold Steel** (podrazumevano) | hladna, plavosiva 3D pozadina |
 | **Workshop Night** | mračna radionica sa toplijim svetlom |
+| **Crna** | skoro crn 3D prikaz sa bledom teget mrežom i tamnim ekranom programa sa svetlim tekstom, izgled iz filma na početnoj strani |
 
-Okruženje se odnosi na 3D scenu i okvir oko nje. U izdanju Play isti izbor važi i za radionicu.
+Okruženje se odnosi na 3D scenu i okvir oko nje; **Crna** zatamni i ekran programa. U izdanju Play isti izbor važi i za radionicu. Možete ga promeniti i odmah ispod 3D prikaza, pod **Pozadina** (vidite niže).
 
 ![TNC 430 sa upravljanjem 430 Steel u okruženju Workshop Night (švedski interfejs)](shots/business-430-workshop-night.png)
 

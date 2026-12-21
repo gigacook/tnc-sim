@@ -63,7 +63,7 @@ var TNC_BRIDGE = (function () {
     'tnc:open': function (m) { return isStr(m.text) && (m.name === undefined || isStr(m.name, 200)) && (m.machine === undefined || m.machine === null || oneOf(m.machine, MACH)) && (m.tools === undefined || m.tools === null || isTools(m.tools)); },
     'tnc:get': function (m) { return m.id === undefined || isId(m.id); },
     'tnc:hello': function (m) { return m.v === 2; },
-    'tnc:present': function (m) { return optOf(m.lang, LANGS) && optOf(m.skin, MACH) && optOf(m.env, ['cold-steel', 'workshop-night']) && optOf(m.quality, ['low', 'medium', 'high']) &&
+    'tnc:present': function (m) { return optOf(m.lang, LANGS) && optOf(m.skin, MACH) && optOf(m.env, ['cold-steel', 'workshop-night', 'black']) && optOf(m.quality, ['low', 'medium', 'high']) &&
       optOf(m.motion, ['full', 'reduced']) && (m.sound === undefined || typeof m.sound === 'boolean'); },
     'tnc:machine': function (m) { return oneOf(m.machine, MACH); },
     'tnc:exec': function (m) { return oneOf(m.cmd, ['start', 'stop', 'step', 'reset']); },

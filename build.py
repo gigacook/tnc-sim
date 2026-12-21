@@ -101,7 +101,7 @@ MODULES = [
     ('programs.js',  'Programs on the control'),
     ('lessons.js',   'Lessons, BREAK IT, manual'),
     ('tools3d.js',   'Tool geometry'),
-    ('holderview.js', 'Hide the tool holder while running: off, hidden or a thin outline (P3 part 3); the crash check is not affected'),
+    ('holderview.js', 'Hide the tool holder, running or stopped: shown, hidden or a thin outline (P3 part 3); the crash check is not affected'),
     ('callouts.js',  'Callouts'),
     ('flow.js',      'Flow view'),
     ('fx.js',        'Effects'),

@@ -187,8 +187,10 @@ COOLANT (coolant.js, coolant-rules.js):
     (the card can set rough or finish by hand).
 
 HIDE THE TOOL HOLDER (holderview.js):
-  - Settings > Look > Tool holder, and the O key: shown, hidden or a thin
-    outline while the program runs; stopped, the holder is drawn as always.
+  - Under the 3-D view (always in sight), Settings > Look > Tool holder, and
+    the O key: shown, hidden or a thin outline, ALWAYS - running, stopped,
+    single block and test run alike (until 2026-12-21 only while running);
+    the holder's label goes with it.
   - Drawing only: the engine's holder checks (HOLDER, VICE_HOLDER) still
     run and still stop the machine with the holder hidden
     (tests/e2e/holder.mjs).
@@ -343,9 +345,11 @@ WORKSPACE (sim-shell.html, ui.js, settings.js, i18n.js):
     430 Steel = 3-D view left, thin steel frame, dialog line above a white
     screen, flat keys in two groups of four. "Follow machine" is the
     default. Own designs, no proprietary artwork.
-  - Environments: Cold Steel, Workshop Night (3-D background, grid, light
-    tint and the frame around it). Skin and environment are independent and
-    never reach the interpreter.
+  - Environments: Cold Steel, Workshop Night, Black (3-D background, grid,
+    light tint and the frame around it; Black = the near-black look of the
+    landing film, the simulator's colours before 2026-11-18, with a dark
+    program screen). Also under the 3-D view as "Background". Skin and
+    environment are independent and never reach the interpreter.
   - Program screen: light, dark monospaced text, one soft highlight.
     Colours are the gigacook unified tokens, embedded in sim-shell.html.
   - First-run setup card (language, controller, motion and graphics, a first

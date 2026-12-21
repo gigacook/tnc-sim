@@ -6,7 +6,7 @@
 export type MachineId = '426' | '430';
 export type Lang = 'sv' | 'en' | 'sr';
 export type Skin = '426' | '430';
-export type Env = 'cold-steel' | 'workshop-night';
+export type Env = 'cold-steel' | 'workshop-night' | 'black';
 export type Quality = 'low' | 'medium' | 'high';
 export type Motion = 'full' | 'reduced';
 export type ExecCmd = 'start' | 'stop' | 'step' | 'reset';
@@ -88,7 +88,7 @@ export const LANG_NAMES: Record<Lang, string> = { sv: 'Svenska', en: 'English', 
 /** The value for `<html lang>`: Serbian is written in Latin script here, and says so. */
 export const htmlLang = (l: Lang): string => (l === 'sr' ? 'sr-Latn' : l);
 export const SKINS = ['426', '430'] as const;
-export const ENVS = ['cold-steel', 'workshop-night'] as const;
+export const ENVS = ['cold-steel', 'workshop-night', 'black'] as const;
 export const QUALITIES = ['low', 'medium', 'high'] as const;
 export const MOTIONS = ['full', 'reduced'] as const;
 

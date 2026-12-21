@@ -1660,7 +1660,7 @@ const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],[
   [',','Settings'],['F2','A path block as its dialog (while editing a block) · back to text'],
   ['V','Flowchart view'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['5 – 9','Speed 1× 4× 16× 50× MAX (paid; free runs at 1×, real time)'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
   ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],
-  ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder while running: shown · hidden · outline'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
+  ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder: shown · hidden · outline (always)'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
 
 const VIEWS=['3D','TOP','FRONT','SIDE'];
 addEventListener('keydown',e=>{
@@ -1908,6 +1908,7 @@ if(SET) SET.on((keys,o)=>{
   if(keys.includes('skin')) skinApply();
   if(keys.includes('sound')){ S.sound=!!SET.get('sound'); writePrefs(); }
   if(keys.includes('tips')) tipsApply();
+  if(keys.includes('holder')||keys.includes('env')) vlookRender();
   if(openModalEl===$('m-set')) renderSettings();
   if(!$('setup').hidden) setupRender();
   if(keys.some(k=>k!=='setup'&&k!=='tips')) emit('settings',presentNow(),o||{});
@@ -1925,7 +1926,7 @@ function langSync(){
   if(openModalEl===$('m-help')) renderHelp(); if(openModalEl===$('m-prof')) renderProfile();
   document.querySelectorAll('[data-label]').forEach(b=>{ b.textContent=X(b.dataset.label); });           // plugin controls (viz.js)
   document.querySelectorAll('[data-aria]').forEach(b=>{ b.setAttribute('aria-label',X(b.dataset.aria)); });   // (materials.js)
-  renderProjects(); if(S.tt) renderTT();
+  renderProjects(); if(S.tt) renderTT(); vlookRender();
   layout();
 }
 function lockText(){ const el=$('sb-lock'); if(el) el.textContent=S.lock?T('lock.title')+' · '+(S.lock.reason||T('lock.default')):''; }
@@ -1967,7 +1968,7 @@ function renderSettings(){
     srow(T('set.tips'),T('set.tips.d'),segHTML('tips',[[true,T('opt.on')],[false,T('opt.off')]],g('tips'),T('set.tips')))+
     srow(T('set.profile'),T('set.profile.d'),sbtn('set-prof','set.open'));
   else if(setTab==='look') h=srow(T('set.skin'),T('set.skin.d'),swatchHTML('skin',[['auto',T('skin.auto'),S.machine==='430'?'s430':'s426'],['426',T('skin.426'),'s426'],['430',T('skin.430'),'s430']],g('skin'),T('set.skin'),3),true)+
-    srow(T('set.env'),T('set.env.d'),swatchHTML('env',[['cold-steel',T('env.cold-steel'),'ecs'],['workshop-night',T('env.workshop-night'),'ewn']],g('env'),T('set.env'),2),true)+
+    srow(T('set.env'),T('set.env.d'),swatchHTML('env',[['cold-steel',T('env.cold-steel'),'ecs'],['workshop-night',T('env.workshop-night'),'ewn'],['black',T('env.black'),'ebk']],g('env'),T('set.env'),3),true)+
     srow(T('set.quality'),T('set.quality.d'),segHTML('quality',[['low',T('q.low')],['medium',T('q.medium')],['high',T('q.high')]],g('quality'),T('set.quality')))+
     srow(T('set.holder'),T('set.holder.d'),segHTML('holder',[['show',T('holder.show')],['hide',T('holder.hide')],['outline',T('holder.outline')]],g('holder'),T('set.holder')));
   else if(setTab==='help') h=srow(T('set.helpopen'),T('set.helpopen.d'),sbtn('set-help','set.open'))+srow(T('set.keys'),T('set.keys.d'),sbtn('set-keys','set.show'))+
@@ -1989,6 +1990,14 @@ function setPick(root,e){ const b=e.target.closest('[data-v]'), g=b&&b.closest('
   const key=g.dataset.set, raw=b.dataset.v, v=raw==='true'?true:raw==='false'?false:raw; SET.set(key,v);   // the listener above redraws the panel
   const again=root.querySelector(`[data-set="${key}"] [data-v="${raw}"]`); if(again) again.focus(); return true; }
 $('set-body').addEventListener('click',e=>{ setPick($('set-body'),e); });
+/* under the 3-D view, always in sight: the tool holder and the background, each a labelled radio group (same keys as the panel) */
+function vlookRender(){ const el=$('vlook'); if(!el||!SET) return; const VLOOK={holder:SET.ENUM.holder,env:SET.ENUM.env}, g=(key,lab,pre)=>{ const id='vl-'+key;
+    return `<span class="vg"><span class="vl" id="${id}">${esc(lab)}</span><div class="seg" role="radiogroup" aria-labelledby="${id}" data-set="${key}">`+
+      VLOOK[key].map(v=>{ const on=SET.get(key)===v; return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on?0:-1}" data-v="${v}">${esc(T(pre+v))}</button>`; }).join('')+'</div></span>'; };
+  el.innerHTML=g('holder',T('set.holder'),'holder.')+g('env',T('view.env'),'env.'); }
+$('vlook').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'), key=b?.closest('[data-set]')?.dataset.set;
+  if(!setPick($('vlook'),e)) return; say((key==='env'?T('view.env'):T('set.holder'))+': '+T((key==='env'?'env.':'holder.')+b.dataset.v)); });
+vlookRender();
 /* radio groups: arrow keys move and choose (WAI-ARIA radio group) */
 document.addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('[role=radiogroup]'); if(!g||e.altKey||e.ctrlKey||e.metaKey) return;
   const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1,' ':0}[e.key]; if(d==null) return; const rs=[...g.querySelectorAll('[role=radio]')], i=rs.indexOf(e.target); if(i<0) return;
@@ -2069,7 +2078,7 @@ function tick(now){
     if(!ovlPainted){ ovlPainted=true; if(viewFitted) fitCamera(); } }   // the first fit ran before the overlays had text
   controls.update();
   if(CO) try{ CO.update(); }catch(e){}
-  if(window.TNC_HOLDERVIEW) TNC_HOLDERVIEW.apply(toolHolder,SET?SET.get('holder'):'show',S.running,THREE);   // drawing only: the engine still checks HOLDER / VICE_HOLDER
+  if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,SET?SET.get('holder'):'show',THREE); if(CO) CO.set('holder',{visible:hs!=='none'}); }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
   const shown=frameShown();
   const draw=()=>{ if(!shown) return; if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;

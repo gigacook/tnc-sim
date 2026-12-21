@@ -17,7 +17,7 @@ export interface World {
   /** rack tool id -> its holder on the rack; hidden while it is in a hand or a spindle */
   rackTools: Map<string, THREE.Object3D>;
   setCabinetOpen(open: boolean): void;
-  setEnv(env: 'cold-steel' | 'workshop-night', shadows: boolean): void;
+  setEnv(env: 'cold-steel' | 'workshop-night' | 'black', shadows: boolean): void;
   /** decorative motion (the sheet-metal arm, the cabinet door); `still` freezes it for reduced motion */
   update(dt: number, t: number, still: boolean): void;
 }
@@ -382,7 +382,7 @@ export function buildWorld(k: Kit, scene: THREE.Scene, rack: readonly { id: stri
       cabOpen = o;
     },
     setEnv(env, shadows) {
-      const night = env === 'workshop-night';
+      const night = env !== 'cold-steel'; // 'black' lights the shop like the night
       hemi.intensity = night ? 0.12 : 0.5;
       sun.intensity = night ? 0.18 : 1.5;
       sun.castShadow = shadows;

@@ -744,7 +744,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
               {seg('c.lang', settings.lang, LANGS, (k) => LANG_NAMES[k], (lang) => setting({ lang }))}
               {seg('c.quality', settings.quality, ['low', 'medium', 'high'] as const, (k) => t(`c.q.${k}`), (quality) => setting({ quality }))}
               {seg('c.motion', settings.motion, ['full', 'reduced'] as const, (k) => t(`c.m.${k}`), (motion) => setting({ motion }))}
-              {seg('c.env', settings.env, ['cold-steel', 'workshop-night'] as const, (k) => t(`c.e.${k}`), (env) => setting({ env }))}
+              {seg('c.env', settings.env, ['cold-steel', 'workshop-night', 'black'] as const, (k) => t(`c.e.${k}`), (env) => setting({ env }))}
               {onOff('c.sound', settings.sound, (sound) => setting({ sound }))}
               {onOff('c.captions', prefs.captions, (captions) => updatePrefs({ captions }))}
               {onOff('c.boss', prefs.npc.boss, (boss) => updatePrefs({ npc: { ...prefs.npc, boss } }))}

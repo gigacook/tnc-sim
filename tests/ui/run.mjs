@@ -10,7 +10,7 @@
  * dialogs (focus trap, Esc, focus return); global shortcuts vs. typing and keyboard-focused buttons; Swedish;
  * AI generation against a MOCKED OpenRouter (never a real key); axe-core scans; the workspace (default layout without the
  * inspector and without a DEV control, the settings behind the gear and that they persist, both languages, both controller
- * skins, both environments, reduced motion, the one New dialog, the first-run setup, the help drawer, tooltips, and the
+ * skins, the three environments, reduced motion, the one New dialog, the first-run setup, the help drawer, tooltips, and the
  * polar block LP through the real dialog: create, save, reload, reopen, run); the cutting-force zones (unknown without data,
  * fine, stall and snapped tool with the plain reason, a ball mill unknown, Swedish, 390 px); chips from the force model (shape,
  * reduced motion, ribbons, sparks); coolant (the five kinds, wet film, pools, sheet, steam, reduced motion, the rule in the zones,
@@ -1116,11 +1116,13 @@ async function businessChecks(browser, tag) {
     const scene = () => page.evaluate(() => ({ env: document.documentElement.dataset.env, bg: TNC_UI.scene.background.getHexString(), frame: getComputedStyle(document.querySelector('.bar')).backgroundColor, skin: document.documentElement.dataset.skin }));
     await page.click('#b-gear'); await page.click('#set-t-look');
     const envs = await page.$$eval('#set-body [data-set="env"] .nm', (n) => n.map((x) => x.textContent));
-    ok(envs.join('|') === 'Cold Steel|Workshop Night', `${L}: two environments, Cold Steel and Workshop Night`, envs.join('|'));
+    ok(envs.join('|') === 'Cold Steel|Workshop Night|Black', `${L}: three environments, Cold Steel, Workshop Night and Black`, envs.join('|'));
     await pick(page, 'env', 'cold-steel'); const cold = await scene();
+    await pick(page, 'env', 'black'); const black = await scene();
     await pick(page, 'env', 'workshop-night'); const night = await scene();
     await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.screenshot({ path: join(SHOTS, `${tag}-business-env-night.png`) });
     ok(cold.env === 'cold-steel' && night.env === 'workshop-night' && cold.bg !== night.bg && cold.frame !== night.frame, `${L}: the environment changes the 3-D scene and the frame`, JSON.stringify([cold, night]));
+    ok(black.env === 'black' && black.bg === '04070d' && black.bg !== cold.bg && black.frame !== cold.frame && black.skin === cold.skin, `${L}: Black is the film's near-black scene (04070d) with its own frame`, JSON.stringify(black));
     ok(cold.skin === night.skin && await ENGINE(page) === before, `${L}: the environment changes neither the skin nor the engine result`, JSON.stringify([cold.skin, night.skin]));
 
     // ---- quality, motion, sound; everything persists
