@@ -10,6 +10,8 @@ import { WORK_STRINGS } from '../lib/work-strings';
 import '../tokens.css';
 import '../work.css';
 import { at } from '../lib/base';
+import { KIT_STRINGS, pageLang } from '../kit-tnc/strings';
+import { followPlan } from '../kit-tnc/follow-plan';
 
 /**
  * Business: the machine, full-bleed, at once. No landing, no account needed, no server needed.
@@ -39,9 +41,18 @@ export function Work() {
     };
     const offSettings = b.on('tnc:settings', (m) => m.lang && show(m.lang));
     const offStore = watchSettings((s) => show(s.lang), () => ({ lang: shown.current, simLang: b.simLang }));
+    // the plan (P3 part 2): from the account kit, again on every ready (a message sent before the simulator listens is lost)
+    let paid = false;
+    const offPlan = followPlan((p) => {
+      paid = p;
+      b.plan(p);
+    });
+    const offReady = b.on('tnc:ready', () => b.plan(paid));
     return () => {
       offSettings();
       offStore();
+      offPlan();
+      offReady();
       b.dispose();
       bridge.current = null;
     };
@@ -117,7 +128,11 @@ export function Work() {
                   </button>
                 </>
               ) : (
-                <Link to="/library">{t.signIn}</Link>
+                <>
+                  <Link to="/library">{t.signIn}</Link>
+                  {/* no server account signed in: the kit's account (local on a static host) */}
+                  <Link to="/konto">{KIT_STRINGS[pageLang()].account}</Link>
+                </>
               )}
               <p className={status?.ok === false ? 'error' : undefined} role="status">
                 {status && (

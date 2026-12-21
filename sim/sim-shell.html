@@ -321,6 +321,11 @@ html[data-tips="off"] .tb small{display:none}
 @media (pointer:coarse){.scrub{height:44px}}  /* a finger-sized run-position slider on touch screens */
 .spd{display:flex;gap:1px;margin-left:auto}
 .spd button{font-family:var(--gc-font-mono);font-size:12.5px;padding:0 9px;background:transparent;border:1px solid var(--gc-line);color:var(--gc-ink-2);border-radius:var(--gc-radius-btn);min-height:28px}
+.spd button[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.scrub[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+html[data-tier="free"] #zcard .zmap,html[data-tier="free"] #zcard .zleg,html[data-tier="free"] #zcard .zbar .zv{display:none}
+html:not([data-tier="free"]) #z-tier{display:none}
+.tier-line{margin:0;font-size:12.5px;line-height:1.45;color:var(--gc-ink-2);overflow-wrap:anywhere}
 .spd button[data-on="1"]{background:var(--gc-fill);border-color:var(--gc-line-strong);color:var(--gc-ink);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
 .tp-state{font-family:var(--gc-font-mono);font-size:12px;color:var(--gc-muted);align-self:center;margin-right:auto}
 .fxmenu>summary{cursor:pointer;font-size:12px;color:var(--gc-ink-2);padding:2px;list-style:none}
@@ -651,6 +656,11 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   textarea#raw{flex:none;margin-top:0;border-radius:0;height:60vh;height:max(260px,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 70px))}
   .gfx{flex:none;height:56vh;height:max(240px,min(62svh,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 150px)))}
   .stabs{top:var(--tabs-h,48px)}
+  /* a control the keyboard focuses is scrolled into view clear of the bars pinned to the screen: the workspace tabs (and, in Status, the
+     status tabs) above, the soft-key dock below */
+  :is(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible{scroll-margin-top:calc(var(--tabs-h,48px) + 8px);scroll-margin-bottom:calc(var(--dock-h,120px) + 8px)}
+  html:has(.main[data-pane="side"]) :is(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible{scroll-margin-top:calc(var(--tabs-h,48px) + 52px)}
+  .scrub{height:44px}   /* a finger-sized run-position slider on every phone-width screen, not only where the browser reports a coarse pointer */
   .stabs button{min-height:44px}
   .toast{bottom:calc(var(--dock-h,0px) + 12px)}
   .tb small{display:none}
@@ -811,10 +821,11 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
          <span class="tp-state" id="tp-state"></span>
          <div class="spd" id="spd" role="group" aria-label="Hastighet" data-i18n-label="aria.speed">
            <button type="button" data-s="1">1&times;</button><button type="button" data-s="4">4&times;</button>
-           <button type="button" data-s="16">16&times;</button><button type="button" data-s="64">64&times;</button>
+           <button type="button" data-s="16">16&times;</button><button type="button" data-s="50">50&times;</button>
            <button type="button" data-s="0">MAX</button>
          </div>
        </div>
+       <p class="tier-line" id="spd-note" hidden><span data-i18n="tier.speed">Gratis: realtid, som vid maskinen. Betald: snabbspola till 50× och hoppa till ett block.</span></p>
        <details class="fxmenu" id="fxmenu"><summary data-i18n="btn.effects">Effekter och vy</summary>
        <div class="tp-row">
          <button class="tb fx" id="b-view" type="button" aria-pressed="false" data-i18n-tip="tip.flow" data-key="V"><span data-i18n="btn.flow">Flödesvy</span></button>
@@ -851,6 +862,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
          <p class="note zwhy" id="z-why" aria-live="polite"></p>
          <p class="note zchip" id="z-chip"></p>
          <div class="zbars" id="z-bars"></div>
+         <p class="tier-line" id="z-tier" data-i18n="tier.force">Gratis: belastningsstaplarna. Betald: talen och zonkartan.</p>
          <details class="zdata" id="z-data"><summary data-i18n="zone.data">Your machine and tool data</summary>
            <label class="zr one"><span data-i18n="zone.kw">Spindle power, kW</span><input id="z-kw" inputmode="decimal" autocomplete="off"></label>
            <label class="zr one"><span data-i18n="zone.nm">Spindle torque, Nm</span><input id="z-nm" inputmode="decimal" autocomplete="off"></label>

@@ -65,8 +65,15 @@ try {
     await sim.evaluate(() => window.TNC_UI.exec('reset'));
     const before = await sim.evaluate(() => window.TNC_UI.surfaceAt(50, 20));
     await sim.click('#b-start');
-    const started = await sim.waitForFunction(() => window.TNC_UI.runState().running || window.TNC_UI.runState().done, null, { timeout: 5000 }).then(() => true, () => false);
-    const finished = await sim.waitForFunction(() => { const r = window.TNC_UI.runState(); return r.done && !r.running; }, null, { timeout: 180000 }).then(() => true, () => false);
+    const started = await sim.waitForFunction(() => window.TNC_UI.runState().running || window.TNC_UI.runState().done || !!(window.TNC_HAND && TNC_HAND.isOpen()), null, { timeout: 5000 }).then(() => true, () => false);   // free: it may stop at once for the tool change by hand
+    // no account here = the free plan (P3 part 2): real time, and a tool change by hand, done as a person at the machine would
+    const end = Date.now() + 180000;
+    let finished = false;
+    while (Date.now() < end) {
+      if (await sim.evaluate(() => { const r = window.TNC_UI.runState(); return r.done && !r.running; })) { finished = true; break; }
+      if (await sim.evaluate(() => !!(window.TNC_HAND && TNC_HAND.isOpen()))) await sim.click('#m-hand .cbtn.next').catch(() => {});
+      else await sim.waitForTimeout(250);
+    }
     const s = await state(sim);
     const depth = await sim.evaluate(() => window.TNC_UI.surfaceAt(50, 20));
     return { started, finished, s, before, depth, untouched: await sim.evaluate(() => window.TNC_UI.surfaceAt(50, 70)) };

@@ -20,6 +20,8 @@ const Account = page(() => import('./pages/Account'), 'Account');
 // __TNC_ADMIN__ is a build-time literal (vite.config.ts): the public shop build has no admin chunk or route at all
 const Admin = __TNC_ADMIN__ ? page(() => import('./pages/Admin'), 'Admin') : null;
 const SharePage = page(() => import('./pages/SharePage'), 'SharePage');
+// the kit's account screens (P3 1a): tnc-server accounts behind a server, a profile in this browser without one
+const KitAccount = page(() => import('./kit-tnc/KitAccount'), 'KitAccount');
 
 const qc = new QueryClient({
   defaultOptions: {
@@ -82,6 +84,14 @@ export function mount(home: string, extra: RouteObject[] = []) {
         { path: 'account', element: <Account /> },
         ...(__TNC_ADMIN__ ? [{ path: 'admin', element: <AdminOnly /> }] : []),
       ],
+    },
+    {
+      path: '/konto',
+      element: (
+        <Suspense fallback={wait}>
+          <KitAccount />
+        </Suspense>
+      ),
     },
     { path: '/simulator', element: <Navigate to="/work" replace /> },
     { path: '*', element: <Navigate to={home} replace /> },

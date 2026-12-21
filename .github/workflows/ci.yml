@@ -20,6 +20,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: server }
       - run: npm ci
+      - name: Frozen owner files are unchanged (P3 0a)
+        run: node tests/frozen.mjs
       - name: Engine (Rust -> WebAssembly) from source matches the golden record
         run: |
           (cd server && cargo build -p tnc-core --target wasm32-unknown-unknown --profile wasm --locked)
@@ -41,6 +43,10 @@ jobs:
       - name: Server tests
         working-directory: server
         run: cargo test --locked
+      - name: Account kit contract (local, mock, supabase fake, tnc-server for real)
+        run: |
+          (cd server && cargo build --locked -p tnc-server)
+          node --test tests/kit/contract.test.ts tests/kit/plan.test.ts
       - name: Web app typecheck + build
         working-directory: web
         run: npm ci && npm run build
@@ -130,6 +136,25 @@ jobs:
         run: node tests/e2e/core.mjs
       - name: Play (start, stations, state kept, interlocks)
         run: node tests/e2e/play.mjs
+      - name: Offline single file with no account; hide the tool holder (the holder crash still fires)
+        # runs even when an earlier end-to-end step failed (play.mjs times out on CI since 4d1ede9), so these keep reporting
+        if: success() || failure()
+        run: node tests/e2e/holder.mjs
+      - name: Free tier, the old machine (real time, tools by hand; paid and the plan over the bridge)
+        # FREE_JOB=0: the run of job 1 units 1 and 2 at real time takes half an hour on a CPU renderer; run it by hand
+        if: success() || failure()
+        run: FREE_JOB=0 node tests/ui/free-tier.mjs
+      - name: Kit pages, footer bar and local accounts (site and shop)
+        if: success() || failure()
+        run: |
+          node scripts/build-kit-pages.mjs
+          node tests/e2e/kit-pages.mjs
+      - name: Learning pages and calculators (SEO check on every page, examples run on the engine, hand-worked calculators, axe)
+        if: success() || failure()
+        run: |
+          node tests/seo.mjs
+          node --test tests/calc.test.mjs tests/learn.test.mjs
+          node tests/e2e/learn-pages.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: edition-screenshots, path: "artifacts/**/*.png", if-no-files-found: ignore }

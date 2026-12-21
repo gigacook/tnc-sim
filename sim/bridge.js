@@ -22,6 +22,8 @@
      app -> sim  tnc:hello {v:2} · tnc:present {lang? ('sv'|'en'|'sr'), skin?, env?, quality?, motion?, sound?} · tnc:machine {machine}
                  tnc:exec {cmd} · tnc:camera {view} · tnc:lock {locked, reason?} · tnc:tools:get {id} · tnc:tools:set {tools}
                  tnc:inspect {panel:'compare'|'diag'|'ref'|'progs'}   open the inspector on that tab (compare = the comparison in Diagnostics)
+                 tnc:plan {paid}   the account kit's plan (kit.plans.can('no-wait')): paid = fast forward, jump, the tool changer;
+                                   free = the old machine (tier.js). No message = free.
      sim -> app  tnc:ready {v:2, edition, machine, lang} · tnc:state {...} (at most 10 a second, at once on a transition)
                  tnc:tools {id, tools} · tnc:exit {} · tnc:settings {lang, skin, env, quality, motion, sound}
 
@@ -69,7 +71,8 @@ var TNC_BRIDGE = (function () {
     'tnc:lock': function (m) { return typeof m.locked === 'boolean' && (m.reason === undefined || isStr(m.reason, 200)); },
     'tnc:tools:get': function (m) { return isId(m.id); },
     'tnc:tools:set': function (m) { return isTools(m.tools); },
-    'tnc:inspect': function (m) { return oneOf(m.panel, ['compare', 'diag', 'ref', 'progs']); }
+    'tnc:inspect': function (m) { return oneOf(m.panel, ['compare', 'diag', 'ref', 'progs']); },
+    'tnc:plan': function (m) { return typeof m.paid === 'boolean'; }
   };
   function valid(m) { return !!m && typeof m === 'object' && !Array.isArray(m) && typeof m.type === 'string' && Object.hasOwn(SHAPE, m.type) && SHAPE[m.type](m) === true; }
 
@@ -112,6 +115,7 @@ var TNC_BRIDGE = (function () {
         case 'tnc:tools:get': post({ type: 'tnc:tools', id: m.id, tools: ui.tools.get() }); break;
         case 'tnc:tools:set': ui.tools.set(m.tools); state(true); break;
         case 'tnc:inspect': ui.inspect(m.panel); break;
+        case 'tnc:plan': if (window.TNC_TIER) TNC_TIER.set(m.paid ? 'paid' : 'free', { from: 'host' }); state(true); break;
       }
     });
     ui.on('ready', ready);

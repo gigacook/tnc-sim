@@ -543,3 +543,51 @@ async fn ai_proxy_without_a_cap_passes_the_users_max_tokens() {
     assert_eq!(r.status, StatusCode::OK);
     assert_eq!(seen.lock().unwrap()[0].1["max_tokens"], 500000);
 }
+
+#[tokio::test]
+async fn saves_are_rows_only_ever_added() {
+    let t = setup_with(|c| c.allow_signup = true).await;
+    let a = t.signup("a@shop.test").await;
+    let b = t.signup("b@shop.test").await;
+    let row = json!({ "product": "tnc", "scenario": "job-1", "unit": "u1", "seed": 7, "decisions": [{ "at": 0, "kind": "start" }], "score": 0.8, "version": "0.1.0" });
+
+    // no login, no save
+    assert_eq!(t.call(Method::POST, "/api/v1/saves", None, Some(row.clone())).await.status, StatusCode::UNAUTHORIZED);
+    let r = t.post("/api/v1/saves", &a, row.clone()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text());
+    let saved = r.json();
+    assert_eq!(saved["seed"], 7);
+    assert!(saved["id"].is_string() && saved["time"].is_string());
+    let id = saved["id"].as_str().unwrap().to_owned();
+
+    // the shape is checked like the kit's checkSaveInput
+    let bad = t.post("/api/v1/saves", &a, json!({ "product": "tnc", "scenario": "x", "unit": "u", "seed": 1.5, "decisions": [], "score": 1, "version": "v" })).await;
+    assert_eq!(bad.status, StatusCode::BAD_REQUEST);
+
+    // list is summaries, oldest first; full=1 gives whole rows; another user sees none of them
+    t.post("/api/v1/saves", &a, json!({ "product": "tnc", "scenario": "job-2", "unit": "u1", "seed": 1, "decisions": [], "score": 1, "version": "0.1.0" })).await;
+    let list = t.get("/api/v1/saves", &a).await.json();
+    assert_eq!(list.as_array().unwrap().len(), 2);
+    assert_eq!(list[0]["id"], id.as_str());
+    assert!(list[0].get("decisions").is_none());
+    assert_eq!(t.get("/api/v1/saves?scenario=job-2", &a).await.json().as_array().unwrap().len(), 1);
+    assert_eq!(t.get("/api/v1/saves?full=1", &a).await.json()[0]["decisions"][0]["kind"], "start");
+    assert_eq!(t.get("/api/v1/saves", &b).await.json().as_array().unwrap().len(), 0);
+    assert_eq!(t.get(&format!("/api/v1/saves/{id}"), &a).await.json()["unit"], "u1");
+    assert_eq!(t.get(&format!("/api/v1/saves/{id}"), &b).await.status, StatusCode::NOT_FOUND);
+
+    // import keeps the id; the same id again is skipped, never overwritten
+    let mut imp = row.clone();
+    imp["id"] = json!("00000000-0000-4000-8000-00000000abcd");
+    imp["time"] = json!("2026-01-01T00:00:00.000Z");
+    assert_eq!(t.post("/api/v1/saves", &b, imp.clone()).await.status, StatusCode::CREATED);
+    imp["score"] = json!(0);
+    let again = t.post("/api/v1/saves", &b, imp).await;
+    assert_eq!(again.status, StatusCode::OK);
+    assert_eq!(again.json()["skipped"], true);
+    assert_eq!(t.get("/api/v1/saves/00000000-0000-4000-8000-00000000abcd", &b).await.json()["score"], 0.8);
+
+    // no update and no delete
+    assert_eq!(t.call(Method::DELETE, &format!("/api/v1/saves/{id}"), Some(&a), None).await.status, StatusCode::METHOD_NOT_ALLOWED);
+    assert_eq!(t.put(&format!("/api/v1/saves/{id}"), &a, row).await.status, StatusCode::METHOD_NOT_ALLOWED);
+}

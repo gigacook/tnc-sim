@@ -19,6 +19,8 @@ const play = await serve(requireBuild('play'), mock);
 const { browser } = await launch();
 const view = (page) => page.evaluate(() => ({ html: document.documentElement.lang, stored: JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}').lang }));
 const settle = (page) => page.waitForTimeout(500);
+/** the shell puts "sr" back over a simulator's own saved language: wait for the store to say so (slow machines need more than a beat) */
+const srBack = (page) => page.waitForFunction(() => JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}').lang === 'sr', null, { timeout: 30000 }).catch(() => {});
 
 try {
   /* ---- Play ---- */
@@ -105,6 +107,7 @@ try {
     v = await view(page);
     c.ok(v.html === 'sr-Latn' && v.stored === 'sr', 'business: /work opens in Serbian from the stored choice', JSON.stringify(v));
     await sim.evaluate(() => window.OLD_SIM.userSet('quality', 'low'));
+    await srBack(page);
     await settle(page);
     v = await view(page);
     c.ok(v.html === 'sr-Latn' && v.stored === 'sr', 'business: still Serbian, on screen and in the store, after the simulator saved its own "sv"', JSON.stringify(v));

@@ -42,6 +42,7 @@ app -> sim
 | `tnc:camera` | `{view:'orbit'|'pov'|'tool'|'part'|'plan'}` | camera preset |
 | `tnc:lock` | `{locked:boolean, reason?:string}` | Play interlock: NC start refused with `reason` while locked |
 | `tnc:inspect` | `{panel:'compare'|'diag'|'ref'|'progs'}` | open the inspector on that tab |
+| `tnc:plan` | `{paid:boolean}` | the account kit's plan (kit.plans.can('no-wait')): paid = fast forward, jump to a block, the tool changer; free = the old machine (sim/tier.js). No message = free |
 | `tnc:tools:get` | `{id}` | ask for the tool table |
 | `tnc:tools:set` | `{tools:[{t,name?,l,r,...}]}` | replace the tool table (same schema as `tnc:open` tools) |
 

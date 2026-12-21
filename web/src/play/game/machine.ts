@@ -148,7 +148,9 @@ export function drain(oil: number, seconds: number, ratePerMin = OIL_RATE_PP_PER
 /** The simulator is busy on this station: no door, no tool, no power switch. */
 const busyOn = (g: Game, id: StationId) => g.active === id && (g.sim.running || g.sim.cutting);
 
-export function step(g: Game, e: GameEvent): StepResult {
+/** `rack`: the tools on the rack; Play's own by default. The simulator's free tier passes its tool table (P3 part 2). */
+export function step(g: Game, e: GameEvent, rack: readonly RackTool[] = RACK): StepResult {
+  const onRack = (id: string | null): RackTool | null => rack.find((t) => t.id === id) ?? null;
   const before = lockOf(g);
   const effects: Effect[] = [];
   const refuse = (refused: Refusal): StepResult => ({ game: g, effects: [], refused });
@@ -224,7 +226,7 @@ export function step(g: Game, e: GameEvent): StepResult {
       const s = g.stations[e.station];
       if (s.phase !== 'toolSeated') return refuse('wrongPhase');
       if (g.held !== 'wrench') return refuse('needWrench');
-      const tool = rackTool(s.equipped);
+      const tool = onRack(s.equipped);
       if (!tool) return refuse('unknownTool');
       next = withStation(e.station, { phase: 'isolated' });
       effects.push({ type: 'tools', station: e.station, tool });
@@ -250,7 +252,7 @@ export function step(g: Game, e: GameEvent): StepResult {
       break;
     }
     case 'RACK_TAKE': {
-      if (!rackTool(e.tool)) return refuse('unknownTool');
+      if (!onRack(e.tool)) return refuse('unknownTool');
       if (STATION_IDS.some((k) => g.stations[k].equipped === e.tool)) return refuse('inUse');
       // taking another one puts the one in the hand back: "choose another from the rack"
       next = { ...g, carrying: e.tool };

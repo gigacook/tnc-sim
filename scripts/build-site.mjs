@@ -5,6 +5,8 @@
  *   docs/sim/         the single-file simulator (python build.py writes it)
  *   docs/shop/        the Play edition, the live shop, built for the path /tnc-sim/shop/
  *   docs/shop/play/pack/pack.json   the father-and-son scene (source: site/pack.json)
+ *   docs/{help,terms,privacy,ai-policy,sales,cert,verify,account}/, docs/en/..., docs/kit/, 404.html, sitemap.xml,
+ *   robots.txt   the kit's pages (scripts/build-kit-pages.mjs)
  *
  *   python build.py && node scripts/build-site.mjs        (needs npm ci and npm --prefix web ci)
  * The shop is built with TNC_ADMIN=0: vite.config.ts turns that into the literal __TNC_ADMIN__ = false, so the admin
@@ -36,4 +38,8 @@ copyFileSync(join(ROOT, 'site', 'pack.json'), join(shop, 'play', 'pack', 'pack.j
 
 // the front door
 copyFileSync(join(ROOT, 'site', 'index.html'), join(DOCS, 'index.html'));
+
+// the kit's pages: footer bar targets, sales, certificate, verify, the local account
+const k = spawnSync(process.execPath, [join(ROOT, 'scripts', 'build-kit-pages.mjs')], { cwd: ROOT, stdio: 'inherit' });
+if (k.status !== 0) process.exit(k.status ?? 1);
 console.log(`site: docs/index.html (entry), docs/sim/ (simulator), docs/shop/ (live shop for ${SITE_BASE}shop/)`);

@@ -1,5 +1,34 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
-Updated 2026-11-18
+Updated 2026-12-17
+
+2026-12-17: FREE TIER, "the old machine" (P3 part 2; sim/tier.js, sim/hand.js).
+Free runs at real time only (1x; 4x 16x 50x MAX stay in view, locked, with one
+line saying what paid gives), no jump to a block (scrub bar, arrow keys, picking
+a block or a check do not move the machine; single block runs the block at real
+time), and a tool change is done by hand on Play's own walk (open the door, lock
+out, wrench, loosen, take out, hang back, take the new holder from the rack, fit,
+clamp, unlock, close): Play's state machine, actions and sentences, bundled by
+build.py. Not in TEST RUN and not in the Play edition. Free also: aluminium and
+mild steel (the rest listed, marked paid), the force load bars (the numbers and
+the zone map paid), jobs 1 and 2 (no skip to the result). Paid: fast forward to
+50x and MAX, jump to a block, the tool changer, every material, the numbers and
+the map. The plan is the account kit's (kit.plans.can('no-wait')), sent by the
+web app as tnc:plan {paid}; no account (the offline file) = free. The 64x
+button is now 50x. No engine change. Tests: node tests/ui/free-tier.mjs,
+node --test tests/kit/plan.test.ts.
+
+2026-12-17: JOBS, job 1 "nameplate, aluminium" (sim/jobs/). Help > Jobs opens an
+order at one machine in five units: it runs, the fault is found (a datum shift left
+in: every feature 2 mm off in X), too deep (REP 2 for REP 1), the truck (half the
+feed), measured and billed. The judge (jobs.js) runs the program on the engine with
+the job's two tools, measures ten drawing dimensions off the tool path (the
+simulated part, not a real one), names the fault and writes the bill: tools,
+machine hours, blanks, scrap. The reference program is examples/showcase/
+01_NAMEPLATE.H unchanged. Free: no account, works in the offline file, progress in
+this browser (tnc.jobs.v1). Text English and Swedish; Serbian reads the English.
+The money and times are the story's own numbers. Jobs 2 to 20 are not built.
+No engine change: parity record untouched. Tests: node tests/jobs.js (60),
+node tests/ui/jobs.mjs (51).
 
 2026-11-18: workspace redesign (branch feat/dual-frontend). Machine view first,
 the inspector (right pane) closed by default, one New dialog (Manual / AI), one
@@ -120,18 +149,70 @@ CUTTING FORCES AND ZONES (force.rs, zones.js):
 
 CHIPS AND SPARKS (chips.js):
   - Seven chip shapes picked from the force model's live answer: tight
-    coils, flat curls (light aluminium cuts), thick C chips (steel), long
+    coils, flat curls (light aluminium cuts), thick C and 6-9 chips (steel), long
     ribbons that drag across the part and wrap the tool (feed under the
-    tool maker's window), sawtooth segments (titanium, Inconel), grains and
-    dust haze (cast iron, brass), smear and built-up edge (steel under the
+    tool maker's window), sawtooth segments (titanium, Inconel), angular
+    grains (needles in brass, short dark grains in cast iron) under a thin
+    dust haze, smear (torn patches in the cut, lumps on the edge; steel under the
     speed window). Size from hm and the cutter, temper colours from kc and
     vc, a hot glow on sawtooth chips.
-  - Sparks only where real: dry steel at high speed, cast iron, titanium;
-    count and brightness follow the cutting power; a light throws their
-    glow on the part. Coolant on: no sparks.
-  - Lit 3-D shapes that reflect the shop's light map; chips pile up and
-    stay. Reduced motion: chips appear lying by the cut, nothing flies.
+  - Sparks only where real: dry steel at high speed, cast iron (short,
+    orange), titanium (white, bursting); thin glowing streaks from the top of the cut
+    that stay near the part; count and brightness follow the cutting power;
+    a light throws their glow on the part. Liquid coolant (flood, through
+    the tool) quenches them; with M8 on and the card on oil mist, air or
+    dry they stay.
+  - Lit 3-D shapes that reflect the shop's light map; chips pile up on
+    each other and stay. Reduced motion: chips appear lying by the cut, nothing flies.
     One line on the Cutting forces card names the chip and why.
+
+COOLANT (coolant.js, coolant-rules.js):
+  - Five kinds, picked on the Cutting forces card for what comes out at
+    M8 / M13 / M14: flood, through the tool, oil mist (a few ml of oil per
+    hour), air, dry. Coolant off is dry.
+  - The look: flood and through the tool wet the part darker and glossier,
+    pool milky in pockets, run off the edges as a milky sheet, pool on the
+    table and foam at the drain; steam where it meets a hot cut. Through
+    the tool sprays from the cutter, mist leaves a sheen and a fine cloud,
+    air blows dust off the cut. Reduced motion: nothing flies or flows.
+    The quality setting sets how much.
+  - Right and wrong, Sandvik Coromant's rule with a source and its words on
+    every row: rough milling runs dry; fluid where it is needed (finishing
+    stainless and aluminium, heat-resistant alloys at low speed, cast iron,
+    thin walls); fine dry titanium chips can burn (a shop's guide). It feeds
+    the zones: a wrong choice, or coolant switched on and off in rough
+    milling, is NEVER FINE with its reason; a combination no source covers
+    says no data here. Two placeholders are named as such: where low speed
+    ends for heat-resistant alloys, and when a cut counts as finishing
+    (the card can set rough or finish by hand).
+
+HIDE THE TOOL HOLDER (holderview.js):
+  - Settings > Look > Tool holder, and the O key: shown, hidden or a thin
+    outline while the program runs; stopped, the holder is drawn as always.
+  - Drawing only: the engine's holder checks (HOLDER, VICE_HOLDER) still
+    run and still stop the machine with the holder hidden
+    (tests/e2e/holder.mjs).
+
+GIGACOOK KIT (web/src/kit-tnc/ on the synced web/src/kit/):
+  - Accounts: the web app's /konto route uses tnc-server's accounts when a
+    server answers, else a profile in this browser (local). The simulator
+    and the offline single file never need an account (tests/e2e/holder.mjs).
+  - tnc-server: save rows only ever added (/api/v1/saves), a plan per
+    account (/api/v1/plan, set by an admin), PATCH and DELETE /api/v1/me.
+    The adapter passes the kit's account contract against the real server
+    (tests/kit/contract.test.ts).
+  - Pages (scripts/build-kit-pages.mjs): help, terms, privacy, AI policy,
+    sales, the certificate scheme (a draft: nothing is issued before the
+    exam jobs exist), verify and the local account, Swedish and English,
+    each with the kit's footer bar; 404, sitemap.xml, robots.txt.
+  - Learning pages (same generator; scripts/learn-facts.mjs reads the engine
+    and its tables): one page per material of the force table (only the
+    table's numbers and sources, "unknown" where it has none), one per
+    Klartext word and per cycle (each with an example the engine runs,
+    tests/learn.test.mjs), four calculators (cutting speed and rpm, feed,
+    chip thickness, force and power; same formulas as the force model,
+    tests/calc.test.mjs), Swedish and English with hreflang, canonical and
+    the sitemap. tests/seo.mjs checks every generated page.
 
 THREE.JS: r186, bundled with its addons and the three.quarks particle
 library by esbuild (sim/vendor/three-entry.mjs) into one classic script

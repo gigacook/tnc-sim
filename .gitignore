@@ -34,3 +34,6 @@ web/public/play/hero.webm
 # generated test evidence (screenshots, proof frames): made again by the tests; only the showcase report is tracked
 artifacts/*
 !artifacts/showcase/
+
+# the kit pages' scripts: bundled by scripts/build-kit-pages.mjs (the Pages workflow runs it through build-site.mjs)
+docs/kit/*.js

@@ -128,6 +128,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(!!shape, 'tnc:state {running, cutting, mode, machine, tool{t,r,l}, pos{x,y,z,a,b}, spindle{on,rpm}, coolant, progress, errors, done}', JSON.stringify(st));
     ok(st && st.mode === 'edit' && st.machine === '426' && st.running === false && st.errors === 0 && st.tool.t === 4, 'tnc:state reports the mode, the machine and the tool of the program', JSON.stringify(st));
 
+    /* the plan, as the web app sends it from the account kit: paid here (MAX below); the free tier is tests/ui/free-tier.mjs */
+    await send(page, { type: 'tnc:plan', paid: true });
+    ok(await frame.waitForFunction(() => TNC_TIER.get() === 'paid', null, { timeout: 3000 }).then(() => true, () => false), 'tnc:plan {paid:true} sets the paid plan');
     /* tnc:exec with the simulator's own run controls; the state follows; at most 10 a second */
     await frame.evaluate(() => { document.querySelector('.mode[data-m="test"]').click(); document.querySelector('#spd [data-s="1"]').click(); });
     n = await mark(page);

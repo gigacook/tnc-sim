@@ -33,6 +33,23 @@ async function open(ctx) {
   if (slow) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: slow });
   return pg;
 }
+// The checks do not look at the picture, so the shop is drawn on a small budget: 1280x720 and the "low" tier (no shadows, no
+// antialiasing, fewer particles). On a machine without a GPU (CI: software GL, one frame of the shell is 1-2 s at 1920x1080) every
+// click of the page waits for frames, and a click that waits past 30 s is the 30 s locator.click timeout this test kept hitting.
+// --measure keeps the real size and the user's own tier.
+const VIEW = measure ? { width: 1920, height: 1080 } : { width: 1280, height: 720 };
+const budget = (ctx) =>
+  measure
+    ? undefined
+    : ctx.addInitScript(() => {
+        try {
+          if (sessionStorage.getItem('budget-set')) return;
+          sessionStorage.setItem('budget-set', '1');
+          localStorage.setItem('tnc.settings.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}'), quality: 'low' }));
+        } catch {
+          /* storage off */
+        }
+      });
 const out = shots('play');
 const NAME = 'PLAY_E2E';
 // How long a state may take to show on the slowest machine (CI draws a frame in two seconds, and every step of the
@@ -77,7 +94,8 @@ const htmlLang = (page) => page.evaluate(() => document.documentElement.lang);
 try {
   /* ---- Srpski: the labels change, the choice survives a reload, START still enters the workshop ---- */
   {
-    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1 });
+    await budget(ctx);
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     const page = await open(ctx);
     const errors = [];
@@ -119,6 +137,9 @@ try {
     c.ok(labels.lang === 'sr' && labels.insp === 'Inspektor' && labels.neu === 'Novi program', 'Srpski end to end: the simulator shows "sr", its own controls read "Inspektor" and "Novi program"', JSON.stringify(labels));
     // a save of the shared key by the simulator itself (the user flips a switch in its settings panel, twice)
     await sim.evaluate(() => { window.TNC_SETTINGS.set('sound', false); window.TNC_SETTINGS.set('sound', true); });
+    // the shell puts "sr" back when the simulator saved its own language over it: that takes the shell a few frames, many on a
+    // slow machine, so wait for the store to say "sr" again (a shell that took "sv" over never does and fails here)
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}').lang === 'sr', null, { timeout: WAIT }).catch(() => {});
     await page.waitForTimeout(600);
     c.ok((await rail()) === 'Stanice | Pogled | Računar | Pomoć | Ugasi zvuk' && (await htmlLang(page)) === 'sr-Latn', 'Srpski stays on screen after the simulator booted and saved the shared settings', await rail());
     c.ok((await stored(page)) === 'sr', 'Srpski is still what tnc.settings.v1 holds after the simulator saved it', await stored(page));
@@ -166,7 +187,8 @@ try {
     await ctx.close();
   }
 
-  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1 });
+    await budget(ctx);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   const page = await open(ctx);
   const errors = [];
@@ -212,6 +234,15 @@ try {
   if (await sim.locator('#setup:not([hidden])').count()) await sim.evaluate(() => document.getElementById('setup-skip').click());
   const hidden = await page.evaluate(() => getComputedStyle(document.querySelector('.shop-sim')).visibility);
   c.ok(hidden === 'hidden', 'on the floor the simulator is mounted but not shown', hidden);
+  // a frame nobody can see is not drawn (sim/ui.js frameShown): on a machine without a GPU one hidden frame is a second of
+  // software rendering that the shell's own frames and clicks then wait for. The control: shown again, it draws.
+  const framesDrawn = () => sim.evaluate(() => window.TNC_UI.renderer.info.render.frame);
+  const d0 = await framesDrawn();
+  await page.waitForTimeout(2500);
+  c.ok((await framesDrawn()) === d0, 'on the floor the hidden simulator draws no frames', String(d0));
+  await page.evaluate(() => { const el = document.querySelector('.shop-sim'); el.style.visibility = 'visible'; el.removeAttribute('inert'); });
+  c.ok(await sim.waitForFunction((n) => window.TNC_UI.renderer.info.render.frame > n, d0, { timeout: WAIT }).then(() => true, () => false), 'shown, the same simulator draws again');
+  await page.evaluate(() => { const el = document.querySelector('.shop-sim'); el.style.visibility = ''; el.setAttribute('inert', ''); });
 
   const game = () => page.evaluate(() => window.__tncPlay.game());
   const simState = () => sim.evaluate(() => ({ machine: window.TNC_UI.state.machine, pgm: window.TNC_UI.state.pgm, text: window.TNC_UI.state.text, run: window.TNC_UI.runState(), same: window.__sameFrame === 1 }));

@@ -306,7 +306,7 @@ var TNC_FX = (function () {
     }
     var Y = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
 
-    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false, cut: true };   // cut false: chips.js draws the cutting chips and sparks
+    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false, cut: true, jet: true, nozzle: true };   // jet/nozzle false: coolant.js draws the kind (through the tool, mist, air)   // cut false: chips.js draws the cutting chips and sparks
     var acc = { chip: 0, spark: 0, cool: 0, smoke: 0, fire: 0 };
     var frame = 0, flashAge = 9;
 
@@ -475,7 +475,7 @@ var TNC_FX = (function () {
       var mul = Math.min(Math.pow(speed, 0.45), 5);      // sub-linear, capped
       var active = !!s.running && hasPos;
       var cutting = active && !!s.cutting && spin !== 0;
-      var coolOn = active && !!s.coolant && spin !== 0 && en.coolant;
+      var coolOn = active && !!s.coolant && spin !== 0 && en.coolant && en.jet;
       if (hasPos) {
         coolGeom(s);
       }
@@ -665,7 +665,7 @@ var TNC_FX = (function () {
       } else acc.cool = 0;
 
       if (nozzle) {
-        nozzle.visible = hasPos && en.coolant && !!s.coolant;
+        nozzle.visible = hasPos && en.coolant && en.nozzle && !!s.coolant;
         if (nozzle.visible) {
           nozzle.position.set(cool.nx, cool.ny, cool.nz);
           tmpV.set(cool.ax - cool.nx, cool.ay - cool.ny, cool.az - cool.nz).normalize();
@@ -876,7 +876,7 @@ var TNC_FX = (function () {
     }
     var Y = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
 
-    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false, cut: true };   // cut false: chips.js draws the cutting chips and sparks
+    var en = { chips: true, sparks: true, coolant: true, smoke: false, fire: false, cut: true, jet: true, nozzle: true };   // jet/nozzle false: coolant.js draws the kind (through the tool, mist, air)   // cut false: chips.js draws the cutting chips and sparks
     var acc = { chip: 0, spark: 0, cool: 0, smoke: 0, fire: 0 };
     var flashAge = 9;
 
@@ -1249,7 +1249,7 @@ var TNC_FX = (function () {
       var mul = Math.min(Math.pow(speed, 0.45), 5);
       var active = !!s.running && hasPos;
       var cutting = active && !!s.cutting && spin !== 0;
-      var coolOn = active && !!s.coolant && spin !== 0 && en.coolant;
+      var coolOn = active && !!s.coolant && spin !== 0 && en.coolant && en.jet;
       if (hasPos) coolGeom(s);
 
       ctx.st = st; ctx.hasPos = hasPos; ctx.spin = spin; ctx.sgn = sgn; ctx.R = R;
@@ -1285,7 +1285,7 @@ var TNC_FX = (function () {
       } else acc.cool = 0;
 
       if (nozzle) {
-        nozzle.visible = hasPos && en.coolant && !!s.coolant;
+        nozzle.visible = hasPos && en.coolant && en.nozzle && !!s.coolant;
         if (nozzle.visible) {
           nozzle.position.set(cool.nx, cool.ny, cool.nz);
           tmpV.set(cool.ax - cool.nx, cool.ay - cool.ny, cool.az - cool.nz).normalize();

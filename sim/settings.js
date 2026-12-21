@@ -12,6 +12,7 @@
      sound    boolean
      setup    0 | 1                              1 = the first-run setup was finished or skipped
      tips     boolean                            shortcut hints on the keys and in tooltips
+     holder   'show' | 'hide' | 'outline'        the tool holder while the program runs (holderview.js); the crash check is not affected
 
    Migration (first read without a "tnc.settings.v1"): the language from "tnc.lang" and the sound switch from the
    "tnc426_prefs" cookie. The old keys are read, never deleted. Unknown or malformed values fall back to the default.
@@ -24,8 +25,8 @@ var TNC_SETTINGS = (function () {
      The Swedish and the English manual print the same block with a comma and with a point (280 476-xx, p. 173). */
   var LOCALES = { sv: { html: 'sv', name: 'Svenska', comma: true }, en: { html: 'en', name: 'English', comma: false }, sr: { html: 'sr-Latn', name: 'Srpski', comma: true } };
   var ENUM = { lang: Object.keys(LOCALES), decimal: ['auto', 'comma', 'point'], skin: ['auto', '426', '430'], env: ['cold-steel', 'workshop-night'],
-    quality: ['low', 'medium', 'high'], motion: ['auto', 'full', 'reduced'] };
-  var DEF = { v: 1, lang: 'sv', decimal: 'auto', skin: 'auto', env: 'cold-steel', quality: 'high', motion: 'auto', sound: true, setup: 0, tips: true };
+    quality: ['low', 'medium', 'high'], motion: ['auto', 'full', 'reduced'], holder: ['show', 'hide', 'outline'] };
+  var DEF = { v: 1, lang: 'sv', decimal: 'auto', skin: 'auto', env: 'cold-steel', quality: 'high', motion: 'auto', sound: true, setup: 0, tips: true, holder: 'show' };
   var hasWin = typeof window !== 'undefined';
 
   function lsGet(k) { try { return hasWin && window.localStorage ? window.localStorage.getItem(k) : null; } catch { return null; } }

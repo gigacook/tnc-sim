@@ -56,6 +56,21 @@ def vendor():
                        env=dict(os.environ, NODE_PATH=str(nm)))
     return out.read_text(encoding='utf-8')
 
+def playwalk():
+    """Play's tool walk (web/src/play/game: machine.ts, actions.ts, strings.ts) as one classic script (window.TNC_PLAYWALK)
+    for the free tier's tool change by hand (sim/hand.js). Built on every run: the source is this repo's own."""
+    import os
+    import subprocess
+    for nm in (d / 'node_modules', d / '.tools' / 'node_modules'):
+        esb = nm / '.bin' / ('esbuild.cmd' if os.name == 'nt' else 'esbuild')
+        if esb.exists():
+            break
+    else:
+        sys.exit('build: esbuild missing — run: npm ci   (in the repo root)')
+    r = subprocess.run([str(esb), str(d / 'web' / 'src' / 'play' / 'game' / 'hand-entry.ts'), '--bundle', '--format=iife', '--minify',
+                        '--legal-comments=none', '--log-level=warning', '--target=es2020'], check=True, cwd=d, capture_output=True)
+    return r.stdout.decode('utf-8').replace('\r\n', '\n').strip()
+
 # (cache file, url, label) — fetched once into .libcache/
 LIBS = [
     ('jszip.js',          'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', 'JSZip 3.10.1 — MIT, Stuart Knightley'),
@@ -81,16 +96,20 @@ ENGINE_MODULES = [
 ]
 MODULES = [
     ('settings.js',  'Presentation settings (tnc.settings.v1) and the edition flag'),
+    ('tier.js',      'The plan tier: free (the old machine: real time, tools by hand) or paid; set by the host from the account kit (P3 part 2)'),
     ('machines.js',  'Machine parameters (shared with the server engine)'),
     ('programs.js',  'Programs on the control'),
     ('lessons.js',   'Lessons, BREAK IT, manual'),
     ('tools3d.js',   'Tool geometry'),
+    ('holderview.js', 'Hide the tool holder while running: off, hidden or a thin outline (P3 part 3); the crash check is not affected'),
     ('callouts.js',  'Callouts'),
     ('flow.js',      'Flow view'),
     ('fx.js',        'Effects'),
     ('materials.js', 'Materials'),
     ('zones.js',     'Cutting-force zones: speed x feed map, load bars, stall and snapped tool (tnc-core force.rs)'),
     ('chips.js',     'Chips and sparks from the force model: 7 shapes, trails, heat colours (P3 part 5)'),
+    ('coolant-rules.js', 'Coolant right and wrong: Sandvik\'s rule, a source on every row (P3 part 6c)'),
+    ('coolant.js',   'Coolant: 5 kinds, wet film, pools, sheet, steam, foam; feeds the zones (P3 part 6)'),
     ('look.js',      'Look: environment, antialiasing'),
     ('profile.js',   'User profile storage'),
     ('part.js',      'Part spec: target geometry, lettering, measured comparison (AI loop)'),
@@ -99,6 +118,10 @@ MODULES = [
     ('bridge.js',    'Bridge to the TNC server (when there is one) and to the web app around the page (same-origin iframe)'),
     ('viz.js',       'View aids: axis vectors, click to pick'),
     ('dialogs.js',   'Programming dialogs: path functions, CYCL DEF, TOOL CALL'),
+    ('jobs/jobs.js',    'Jobs: the judge (run, measure against the drawing, name the fault, the bill)'),
+    ('jobs/job1.js',    'Job 1: nameplate, aluminium (free)'),
+    ('jobs/jobs-ui.js', 'Jobs: the Jobs tab, the job sheet and the job bar'),
+    ('hand.js',      'Free tier: the tool change by hand, on Play\'s own walk (TNC_PLAYWALK)'),
     ('i18n.js',      'i18n: language strings (en/sv)'),
     ('autosave.js',  'Autosave drafts for text boxes (data-autosave)'),
     ('ui.js',        'Simulator UI'),
@@ -136,6 +159,7 @@ body = split + body
 
 scripts = tag('three.js r186 + addons (MIT, three.js authors) + three.quarks (MIT, Alchemist0823)', vendor())
 scripts += ''.join(tag(label, lib(n, u)) for n, u, label in LIBS)
+scripts += tag("Play's tool walk (web/src/play/game) for the free tier's tool change by hand", playwalk())
 for name, var in TEXTS:
     f = d / name
     if f.exists():

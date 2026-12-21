@@ -176,6 +176,10 @@ try {
   c.ok(st.html === 'sr-Latn' && st.label === 'Biblioteka i nalog' && st.frame === 'TNC simulator', 'Srpski: <html lang="sr-Latn">, the menu control and the frame are named in Serbian', JSON.stringify(st));
   // the simulator saves the shared key itself (a switch in its settings panel): it may not know "sr" and write its own language
   const simSpeaks = await sim.evaluate(() => { window.TNC_SETTINGS.set('sound', false); window.TNC_SETTINGS.set('sound', true); return window.TNC_UI.lang; });
+  // the shell puts "sr" back when the simulator saved its own language over it. That takes it a few frames, many on a slow
+  // machine (CI: the store still said "sv" after a fixed 600 ms): wait for the store to say "sr" again. A shell that took
+  // "sv" over never does, and fails here.
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}').lang === 'sr', null, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(600);
   st = await state();
   c.ok((await menuTexts()) === SR && st.html === 'sr-Latn' && st.stored === 'sr', `Srpski stays after the simulator saved the shared settings (the simulator itself shows "${simSpeaks}")`, JSON.stringify(st));

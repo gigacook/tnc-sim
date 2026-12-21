@@ -320,3 +320,20 @@ test('edition preferences live in tnc.edition.play.v1 and fall back field by fie
   store.m.set(EDITION_KEY, JSON.stringify({ onboarded: 'yes', muted: true, npc: { boss: 0 } }));
   assert.deepEqual(loadPrefs(store), { onboarded: false, captions: true, muted: true, npc: { boss: true, office: true } });
 });
+
+test("another rack (the simulator's free tier passes its tool table): the same walk, its own tools", async () => {
+  const { actionsFor } = await import('../../web/src/play/game/actions.ts');
+  const rack = [{ id: 'T1', name: 'FRAES_D10', l: 60, r: 5 }, { id: 'T9', name: 'GRAV_D3', l: 40, r: 1.5 }];
+  let g = newGame();
+  g = { ...g, stations: { ...g.stations, fil15: { ...g.stations.fil15, equipped: 'T1' } } };
+  const go = (e: Parameters<typeof step>[1]) => { const r = step(g, e, rack); assert.equal(r.refused, null, e.type); g = r.game; return r; };
+  assert.equal(step(g, { type: 'RACK_TAKE', tool: 'em6' }, rack).refused, 'unknownTool', "Play's own tools are not on this rack");
+  assert.deepEqual(actionsFor('rack', g, rack).map((a) => a.arg), ['T9'], 'the rack lists its own tools, not the one in the spindle');
+  for (const e of [{ type: 'OPEN_DOOR', station: 'fil15' }, { type: 'ISOLATE', station: 'fil15' }, { type: 'PICK', item: 'wrench' }, { type: 'LOOSEN', station: 'fil15' },
+    { type: 'REMOVE', station: 'fil15' }, { type: 'RACK_PUT' }, { type: 'RACK_TAKE', tool: 'T9' }, { type: 'FIT', station: 'fil15' }] as const) go(e);
+  const clamp = go({ type: 'CLAMP', station: 'fil15' });
+  assert.deepEqual(clamp.effects.find((x) => x.type === 'tools'), { type: 'tools', station: 'fil15', tool: rack[1] });
+  go({ type: 'RESTORE', station: 'fil15' }); go({ type: 'CLOSE_DOOR', station: 'fil15' });
+  assert.equal(g.stations.fil15.phase, 'floor');
+  assert.equal(g.stations.fil15.equipped, 'T9');
+});

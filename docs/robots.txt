@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /account/
+Disallow: /en/account/
+
+Sitemap: https://gigacook.github.io/tnc-sim/sitemap.xml

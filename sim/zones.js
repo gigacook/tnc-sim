@@ -96,7 +96,10 @@ var TNC_ZONES = (function () {
       var L = limits(m.t), q = { material: material(), tool: m.name, d: m.d, n: m.n, ae: m.ae, ap: m.ap, engage: m.engage, limits: L.limits, window: L.window };
       if (over && over.fz != null) q.fz = over.fz; else q.vf = m.vf;
       if (over && over.n != null) q.n = over.n;
-      try { return E().FORCE.zone(q); } catch (e) { return null; }
+      var r; try { r = E().FORCE.zone(q); } catch (e) { return null; }
+      /* coolant (coolant.js, P3 part 6c): its sourced rule folds into the zone; NEVER FINE wins, an uncovered choice turns FINE unknown */
+      try { if (r && window.TNC_COOLANT && TNC_COOLANT.fold) r = TNC_COOLANT.fold(r, m); } catch (e) {}
+      return r;
     }
 
     /* ---- the plain words ---- */
@@ -112,6 +115,7 @@ var TNC_ZONES = (function () {
         c = r.checks[i]; if (c.state !== 'unknown') continue;
         if (c.what === 'cut') w = /ball mill/.test(c.why) ? 'a chip-thickness formula for ball mills' : /not an end mill/.test(c.why) ? 'a force model for this kind of tool'
           : /not in the force table/.test(c.why) ? 'a sourced force row for this material' : /gives no mc/.test(c.why) ? 'a sourced mc for this material' : 'a cut the formula covers (0 < ae ≤ D, a feed)';
+        else if (c.what === 'coolant') w = c.need;
         else if (c.what === 'sources') w = 'a third source for this material (its two sources disagree)';
         else if (/disagree/.test(c.why)) w = 'a third source for this material (its two sources disagree around the limit)';
         else if (/outside the tool maker/.test(c.why)) w = "tool life data outside the tool maker's window";
@@ -133,6 +137,7 @@ var TNC_ZONES = (function () {
           (/stainless|inconel|titanium/.test(f ? f.material : '') ? ' ' + X('This material hardens under a rubbing edge.') : '');
         k = find('vc'); if (k && k.state === 'over') return X('Built-up edge: vc {v} m/min in steel is under the tool maker\'s {l}.', { v: num(r.vc, 0), l: num(k.limit, 0) });
       }
+      if (r.zone === 'never' && r.coolant && r.coolant.zone === 'never' && window.TNC_COOLANT_RULES) return TNC_COOLANT_RULES.say(r.coolant, window.TNC_I18N ? TNC_I18N.lang : 'en');
       if (r.zone === 'fine') return X('Fine: inside the tool maker\'s window and under every limit.');
       return X('No data here — would settle it: {list}.', { list: settle(r, m).join(', ') });
     }
@@ -167,7 +172,7 @@ var TNC_ZONES = (function () {
 
     /* ---- the map: vc across, fz up, three zones for this material, tool, width and depth ---- */
     function buildMap(m, r) {
-      var key = [material(), m.t, m.name, m.d, (m.ae || 0).toFixed(1), (m.ap || 0).toFixed(1), m.engage, JSON.stringify(limits(m.t)), Math.round(r.vc / 5), (r.fz || 0).toFixed(3)].join('|');
+      var key = [material(), m.t, m.name, m.d, (m.ae || 0).toFixed(1), (m.ap || 0).toFixed(1), m.engage, JSON.stringify(limits(m.t)), Math.round(r.vc / 5), (r.fz || 0).toFixed(3), window.TNC_COOLANT && TNC_COOLANT.key ? TNC_COOLANT.key() : ''].join('|');
       if (key === mapKey && map) return; mapKey = key;
       var L = limits(m.t), win = L.window, chip = 0.012 * m.d + 0.005;     // the engine's CHIP_LOAD limit (sim.rs analyse)
       var vmax = Math.max(r.vc * 2, win.vc ? win.vc[1] * 1.25 : 0, 20), fmax = Math.max((r.fz || 0) * 2, win.fz ? win.fz[1] * 1.25 : 0, chip * 1.25);
