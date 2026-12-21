@@ -1,2 +1,5 @@
 # the showcase programs are hashed in examples/showcase/manifest.json over their LF text; check them out with LF on every OS
 examples/showcase/*.H text eol=lf
+# the built single-file simulator and its public copy are hashed and diffed as LF text; check them out with LF on every OS
+/index.html text eol=lf
+/docs/index.html text eol=lf

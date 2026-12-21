@@ -7,6 +7,9 @@ import { AuthProvider, useAuth } from './lib/auth';
 import { Work } from './pages/Work';
 import './styles.css';
 import { ROUTER_BASE } from './lib/base';
+import { browserStore, readSettings } from './lib/settings';
+import { WORK_STRINGS } from './lib/work-strings';
+import { htmlLang } from './lib/bridge';
 
 // The signed-in pages are only useful with a server, so they load on demand: the machine workspace
 // (and the Play edition) never pay for the editor, the library or the admin page.
@@ -37,14 +40,17 @@ const wait = <div className="panel-empty">…</div>;
 /** Signed-in pages; otherwise the sign-in (or first-account) form. Without a server: a way back to the machine. */
 function Private() {
   const { user, loading, info } = useAuth();
-  if (loading) return <div className="panel-empty">Connecting to the server…</div>;
+  const lang = readSettings(browserStore()).lang;
+  const t = WORK_STRINGS[lang];
+  if (loading) return <div className="panel-empty" lang={htmlLang(lang)} role="status">{t.connecting}</div>;
   if (!info)
     return (
-      <div className="panel-empty error">
-        <p>The TNC server does not answer at /api/v1. The library, tool tables and accounts need it.</p>
+      <div className="panel-empty error" lang={htmlLang(lang)}>
+        <h1>{t.noServer}</h1>
+        <p>{t.noServerWhy}</p>
         <p>
           <Link className="button primary" to="/work">
-            Open the machine
+            {t.noServerGo}
           </Link>
         </p>
       </div>

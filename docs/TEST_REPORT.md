@@ -188,7 +188,7 @@ All are captures of the running program; none is drawn or edited. No key and no 
 | `examples/showcase/thumbs/*.png` (16) | `index.html` | `scripts/showcase-thumbs.mjs` |
 | `artifacts/before/*.png` (generated, not tracked since the prune), copied to `web/public/play/before/` (4, tracked) | `local/before-index.html`, the build of the starting commit | `scripts/shots-before.mjs`, see 4.3 |
 | `web/public/play/after/after-{main,new-menu,run}.png` | `dist/play`, the plain simulator, English | `tests/e2e/capture-after.mjs` |
-| `web/public/play/after/after-ai-dialog.png` | the built `index.html` served by `tnc-server` with the mock provider, English, 1920 x 1080, no key | the scratch script. `capture-after.mjs` serves static files only, where the AI tab is the one line "AI needs the local or hosted server"; that picture was replaced by this one, which shows the whole AI view. Running `capture-after.mjs` again puts the one-line picture back |
+| `web/public/play/after/after-ai-dialog.png` | the built `index.html` served by `tnc-server` with the mock provider, English, 1920 x 1080, no key | `tests/e2e/capture-after.mjs` itself (it starts the server and the mock provider for this one picture; `--only=ai` takes just it, `--out=<dir>` writes elsewhere). Without a server the AI tab is one line, which is why the script does not use `dist/play` for it |
 
 Each before / after pair was viewed side by side: NAMEPLATE.H in all eight, idle in main, new menu and AI dialog,
 run to the end in the run pair (elapsed 17:08.5 of 17:08.5 in both).
