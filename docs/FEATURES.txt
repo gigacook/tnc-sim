@@ -26,9 +26,26 @@ simulated part, not a real one), names the fault and writes the bill: tools,
 machine hours, blanks, scrap. The reference program is examples/showcase/
 01_NAMEPLATE.H unchanged. Free: no account, works in the offline file, progress in
 this browser (tnc.jobs.v1). Text English and Swedish; Serbian reads the English.
-The money and times are the story's own numbers. Jobs 2 to 20 are not built.
-No engine change: parity record untouched. Tests: node tests/jobs.js (60),
-node tests/ui/jobs.mjs (51).
+The money and times are the story's own numbers.
+2026-12-21: JOBS 1 to 20, all on job 1's pattern: a reference program (a showcase
+file unchanged, or for jobs 17 to 20 written into the job), a handed-over program
+with one planted fault per layer (position, depth, time) and none raising an
+alarm, five units, the bill. Free plan: jobs 1 and 2; paid: all 20 (a locked card
+says "Paid plan"). Each job keeps its own progress under tnc.jobs.v1. The judge
+measures the simulated part with a caliper along the tool path (walls, centres,
+widths, floors) as well as job 1's boxes, and names NOT_CUT, OFFSET, FORM (out of
+round), SIZE, POSITION, DEPTH, TIME. A job may carry a seeded variant (the exam
+job: a new part each attempt). Jobs 2 to 6: 2 stepped nest, mild steel (pocket
+length Y+65 for Y+56; SET UP 0 on the pocket cycle; 1 mm plunges); 3 sensor seat,
+aluminium (the wall-cleaning full circle taken out; Q1 starting at -2; half the
+spiral's stepover); 4 bolt circle flange, mild steel (the drilling pattern turned
+half a pitch, Q245/Q246; the spot drill 5.5 deep; 0.5 mm pecks); 5 star plaque,
+brass (the ring's PR the drawing's edge with R0; a fixed Z for Z+Q1; every Z+2
+raised to Z+50); 6 cover plate, aluminium (RR for RL; drilling Q203 not following
+the face cut; the outline in 2 mm steps). The sheet's interface text is English,
+Swedish and Serbian. No engine change. Tests: node tests/jobs.js (job 1, then
+every registered job's invariants), node tests/ui/jobs.mjs (job 1 whole, then
+every job's card on both plans).
 
 2026-11-18: workspace redesign (branch feat/dual-frontend). Machine view first,
 the inspector (right pane) closed by default, one New dialog (Manual / AI), one

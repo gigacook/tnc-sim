@@ -4,15 +4,38 @@
  * part that judges it. Pure: no DOM, no storage. Runs in the browser and in node (tests/jobs.js).
  *
  *   TNC_JOBS.add(job) / .list / .byId(id)
- *   TNC_JOBS.program(job, stage)            the job's program at a stage: 'reference', 'handover' or a named stage
- *   TNC_JOBS.inspect(job, text)             one run on the engine: errors, events, cycle time, every drawing dimension
- *   TNC_JOBS.judge(job, unitIndex, text)    the unit's verdict: {pass, faults, rows, seconds, scrap, toolsBroken}
- *   TNC_JOBS.fresh(job) / .record(job, state, unitIndex, result) / .canOpen(state, i)     progress and the run ledger
+ *   TNC_JOBS.program(job, stage, seed)      the job's program at a stage: 'reference', 'handover' or a named stage
+ *   TNC_JOBS.dims(job, seed)                the drawing's dimensions (with the seed's variation, when the job has one)
+ *   TNC_JOBS.inspect(job, text, seed)       one run on the engine: errors, events, cycle time, every drawing dimension
+ *   TNC_JOBS.judge(job, unitIndex, text, seed)   the unit's verdict: {pass, faults, rows, seconds, scrap, toolsBroken}
+ *   TNC_JOBS.fresh(job, seed) / .record(job, state, unitIndex, result) / .canOpen(state, i)     progress and the run ledger
+ *   TNC_JOBS.allowed(job, paid)             may this job be opened on this plan (free jobs always)
  *   TNC_JOBS.bill(job, ledger, seconds)     the bill: tools, machine hours, blanks, scrap, against the quote and the budget
+ *
+ * A job (plain data, jobs/jobN.js):
+ *   part: { showcase: 'file.H' }   the reference program is that showcase file, unchanged, or
+ *   part: { text: '...' }          the reference program written into the job itself (jobs that are not a showcase part)
+ *   stages: { name: { from, edits: [{find, put, all, nth}] } }   each stage = the one before it with text edits planted
+ *   vary(seed) -> { edits: [...], dims: [...] }   optional, pure: a seeded variant of the part. Its edits are applied to the
+ *       reference first (so the reference and every stage are that variant); its dims are merged over drawing.dims by id
+ *       (fields given replace the drawing's, a new id is added). Without a seed, or without vary, nothing changes.
  *
  * The measuring is done on the engine's own tool path: where the cutter's edge was (tool centre and the tool
  * table's radius) while it fed below the blank top. It is the simulated part, not a part off a real machine.
  * The engine is the one the simulator runs (sim/engine.js, tnc-core as WebAssembly), with the job's own tools.
+ * A dimension of the drawing (drawing.dims[]) is one of:
+ *   what x0 / x1 / y0 / y1 / depth     the box the tool `tool` swept below the top, and its deepest point (job 1)
+ *   what wall, at [x,y], dir '+x' '-x' '+y' '-y', z     a caliper: from the point `at` along `dir`, at the height z
+ *        (below the top, negative), the first place where cut meets uncut. Read as a coordinate from the lower left corner.
+ *   what cx / cy, at, z               the middle of the cut through `at` along X / Y (a hole's or a bore's centre)
+ *   what dia, at, z, axis 'x'|'y'     the width of the cut through `at` along that axis (a hole's or a slot's size)
+ *   what floor, at                    how deep below the top the cutter went at the point `at`
+ *   tool (optional for the caliper kinds): only that tool's cuts count. Coordinates: mm from the blank's lower left
+ *   corner, Z from the blank's top. drawing.round (optional): the groups that are round, so a width across X that
+ *   differs from the width across Y is named FORM (out of round).
+ * The faults a measurement can name: NOT_CUT (nothing where the drawing has a feature), OFFSET (every position on an
+ * axis out by the same amount), FORM (a round feature out of round), SIZE (two opposite edges out, one each way, or a
+ * dia out), POSITION (the rest), DEPTH.
  * ========================================================================== */
 var TNC_JOBS = (function () {
   'use strict';
@@ -34,31 +57,126 @@ var TNC_JOBS = (function () {
     else if (NODE) { let fs = require('fs'), f = require('path').join(__dirname, '..', '..', 'examples', 'showcase', file); if (fs.existsSync(f)) t = fs.readFileSync(f, 'utf8'); }
     return t == null ? null : String(t).replace(/\r\n/g, '\n');
   }
-  /* an edit is {find, put, all}: a text that must be there, or the stage is refused (the showcase file changed under it) */
+  /* an edit is {find, put, all, nth}: a text that must be there, or the stage is refused (the showcase file changed under it).
+     all: every occurrence; nth: only the nth occurrence (1 = the first, the default) */
   function applyEdits(text, edits, name) {
     (edits || []).forEach(function (e) {
       if (text.indexOf(e.find) < 0) throw new Error('job stage ' + name + ': "' + e.find + '" is not in the program');
-      text = e.all ? text.split(e.find).join(e.put) : text.replace(e.find, function () { return e.put; });
+      if (e.all) { text = text.split(e.find).join(e.put); return; }
+      let at = -1;
+      for (let k = 0; k < (e.nth || 1); k++) { at = text.indexOf(e.find, at + 1); if (at < 0) throw new Error('job stage ' + name + ': "' + e.find + '" is not there ' + e.nth + ' times'); }
+      text = text.slice(0, at) + e.put + text.slice(at + e.find.length);
     });
     return text;
   }
-  function program(job, stage) {
-    let ref = showcaseText(job.part.showcase);
+  function variant(job, seed) { return seed != null && typeof job.vary === 'function' ? (job.vary(seed) || {}) : null; }
+  function referenceText(job, seed) {
+    let t = job.part.text != null ? String(job.part.text).replace(/\r\n/g, '\n') : showcaseText(job.part.showcase);
+    let v = variant(job, seed);
+    return t != null && v && v.edits ? applyEdits(t, v.edits, 'vary(' + seed + ')') : t;
+  }
+  function program(job, stage, seed) {
+    let ref = referenceText(job, seed);
     if (ref == null) return null;
     if (!stage || stage === 'reference') return ref;
     let st = job.stages[stage];
     if (!st) throw new Error('job ' + job.id + ': no stage ' + stage);
-    return applyEdits(st.from ? program(job, st.from) : ref, st.edits, stage);
+    return applyEdits(st.from ? program(job, st.from, seed) : ref, st.edits, stage);
+  }
+  /* the drawing's dimensions for this seed: the variant's dims merged over the drawing's by id */
+  function dims(job, seed) {
+    let v = variant(job, seed), out = job.drawing.dims.map(function (d) { return d; });
+    if (!v || !v.dims) return out;
+    v.dims.forEach(function (o) {
+      let i = out.findIndex(function (d) { return d.id === o.id; });
+      if (i < 0) out.push(o); else out[i] = Object.assign({}, out[i], o);
+    });
+    return out;
+  }
+
+  /* ---------- the caliper: the simulated part measured along a line or at a point ----------
+     A cut is the 2-D capsule a flat cutter of radius R sweeps from p to q, at the depth of its tip. */
+  let CALIPER = { wall: 1, cx: 1, cy: 1, dia: 1, floor: 1 };
+  function cutsOf(st, segs) {
+    let out = [];
+    segs.forEach(function (s) {
+      if (s.kind !== 'feed' || s.probe || !s.spindle) return;
+      out.push({ ax: s.a.x - st.x0, ay: s.a.y - st.y0, az: s.a.z - st.z1, bx: s.b.x - st.x0, by: s.b.y - st.y0, bz: s.b.z - st.z1, R: s.toolR, tool: s.tool });
+    });
+    return out;
+  }
+  /* the part of the line P0 + u*D (D a unit vector) inside the capsule p..q radius R: [lo, hi] or null */
+  function capsuleOnLine(px, py, qx, qy, R, P0, D) {
+    let ex = qx - px, ey = qy - py;
+    let h0 = D[0] * (py - P0[1]) - D[1] * (px - P0[0]), hd = D[0] * ey - D[1] * ex;
+    let g0 = D[0] * (px - P0[0]) + D[1] * (py - P0[1]), gd = D[0] * ex + D[1] * ey;
+    let sa = 0, sb = 1;
+    if (Math.abs(hd) < 1e-12) { if (Math.abs(h0) > R) return null; }
+    else { let s1 = (-R - h0) / hd, s2 = (R - h0) / hd; sa = Math.max(0, Math.min(s1, s2)); sb = Math.min(1, Math.max(s1, s2)); if (sa > sb) return null; }
+    let half = function (s) { let h = h0 + hd * s; return Math.sqrt(Math.max(0, R * R - h * h)); };
+    let lo = function (s) { return g0 + gd * s - half(s); }, hi = function (s) { return -(g0 + gd * s + half(s)); };
+    let tern = function (f) { let a = sa, b = sb; for (let k = 0; k < 60 && b - a > 1e-9; k++) { let m1 = a + (b - a) / 3, m2 = b - (b - a) / 3; if (f(m1) <= f(m2)) b = m2; else a = m1; } return f((a + b) / 2); };
+    return [tern(lo), -tern(hi)];
+  }
+  /* the cuts at the height z (a cutter whose tip is at or below z cuts there), as 2-D pieces */
+  function atHeight(cuts, z, tool) {
+    let out = [];
+    cuts.forEach(function (c) {
+      if (tool != null && c.tool !== tool) return;
+      let lo = Math.min(c.az, c.bz);
+      if (lo > z + 1e-6) return;
+      let t0 = 0, t1 = 1;
+      if (Math.abs(c.bz - c.az) > 1e-9) { let t = (z + 1e-6 - c.az) / (c.bz - c.az); if (c.bz > c.az) t1 = Math.min(1, t); else t0 = Math.max(0, t); }
+      out.push({ px: c.ax + (c.bx - c.ax) * t0, py: c.ay + (c.by - c.ay) * t0, qx: c.ax + (c.bx - c.ax) * t1, qy: c.ay + (c.by - c.ay) * t1, R: c.R });
+    });
+    return out;
+  }
+  let DIRS = { '+x': [1, 0], '-x': [-1, 0], '+y': [0, 1], '-y': [0, -1] };
+  /* from P0 along D: the first u > 0 where cut meets uncut (or uncut meets cut). null when there is none within max */
+  function edgeAlong(pieces, P0, D, max) {
+    let iv = [];
+    pieces.forEach(function (p) { let r = capsuleOnLine(p.px, p.py, p.qx, p.qy, p.R, P0, D); if (r && r[1] >= -1e-9 && r[0] <= max) iv.push(r); });
+    iv.sort(function (a, b) { return a[0] - b[0]; });
+    let merged = [];
+    iv.forEach(function (r) { let m = merged[merged.length - 1]; if (m && r[0] <= m[1] + 1e-9) m[1] = Math.max(m[1], r[1]); else merged.push([r[0], r[1]]); });
+    for (let i = 0; i < merged.length; i++) {
+      let m = merged[i];
+      if (m[0] <= 1e-9 && m[1] >= -1e-9) return m[1] <= max ? { u: m[1], from: 'cut' } : null;   // at P0 it is cut: the edge is where the cut ends
+      if (m[0] > 1e-9) return { u: m[0], from: 'material' };                                     // at P0 it is material: the edge is where the cut begins
+    }
+    return null;
+  }
+  function caliper(d, cuts, blank) {
+    let max = Math.hypot(blank.x, blank.y) + 100, P = d.at;
+    if (d.what === 'floor') {
+      let deepest = Infinity;
+      cuts.forEach(function (c) {
+        if (d.tool != null && c.tool !== d.tool) return;
+        let ex = c.bx - c.ax, ey = c.by - c.ay, fx = c.ax - P[0], fy = c.ay - P[1], R = c.R - 1e-6;
+        let A = ex * ex + ey * ey, B = 2 * (fx * ex + fy * ey), C = fx * fx + fy * fy - R * R, s0, s1;
+        if (A < 1e-12) { if (C > 0) return; s0 = 0; s1 = 1; }
+        else { let disc = B * B - 4 * A * C; if (disc < 0) return; let rt = Math.sqrt(disc); s0 = Math.max(0, (-B - rt) / (2 * A)); s1 = Math.min(1, (-B + rt) / (2 * A)); if (s0 > s1) return; }
+        deepest = Math.min(deepest, c.az + (c.bz - c.az) * s0, c.az + (c.bz - c.az) * s1);
+      });
+      return deepest === Infinity ? null : -deepest;
+    }
+    let pieces = atHeight(cuts, d.z, d.tool);
+    if (d.what === 'wall') { let D = DIRS[d.dir], e = edgeAlong(pieces, P, D, max); return e ? (D[0] ? P[0] + D[0] * e.u : P[1] + D[1] * e.u) : null; }
+    let ax = d.what === 'cy' || (d.what === 'dia' && d.axis === 'y') ? 'y' : 'x';
+    let a = edgeAlong(pieces, P, DIRS['-' + ax], max), b = edgeAlong(pieces, P, DIRS['+' + ax], max);
+    if (!a || !b || a.from !== 'cut' || b.from !== 'cut') return null;          // the point must be inside the cut
+    let c0 = ax === 'x' ? P[0] : P[1], lo = c0 - a.u, hi = c0 + b.u;
+    return d.what === 'dia' ? hi - lo : (lo + hi) / 2;
   }
 
   /* ---------- one run on the engine ---------- */
-  function inspect(job, text) {
+  function inspect(job, text, seed) {
     let out = { errors: [], events: [], completed: false, seconds: null, env: {}, rows: [] };
     if (!E || !E.ready()) throw new Error('TNC engine not loaded');
     let tools = E.TOOLS.filter(function (t) { return job.tools.indexOf(t.t) >= 0; });
     let r = E.run(String(text || ''), { tools: tools, machine: MACHINES[job.machine] || null, holder: { stack: function () { return HOLDER_A; } } });
     out.errors = r.errors.map(function (e) { return { block: e.block, msg: e.msg }; });
-    if (out.errors.length || !r.moves.length) { if (!out.errors.length) out.errors.push({ block: 0, msg: 'NO MOVES TO RUN' }); out.rows = rows(job, out.env); return out; }
+    if (out.errors.length || !r.moves.length) { if (!out.errors.length) out.errors.push({ block: 0, msg: 'NO MOVES TO RUN' }); out.rows = rows(job, out.env, seed, null); return out; }
     let st = r.stock, ex = E.SIM.expand(r), g = E.SIM.grid(st, ex.segs);
     let was = E.STOCK.VICE.on; E.STOCK.VICE.on = true;
     let ev; try { ev = E.SIM.analyse(r, ex, g); } finally { E.STOCK.VICE.on = was; }
@@ -81,24 +199,39 @@ var TNC_JOBS = (function () {
         e.z = Math.min(e.z, q.z - st.z1);
       });
     });
-    out.rows = rows(job, out.env);
+    let all = dims(job, seed), cuts = all.some(function (d) { return CALIPER[d.what]; }) ? cutsOf(st, ex.segs) : [];
+    let blank = { x: st.x1 - st.x0, y: st.y1 - st.y0 };
+    out.rows = rows(job, out.env, seed, function (d) { return caliper(d, cuts, blank); });
     return out;
   }
+  /* what a dimension is: its kind (position, size, depth) and its axis */
+  function kindOf(d) {
+    if (d.what === 'depth' || d.what === 'floor') return { kind: 'depth', axis: 'Z' };
+    if (d.what === 'dia') return { kind: 'size', axis: d.axis === 'y' ? 'Y' : 'X' };
+    if (d.what === 'wall') return { kind: 'position', axis: d.dir.charAt(1).toUpperCase() };
+    if (d.what === 'cx' || d.what === 'cy') return { kind: 'position', axis: d.what.charAt(1).toUpperCase() };
+    return { kind: 'position', axis: d.what.charAt(0).toUpperCase() };
+  }
   /* every dimension of the drawing against what was cut */
-  function rows(job, env) {
-    return job.drawing.dims.map(function (d) {
-      let e = env[d.tool], m = null;
-      if (e) m = d.what === 'depth' ? -e.z : e[d.what];
+  function rows(job, env, seed, measure) {
+    return dims(job, seed).map(function (d) {
+      let e = env[d.tool], m = null, k = kindOf(d);
+      if (CALIPER[d.what]) m = measure ? measure(d) : null;
+      else if (e) m = d.what === 'depth' ? -e.z : e[d.what];
       if (m != null && !isFinite(m)) m = null;
       if (m != null) m = r3(m);
       let dev = m == null ? null : r3(m - d.nominal);
-      return { id: d.id, kind: d.what === 'depth' ? 'depth' : 'position', axis: d.what === 'depth' ? 'Z' : d.what.charAt(0).toUpperCase(), group: d.group,
+      let row = { id: d.id, kind: k.kind, axis: k.axis, group: d.group, what: d.what,
         nominal: d.nominal, tol: d.tol, measured: m, dev: dev, ok: dev != null && Math.abs(dev) <= d.tol + 1e-9 };
+      if (d.dir) row.dir = d.dir;
+      return row;
     });
   }
 
   /* ---------- the faults, named. Order = what stops the job first. ---------- */
-  let LAYERS = { ERROR: 1, CRASH: 1, NOT_FINISHED: 1, CHIP_LOAD: 1, WARNING: 1, NOT_CUT: 2, OFFSET: 2, POSITION: 2, DEPTH: 3, TIME: 4 };
+  let LAYERS = { ERROR: 1, CRASH: 1, NOT_FINISHED: 1, CHIP_LOAD: 1, WARNING: 1, NOT_CUT: 2, OFFSET: 2, FORM: 2, SIZE: 2, POSITION: 2, DEPTH: 3, TIME: 4 };
+  /* an edge of a feature (a wall or a side of the box), as opposed to a centre */
+  function edge(r) { return r.what === 'wall' || /^[xy][01]$/.test(r.what); }
   function faults(job, ins) {
     let f = [];
     ins.errors.forEach(function (e) { f.push({ code: 'ERROR', block: e.block, msg: e.msg }); });
@@ -108,8 +241,8 @@ var TNC_JOBS = (function () {
       else if (e.sev === 'warn') f.push({ code: e.code === 'CHIP_LOAD' ? 'CHIP_LOAD' : 'WARNING', engine: e.code, block: e.block, msg: e.msg });
     });
     if (!ins.completed) f.push({ code: 'NOT_FINISHED' });
-    let pos = ins.rows.filter(function (r) { return r.kind === 'position'; });
-    let missing = pos.filter(function (r) { return r.measured == null; });
+    let pos = ins.rows.filter(function (r) { return r.kind === 'position'; }), sizes = ins.rows.filter(function (r) { return r.kind === 'size'; });
+    let missing = pos.concat(sizes).filter(function (r) { return r.measured == null; });
     if (missing.length) f.push({ code: 'NOT_CUT', rows: missing.map(function (r) { return r.id; }) });
     /* a wrong offset: every position on an axis is out by the same amount. The shapes are right, the zero is not. */
     let left = pos.filter(function (r) { return r.measured != null && !r.ok; }), named = {};
@@ -121,6 +254,30 @@ var TNC_JOBS = (function () {
       if (same && Object.keys(groups).length >= 2) { f.push({ code: 'OFFSET', axis: ax, by: d0, rows: on.map(function (r) { return r.id; }) }); named[ax] = 1; }
     });
     left = left.filter(function (r) { return !named[r.axis]; });
+    /* a wrong size: a feature's two opposite edges on one axis are both out, one each way. The centre may be right, the width is not. */
+    /* a round feature out of round (drawing.round lists the round groups): its width across X and across Y differ */
+    let sized = {};
+    ((job.drawing && job.drawing.round) || []).forEach(function (g) {
+      let width = function (ax) {
+        let on = pos.filter(function (r) { return r.group === g && r.axis === ax && edge(r) && r.measured != null; }).sort(function (a, b) { return a.nominal - b.nominal; });
+        return on.length >= 2 ? on[on.length - 1].dev - on[0].dev : null;
+      };
+      let wx = width('X'), wy = width('Y'), out = left.filter(function (r) { return r.group === g && !named[r.axis]; });
+      let tol = Math.max.apply(null, pos.filter(function (r) { return r.group === g; }).map(function (r) { return r.tol; }).concat([0]));
+      if (!out.length || wx == null || wy == null || Math.abs(wx - wy) <= 2 * tol + 1e-9) return;
+      out.forEach(function (r) { sized[r.id] = 1; });
+      f.push({ code: 'FORM', group: g, x: r3(wx), y: r3(wy), rows: out.map(function (r) { return r.id; }) });
+    });
+    let edges = left.filter(function (r) { return edge(r) && !sized[r.id]; }).sort(function (a, b) { return a.nominal - b.nominal; });
+    edges.forEach(function (lo) {
+      if (sized[lo.id]) return;
+      let hi = edges.filter(function (r) { return r !== lo && r.group === lo.group && r.axis === lo.axis && r.nominal > lo.nominal && !sized[r.id] && r.dev * lo.dev < 0; })[0];
+      if (!hi) return;
+      sized[lo.id] = sized[hi.id] = 1;
+      f.push({ code: 'SIZE', group: lo.group, axis: lo.axis, by: r3(hi.dev - lo.dev), rows: [lo.id, hi.id] });
+    });
+    sizes.filter(function (r) { return r.measured != null && !r.ok; }).forEach(function (r) { f.push({ code: 'SIZE', group: r.group, axis: r.axis, by: r.dev, rows: [r.id] }); });
+    left = left.filter(function (r) { return !sized[r.id]; });
     if (left.length) f.push({ code: 'POSITION', rows: left.map(function (r) { return r.id; }) });
     ins.rows.filter(function (r) { return r.kind === 'depth' && !r.ok; }).forEach(function (r) {
       f.push({ code: 'DEPTH', row: r.id, measured: r.measured, nominal: r.nominal, tol: r.tol });
@@ -133,10 +290,10 @@ var TNC_JOBS = (function () {
   function maxCycle(job) { return Math.floor(job.order.windowS / job.order.qty) - job.order.changeS; }
 
   /* the unit's verdict. Each unit looks one layer deeper (job.units[i].layer); the last looks at everything. */
-  function judge(job, unitIndex, text) {
+  function judge(job, unitIndex, text, seed) {
     let u = job.units[unitIndex];
     if (!u) throw new Error('job ' + job.id + ': no unit ' + unitIndex);
-    let ins = inspect(job, text), all = faults(job, ins);
+    let ins = inspect(job, text, seed), all = faults(job, ins);
     let seen = all.filter(function (f) { return LAYERS[f.code] <= u.layer; });
     let broken = all.filter(function (f) { return f.code === 'CHIP_LOAD'; }).length ? 1 : 0;
     /* scrap is about the part, whatever the unit has looked at so far: stopped, broken or a dimension out */
@@ -148,8 +305,10 @@ var TNC_JOBS = (function () {
   }
 
   /* ---------- progress: units open in order, every run goes on the ledger ---------- */
-  function fresh(job) { return { job: job.id, reached: 0, unit: 0, done: false, runs: [], text: null, last: null }; }
+  function fresh(job, seed) { let s = { job: job.id, reached: 0, unit: 0, done: false, runs: [], text: null, last: null }; if (seed != null) s.seed = seed; return s; }
   function canOpen(state, i) { return i >= 0 && i <= state.reached; }
+  /* the plan: a free job opens on any plan, the others on the paid plan only (sim/tier.js says which plan is on) */
+  function allowed(job, paid) { return !!job && (job.free === true || !!paid); }
   function record(job, state, unitIndex, result) {
     if (!canOpen(state, unitIndex) || unitIndex >= job.units.length) return state;
     state.runs.push({ unit: job.units[unitIndex].id, seconds: result.seconds == null ? 0 : result.seconds, scrap: !!result.scrap, tools: result.toolsBroken || 0 });
@@ -183,7 +342,7 @@ var TNC_JOBS = (function () {
   /* text: the job's own tables, in the interface language, English when the language has none */
   function text(job, lang) { return (job.text && (job.text[lang] || job.text.en)) || {}; }
 
-  return { list: JOBS, add: add, byId: byId, program: program, inspect: inspect, faults: faults, judge: judge, maxCycle: maxCycle,
-    fresh: fresh, canOpen: canOpen, record: record, bill: bill, text: text, LAYERS: LAYERS };
+  return { list: JOBS, add: add, byId: byId, program: program, dims: dims, inspect: inspect, faults: faults, judge: judge, maxCycle: maxCycle,
+    fresh: fresh, canOpen: canOpen, allowed: allowed, record: record, bill: bill, text: text, LAYERS: LAYERS };
 })();
 if (typeof module !== 'undefined') module.exports = TNC_JOBS;

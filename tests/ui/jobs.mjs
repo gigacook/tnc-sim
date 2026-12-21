@@ -4,6 +4,8 @@
  * The Jobs tab, the five units in order through the real buttons, the fault named on the sheet, the measurement table,
  * the bill, Swedish, 390 px without sideways scroll, progress kept over a reload. The program text is set through the
  * simulator's own TNC_UI.changeProgram (what the editor does in one step); every verdict is the page's own.
+ * Then every registered job (jobs 1 to 20 once all are built): its card opens its sheet with JOBn.H, five units, the
+ * drawing and its dimension table; on the free plan only jobs 1 and 2 open.
  * TNC_SHOTS=<folder> also saves the pictures (U1, the fault found, the measure and bill screen at 390 and 1440 px). */
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -136,8 +138,51 @@ async function play(width, height, lang, tag) {
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3).join(' | '));
   await ctx.close();
 }
+/* ===== every registered job: its card opens its sheet with its own program; on the free plan only jobs 1 and 2 open ===== */
+async function cards(width, height, lang) {
+  console.log(`Every job's card, ${width} px, ${lang}`);
+  const { ctx, page, errors } = await sim({ width, height, lang });
+  const list = await page.evaluate(() => TNC_JOBS.list.map((j) => ({ id: j.id, n: j.n, free: !!j.free })));
+  ok(list.length >= 1 && list[0].id === 'job1', 'the Jobs tab lists ' + list.length + ' jobs, job 1 first', list.map((j) => j.n).join(' '));
+  const openTab = async () => {
+    await page.evaluate(() => { if (!document.getElementById('m-job').hidden) document.getElementById('jb-leave').click(); });
+    await page.evaluate(() => document.getElementById('b-help').click());
+    await page.waitForSelector('#help-tab-jobs', { state: 'visible' });
+    await page.click('#help-tab-jobs');
+  };
+  for (const j of list) {
+    await openTab();
+    await page.click(`#help-body [data-job="${j.id}"]`);
+    await page.waitForSelector('#m-job:not([hidden])', { timeout: 15000 }).catch(() => {});
+    const s = await page.evaluate((j) => ({
+      open: !document.getElementById('m-job').hidden, title: document.getElementById('m-job-t').textContent,
+      prog: TNC_UI.program.name, steps: document.querySelectorAll('.jb-steps button').length,
+      draw: !!document.querySelector('#m-job svg.jb-draw path'), dims: document.querySelectorAll('#jb-dimlist tbody tr').length,
+      want: TNC_JOBS.dims(TNC_JOBS.byId(j.id), TNC_JOBS_UI.state && TNC_JOBS_UI.state.seed).length,
+      raw: /\b(f_|w_|g_|b_)[A-Za-z]/.test(document.getElementById('jb-body').textContent) }), j);
+    ok(s.open && s.title.startsWith((lang === 'sv' ? 'Jobb ' : 'Job ') + j.n + ' ·') && s.prog === 'JOB' + j.n + '.H' && s.steps === 5 && s.draw && s.dims === s.want && !s.raw,
+      `job ${j.n}: the card opens its sheet, JOB${j.n}.H loaded, five units, the drawing and its ${s.want} dimensions`, JSON.stringify(s));
+  }
+  /* the free plan: a paid job's card says so and does not open */
+  await page.evaluate(() => { document.getElementById('jb-leave').click(); TNC_TIER.set('free'); });
+  await openTab();
+  const locked = list.filter((j) => !j.free);
+  const lk = await page.evaluate((ids) => ids.map((id) => document.querySelector(`#help-body [data-job="${id}"]`).getAttribute('aria-disabled')), locked.map((j) => j.id));
+  ok(lk.every((a) => a === 'true') && list.filter((j) => j.free).map((j) => j.n).join() === list.filter((j) => j.n <= 2).map((j) => j.n).join(), 'free plan: jobs 1 and 2 open, every other card is marked for the paid plan', lk.join());
+  if (locked.length) {
+    await page.click(`#help-body [data-job="${locked[0].id}"]`, { force: true });   // aria-disabled: still clickable, it says why
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.getElementById('m-job').hidden && !TNC_JOBS_UI.current()), `free plan: job ${locked[0].n}'s card does not open the job`);
+  }
+  ok(await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('tnc.jobs.v1') || '{}'); return Object.keys(o).every((k) => /^job\d+$/.test(k) && o[k].job === k); }), 'storage: one entry per job under tnc.jobs.v1');
+  ok(errors.length === 0, 'no page errors', errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 await play(1440, 900, 'en', '1440');
 await play(390, 844, 'sv', '390');
+await cards(1440, 900, 'en');
+await cards(390, 844, 'sv');
 await browser.close();
 console.log(fail ? `\njobs (browser): ${fail} FAILED, ${pass} passed` : `\njobs (browser): ALL PASS (${pass})`);
 process.exit(fail ? 1 : 0);
