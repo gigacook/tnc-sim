@@ -541,29 +541,48 @@ async function serverChecks(browser, tag) {
     ok(status === 421, `${L}: foreign Host header refused (421)`, status);
     await ctx.close();
     if (!existsSync(web)) { skipped(`${L}: web app`, 'web/dist not built (cd web && npm run build)'); return; }
+    /* a web build older than the web app's sources tests an old product: on 12-21 a web/dist from 10-18 (before /work
+       existed) made "/ opens the machine" fail. Say so plainly instead of testing it. CI always builds it fresh. */
+    const stale = await (async () => {
+      const { readdirSync, statSync } = await import('node:fs');
+      const newest = (p) => { const s = statSync(p); return s.isDirectory() ? Math.max(0, ...readdirSync(p).map((n) => newest(join(p, n)))) : s.mtimeMs; };
+      const srcRoot = join(webDir, '..');   // web/dist → web/ (TNC_WEB_DIST elsewhere: compared with this checkout's web/)
+      const src = existsSync(join(srcRoot, 'src')) ? srcRoot : join(ROOT, 'web');
+      const srcAt = Math.max(newest(join(src, 'src')), ...['index.html', 'vite.config.ts', 'package.json'].map((f) => existsSync(join(src, f)) ? statSync(join(src, f)).mtimeMs : 0));
+      const builtAt = statSync(web).mtimeMs;
+      return srcAt > builtAt ? `built ${new Date(builtAt).toISOString().slice(0, 16)}, sources changed ${new Date(srcAt).toISOString().slice(0, 16)}` : '';
+    })();
+    if (stale) { ok(false, `${L}: web app build is current (cd web && npm run build)`, `${webDir}: ${stale}`); return; }
     // web app on a phone: sign up the first account, every page fits, the simulator page shows the iframe
     const c2 = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: browser.browserType() === chromium || undefined });
     const p2 = await c2.newPage(); const e2 = [];
     p2.on('pageerror', (e) => e2.push(e.message));
     p2.on('console', (m) => { if (/Refused to/.test(m.text()) && !/fonts/.test(m.text())) e2.push(m.text()); });
     await p2.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    /* each part records its own crash as a FAIL and lets the next part run (one missing element must not end the
+       browser's run, as a 30 s locator timeout did on 12-21) */
+    const part = async (what, fn) => { try { await fn(); } catch (e) { ok(false, `${L}: ${what} crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
+    await part('web / → /work → sign-up', async () => {
     await p2.goto(base + '/');
     // Business opens straight into the machine; the first-account form is one menu away (☰ → Sign in → /library)
     await p2.waitForSelector('.work-menu-toggle', { timeout: 15000 }).catch(() => {});
     ok(new URL(p2.url()).pathname === '/work' && await p2.locator('.work iframe').count() === 1, `${L}: web / opens the machine at /work`, p2.url());
+    if (!await p2.locator('.work-menu-toggle').count()) { ok(false, `${L}: the machine page has its menu button`, p2.url()); return; }
     const wm = await box(p2, '.work-menu-toggle');
     ok(wm && wm.height >= 44 && wm.width >= 44, `${L}: the machine page's menu button ≥ 44 px`, JSON.stringify(wm));
-    await p2.click('.work-menu-toggle');
-    await p2.click('#work-menu a[href="/library"]');
+    await p2.click('.work-menu-toggle', { timeout: 10000 });
+    await p2.click('#work-menu a[href="/library"]', { timeout: 10000 });
     await p2.waitForSelector('input[type=email]', { timeout: 10000 }).catch(() => {});
     ok(new URL(p2.url()).pathname === '/library' && await p2.locator('input[type=email]').count() === 1 && await p2.locator('input[type=password]').count() === 1, `${L}: sign-up is reachable from the machine: menu → Sign in → the form at /library`, p2.url());
-    await p2.fill('input[type=email]', 'op@shop.test');
+    await p2.fill('input[type=email]', 'op@shop.test', { timeout: 10000 });
     const name = p2.locator('input[autocomplete=name], input[name=name]');
     if (await name.count()) await name.first().fill('Operator');
-    await p2.fill('input[type=password]', 'correct horse');
-    await p2.click('button[type=submit]');
+    await p2.fill('input[type=password]', 'correct horse', { timeout: 10000 });
+    await p2.click('button[type=submit]', { timeout: 10000 });
     await p2.waitForSelector('.topbar', { timeout: 10000 });
     ok(new URL(p2.url()).pathname === '/library', `${L}: after sign-up the library opens (/library)`, p2.url());
+    });
+    await part('web pages at 360 px', async () => {
     let nav = 0;
     for (const path of ['/library', '/tools', '/account', '/work']) {
       await p2.goto(base + path); await p2.waitForTimeout(400);
@@ -588,9 +607,11 @@ async function serverChecks(browser, tag) {
     ok(keys.length > 0, `${L}: web /work shows the simulator's soft keys`, sf ? 'no visible soft key' : 'simulator frame not found');
     const cutKeys = keys.filter((k) => k.top < 0 || k.bottom > k.ih + 0.5 || (fr ? fr.y : 0) + k.bottom > 740 + 0.5).map((k) => k.t + '@' + Math.round(k.bottom));
     ok(keys.length > 0 && cutKeys.length === 0, `${L}: web /work at 360×740 shows every soft-key row in full`, cutKeys.slice(0, 6).join(', '));
+    });
     ok(e2.length === 0, `${L}: web app errors`, e2.slice(0, 2).join(' | '));
     await c2.close();
-  } finally { proc.kill(); try { rmSync(data, { recursive: true, force: true }); } catch {} }
+  } catch (e) { ok(false, `[${tag}] server crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
+  finally { proc.kill(); try { rmSync(data, { recursive: true, force: true }); } catch {} }
 }
 
 /* ---------- shared by the profile / file / AI sections (ported from the old .tools/qa/qa.mjs) ---------- */

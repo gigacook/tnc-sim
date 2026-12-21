@@ -78,7 +78,7 @@ sim -> app
 ## Open items (each can be checked in the tree)
 | Item | Evidence | Next step |
 |---|---|---|
-| Desktop apps not built or started | no build record in the tree | `npm run desktop:business`, `npm run desktop:play`, start each once |
+| Desktop editions not built or started on this machine | `npm run desktop:business` and `npm run desktop:play` exist in `package.json` (`tauri build` with `desktop/src-tauri/tauri.business.conf.json` / `tauri.play.conf.json`); CI's desktop job builds only the default `tauri.conf.json`, unsigned, and starts nothing | run each script once and start each app |
 | No live provider test of the AI | docs/AI_API.md: "No test calls the real OpenRouter" | owner decision: needs a key and credit |
 | `node tests/ui/autosave.mjs` fails on one check | TEST_REPORT section 4.5 | fix in `sim/autosave.js` or accept |
 | `after-ai-dialog.png` is not what `tests/e2e/capture-after.mjs` writes | TEST_REPORT section 4.2 | teach the script to start the server with the mock provider, or keep the picture and do not overwrite it |
