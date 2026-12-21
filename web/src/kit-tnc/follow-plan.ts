@@ -5,6 +5,7 @@ import { NO_SERVER } from '../lib/base';
 import { pickKit, type KitMode } from './accounts';
 import type { Kit } from '../kit/accounts/ports.ts';
 import { simPaid } from './plan';
+import './unlock-link'; // a personal code in the address (?code=) goes to the simulator's storage key
 
 let shared: Promise<{ kit: Kit; mode: KitMode }> | null = null;
 /** The page's one kit: the same session for /konto and the simulator. */

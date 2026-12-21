@@ -1,6 +1,17 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
 Updated 2026-12-17
 
+2026-12-21: PERSONAL CODE (sim/unlock.js; web/src/kit-tnc/unlock-link.ts). A
+personal code gives the full (paid) simulator on one browser, wherever it runs:
+/sim/, the shop, the web app, the desktop app and the offline file. Type it once
+under the speed buttons ("I have a code", a field and OK; keyboard only works,
+Esc closes) or open a link with ?code= once; the browser keeps it and checks it
+on every load, and the code is taken out of the address bar. "Turn off" on the
+same line, or ?code=off, forgets it. tier.js has two sources now, the host's
+plan and the code; paid when either is. Only SHA-256 hashes are in the code
+(never the codes). A code checked in a public page is a courtesy lock, not
+security. Tests: node tests/ui/unlimited.mjs, node --test tests/kit/plan.test.ts.
+
 2026-12-17: FREE TIER, "the old machine" (P3 part 2; sim/tier.js, sim/hand.js).
 Free runs at real time only (1x; 4x 16x 50x MAX stay in view, locked, with one
 line saying what paid gives), no jump to a block (scrub bar, arrow keys, picking

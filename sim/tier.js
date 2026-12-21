@@ -12,17 +12,24 @@
  * asks it and sends {type:'tnc:plan', paid} over the bridge (bridge.js), which calls set(). Nobody to ask = free:
  * the offline single file and /sim/ on its own have no account, and the kit counts "no session" as free.
  * A gate is a kindness, not a lock on a secret: the file is public (MIT); set() is also what the tests call.
+ *
+ * Two sources, one answer: `host` (the tnc:plan message, and every set() without {from:'code'}) and `code` (a personal
+ * code on this browser, unlock.js, set(t, {from:'code'})). Paid when either is paid; source() says which ('host' first,
+ * then 'code', '' when free). With no code active, set('free') behaves exactly as before.
  * ========================================================================== */
 (function (root) {
   'use strict';
-  var tier = 'free', fns = [];
+  var host = 'free', code = 'free', tier = 'free', fns = [];
   var api = {
     /* speeds each tier may use; 0 = MAX (runs to the end or the first crash) */
     SPEEDS: { free: [1], paid: [1, 4, 16, 50, 0] },
     get: function () { return tier; },
     paid: function () { return tier === 'paid'; },
+    source: function () { return host === 'paid' ? 'host' : code === 'paid' ? 'code' : ''; },
     set: function (t, how) {
       t = t === 'paid' ? 'paid' : 'free';
+      if (how && how.from === 'code') code = t; else host = t;
+      t = host === 'paid' || code === 'paid' ? 'paid' : 'free';
       if (t === tier) return tier;
       tier = t;
       fns.slice().forEach(function (fn) { try { fn(tier, how || {}); } catch (e) { if (typeof console !== 'undefined') console.warn('tier listener', e); } });
