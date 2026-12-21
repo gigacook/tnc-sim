@@ -97,6 +97,7 @@ ENGINE_MODULES = [
 MODULES = [
     ('settings.js',  'Presentation settings (tnc.settings.v1) and the edition flag'),
     ('tier.js',      'The plan tier: free (the old machine: real time, tools by hand) or paid; set by the host from the account kit (P3 part 2)'),
+    ('unlock.js',    'A personal code on this browser: the paid simulator everywhere (tier.js source "code"; a courtesy lock, not security)'),
     ('machines.js',  'Machine parameters (shared with the server engine)'),
     ('programs.js',  'Programs on the control'),
     ('lessons.js',   'Lessons, BREAK IT, manual'),
