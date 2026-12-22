@@ -1548,21 +1548,37 @@ async function zoneChecks(browser, tag) {
     ok(r.errors.length === 0, `${L}: no page errors`, r.errors.slice(0, 3).join(' | '));
     await r.ctx.close();
     /* a ball mill: the force answer is unknown, so map and bars say unknown, never a number */
-    r = await cut({ tool: 22, data: { spindle: { 426: { power: 0.01, torque: 0.01 } }, tool: { 22: { force: 1 } } } });
+    r = await cut({ tool: 22, data: { spindle: { 426: { power: 0.01, torque: 0.01 } }, tool: { '426|22': { force: 1 } } } });
     ok(r.st.zone === 'unknown' && !r.st.forces && r.st.bars.every((b) => b === 'unknown:unknown') && /ball mills/.test(r.st.why) && !/STALL|BROKEN/.test(r.st.state), `${L}: a ball mill cut answers unknown on the map and the bars, and stops nothing`, JSON.stringify(r.st));
     await r.ctx.close();
     /* FINE: stainless (one number from both sources), every limit and the tool maker's window typed in */
-    r = await cut({ mat: 'stainless', data: { spindle: { 426: { power: 5, torque: 20 } }, tool: { 5: { force: 2000, ...win } } } });
+    r = await cut({ mat: 'stainless', data: { spindle: { 426: { power: 5, torque: 20 } }, tool: { '426|5': { force: 2000, ...win } } } });
     ok(r.st.zone === 'fine' && /^FINE$/.test(r.st.tag) && r.st.bars.every((b) => /^under:/.test(b)) && /PROGRAM END|FEED HOLD/.test(r.st.state) && !/STALL|BROKEN/.test(r.st.state), `${L}: stainless inside the window and under every limit is FINE`, JSON.stringify(r.st));
     await r.ctx.close();
     /* stall: power over the spindle's */
-    r = await cut({ data: { spindle: { 426: { power: 1.2, torque: 20 } }, tool: { 5: { force: 2000, ...win } } } });
+    r = await cut({ data: { spindle: { 426: { power: 1.2, torque: 20 } }, tool: { '426|5': { force: 2000, ...win } } } });
     ok(r.st.zone === 'never' && r.st.state === 'SPINDLE STALLED · FEED HOLD' && /Spindle stalls: power [\d.–]+ kW, this spindle has 1\.20\./.test(r.st.alarm) && r.st.x < 30, `${L}: power over the spindle's stalls it: feed hold, the plain line with the number`, JSON.stringify(r.st));
     ok(r.st.bars.some((b) => /^over:.*\/ 1\.20 kW$/.test(b)), `${L}: the power bar is over its limit`, r.st.bars.join(' | '));
     await r.ctx.close();
     /* snap: force over the tool's breaking load, no camera shake in reduced motion */
-    r = await cut({ data: { spindle: { 426: { power: 5, torque: 20 } }, tool: { 5: { force: 700, ...win } } } });
+    r = await cut({ data: { spindle: { 426: { power: 5, torque: 20 } }, tool: { '426|5': { force: 700, ...win } } } });
     ok(r.st.state === 'TOOL BROKEN · FEED HOLD' && /Tool snaps: force [\d–]+ N, this tool takes 700\./.test(r.st.alarm) && r.st.shake === 0, `${L}: force over the tool's breaking load snaps it: the plain line, no shake in reduced motion`, JSON.stringify(r.st));
+    /* feed override 0 %: the feed is held, nothing is cut (it must not count as 100 %) */
+    const held = await r.page.evaluate(() => { const S = TNC_UI.state, keep = S.ovr; S.ovr = 100; const a = TNC_ZONES.measure(); S.ovr = 0; const b = TNC_ZONES.measure(); S.ovr = keep; return { at100: !!(a && a.vf > 0), at0: b }; });
+    ok(held.at100 && held.at0 === null, `${L}: feed override 0 % measures no cut`, JSON.stringify(held));
+    /* the limits stay with T5 on this machine when its name and radius are edited in the tool table */
+    const kept = await r.page.evaluate(() => { TNC_UI.tools.set(TNC_UI.tools.get().map((t) => t.t === 5 ? { ...t, name: 'RENAMED', r: t.r + 1 } : t));
+      TNC_ZONES.limits(); return { n: document.getElementById('z-n').value, keys: Object.keys(JSON.parse(localStorage.getItem('tnc.zones.v1')).tool) }; });
+    ok(kept.n === '700' && kept.keys.join() === '426|5', `${L}: a tool's limits are kept under machine and T number when its name and radius change`, JSON.stringify(kept));
+    await r.ctx.close();
+    /* limits saved before tools were keyed by machine (bare T number) are carried over on first load, once */
+    r = await cut({ data: { spindle: { 426: { power: 5, torque: 20 } }, tool: { 5: { force: 700, ...win }, '430|5': { force: 9 } } } });
+    ok(r.st.state === 'TOOL BROKEN · FEED HOLD' && /this tool takes 700\./.test(r.st.alarm), `${L}: old saved tool limits still apply after the update`, JSON.stringify(r.st));
+    const mig = await r.page.evaluate(() => JSON.parse(localStorage.getItem('tnc.zones.v1')).tool);
+    ok(Object.keys(mig).sort().join() === '426|5,430|5' && mig['426|5'].force === 700 && mig['426|5'].vc[1] === 150 && mig['430|5'].force === 9, `${L}: the old entry moves to machine|T, the bare key goes, an entry already stored the new way is not overwritten`, JSON.stringify(mig));
+    await r.page.reload(); await r.page.waitForFunction(() => window.TNC_ZONES && TNC_ZONES.limits);
+    const again = await r.page.evaluate(() => ({ same: localStorage.getItem('tnc.zones.v1'), second: TNC_ZONES.migrate(JSON.parse(localStorage.getItem('tnc.zones.v1')), TNC_UI.machines()) }));
+    ok(again.same === JSON.stringify(mig === null ? null : { spindle: { 426: { power: 5, torque: 20 } }, tool: mig }) && again.second === false, `${L}: a second load migrates nothing and leaves the stored data as it was`, JSON.stringify(again));
     await r.ctx.close();
     /* Swedish */
     r = await cut({ lang: 'sv', data: { spindle: { 426: { power: 1.2 } } } });
@@ -1585,7 +1601,7 @@ async function chipChecks(browser, tag) {
   const L = `[${tag}] chips`;
   const slot = (s, f) => `BEGIN PGM CHIPS MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+80 Z+0\nTOOL CALL 5 Z S${s}\nL Z+50 R0 FMAX M3\nL X-10 Y+40 R0 FMAX\nL Z-4 R0 FMAX\nL X+110 Y+40 R0 F${f}\nL Z+50 R0 FMAX M2\nEND PGM CHIPS MM`;
   async function cut(o) {
-    const storage = { 'tnc426.material': o.mat, 'tnc.zones.v1': JSON.stringify({ spindle: { 426: { power: 40, torque: 400 } }, tool: { 5: { force: 20000, vc: [80, 160], fz: [0.03, 0.1] } } }) };
+    const storage = { 'tnc426.material': o.mat, 'tnc.zones.v1': JSON.stringify({ spindle: { 426: { power: 40, torque: 400 } }, tool: { '426|5': { force: 20000, vc: [80, 160], fz: [0.03, 0.1] } } }) };
     const sp = await simPage(browser, { width: 1440, height: 900, storage, motion: o.motion || 'reduce' });
     const { page } = sp;
     await page.evaluate((p) => TNC_UI.open('CHIPS', p, {}), slot(o.s, o.f)); await page.waitForTimeout(200);
@@ -1621,7 +1637,7 @@ async function coolantChecks(browser, tag) {
   const slot = (m, tail = '') => `BEGIN PGM COOL MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+80 Z+0\nTOOL CALL 5 Z S8000\nL Z+50 R0 FMAX ${m}\nL X-10 Y+40 R0 FMAX\nL Z-4 R0 FMAX\nL X+110 Y+40 R0 F1500\n${tail}L Z+50 R0 FMAX M2\nEND PGM COOL MM`;
   async function cut(o) {
     const storage = { 'tnc426.material': 'steel', 'tnc.coolant.v1': JSON.stringify({ kind: o.kind, op: 'auto', thin: false }),
-      'tnc.zones.v1': JSON.stringify({ spindle: { 426: { power: 40, torque: 400 } }, tool: { 5: { force: 20000, vc: [80, 400], fz: [0.03, 0.1] } } }) };
+      'tnc.zones.v1': JSON.stringify({ spindle: { 426: { power: 40, torque: 400 } }, tool: { '426|5': { force: 20000, vc: [80, 400], fz: [0.03, 0.1] } } }) };
     const sp = await simPage(browser, { width: 1440, height: 900, storage, motion: o.motion || 'reduce' });
     const { page } = sp;
     await page.evaluate((p) => TNC_UI.open('COOL', p, {}), o.pgm || slot(o.m || 'M13')); await page.waitForTimeout(200);

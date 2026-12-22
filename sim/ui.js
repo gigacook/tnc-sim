@@ -274,6 +274,7 @@ const UIAPI={ THREE, scene, camera, renderer, controls, lights:{key:keyL,fill:fi
   modal:id=>id?openModal(id):closeModal(),               // a module's own dialog (jobs/jobs-ui.js): same focus, Esc and inert rules
   lock:(on,reason)=>setLock(on,reason), cameraPreset:v=>camPreset(v), setMachine:id=>setMachine(id),
   tools:{ get:()=>mtools().map(t=>({t:t.t,name:t.name,l:t.l,r:t.r})), set:list=>setTools(list) },
+  machines:()=>Object.keys(MACHINES),                    // zones.js: tool limits are kept per machine
   inspect:panel=>inspPanel(panel),
   runState:()=>runState(), get lang(){ return LANG(); },
   /* the cutting-force zones (zones.js): the 3-axis height field is there to measure the cut on (5-axis profiles keep their
