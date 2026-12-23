@@ -75,6 +75,49 @@ async fn bind(data: &Path) -> anyhow::Result<tokio::net::TcpListener> {
     Ok(l)
 }
 
+/// Which edition this installation runs. The Windows installer carries all three as folders of web files, keeps the
+/// chosen one and writes its name to `edition.txt` beside the app (desktop/installer/hooks.nsh). No file, an unknown
+/// word or a missing folder means the full web app, which is also what the single-edition builds bundle as `web`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Edition {
+    Full,
+    Business,
+    Play,
+}
+
+impl Edition {
+    fn read(resources: &Path) -> Self {
+        let word = std::fs::read_to_string(resources.join("edition.txt")).unwrap_or_default();
+        let ed = match word.trim() {
+            "business" => Self::Business,
+            "play" => Self::Play,
+            _ => Self::Full,
+        };
+        if resources.join(ed.web_dir()).join("index.html").exists() {
+            ed
+        } else {
+            Self::Full
+        }
+    }
+
+    fn web_dir(self) -> &'static str {
+        match self {
+            Self::Full => "web",
+            Self::Business => "web-business",
+            Self::Play => "web-play",
+        }
+    }
+
+    /// The window title; the full edition keeps the product name.
+    fn title(self) -> Option<&'static str> {
+        match self {
+            Self::Full => None,
+            Self::Business => Some("TNC 426-430 Business"),
+            Self::Play => Some("TNC 5511 Play"),
+        }
+    }
+}
+
 struct Started {
     url: url::Url,
     origin: url::Url,
@@ -85,13 +128,13 @@ fn is_app_page(u: &url::Url) -> bool {
     u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost")
 }
 
-async fn start(data_dir: PathBuf, resources: PathBuf, running: &Mutex<Running>) -> anyhow::Result<Started> {
+async fn start(data_dir: PathBuf, resources: PathBuf, edition: Edition, running: &Mutex<Running>) -> anyhow::Result<Started> {
     std::fs::create_dir_all(&data_dir)?;
     let listener = bind(&data_dir).await?;
     let addr: SocketAddr = listener.local_addr()?;
     let mut cfg = Config::minimal(data_dir.clone());
     cfg.bind = addr;
-    cfg.web_dir = resources.join("web");
+    cfg.web_dir = resources.join(edition.web_dir());
     cfg.sim_file = resources.join("sim").join("index.html");
     cfg.public_url = Some(format!("http://127.0.0.1:{}", addr.port()));
     cfg.allowed_hosts = vec![format!("127.0.0.1:{}", addr.port()), format!("localhost:{}", addr.port())];
@@ -181,7 +224,12 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             let resources = app.path().resource_dir()?;
             // the title is the edition's product name: tauri.business.conf.json / tauri.play.conf.json overlay it
-            let title = app.config().product_name.clone().unwrap_or_else(|| "TNC 426 Simulator".into());
+            // an installed edition (edition.txt) names itself
+            let edition = Edition::read(&resources);
+            let title = match edition.title() {
+                Some(t) => t.to_string(),
+                None => app.config().product_name.clone().unwrap_or_else(|| "TNC 426 Simulator".into()),
+            };
             // one window: the bundled splash first, then navigated to the local server
             let origin: Arc<OnceLock<url::Url>> = Arc::default();
             let allowed = origin.clone();
@@ -204,7 +252,7 @@ pub fn run() {
                 .build()?;
             tauri::async_runtime::spawn(async move {
                 let running = handle.state::<Mutex<Running>>();
-                match start(data_dir, resources, &running).await {
+                match start(data_dir, resources, edition, &running).await {
                     Ok(s) => {
                         let _ = origin.set(s.origin);
                         if let Err(e) = window.navigate(s.url) {
@@ -243,4 +291,28 @@ pub fn run() {
             });
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Edition;
+
+    #[test]
+    fn edition_comes_from_the_installers_file_and_falls_back_to_full() {
+        let dir = std::env::temp_dir().join(format!("tnc-edition-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for d in ["web", "web-play"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+            std::fs::write(dir.join(d).join("index.html"), "x").unwrap();
+        }
+        assert_eq!(Edition::read(&dir), Edition::Full); // no file
+        std::fs::write(dir.join("edition.txt"), "play\r\n").unwrap();
+        assert_eq!(Edition::read(&dir), Edition::Play);
+        assert_eq!(Edition::Play.web_dir(), "web-play");
+        std::fs::write(dir.join("edition.txt"), "business").unwrap();
+        assert_eq!(Edition::read(&dir), Edition::Full); // its folder is not installed
+        std::fs::write(dir.join("edition.txt"), "nonsense").unwrap();
+        assert_eq!(Edition::read(&dir), Edition::Full);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

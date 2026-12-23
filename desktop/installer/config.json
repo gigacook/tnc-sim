@@ -1,0 +1,7 @@
+{
+  "about": "The edition page of the Windows installer (desktop/installer/hooks.nsh). Set a switch to false and build again: nothing of that effect is compiled into the installer. At run time the tick box on the page, setup.exe /FX=off, and a silent install (/S, winget) turn all of them off.",
+  "sound": true,
+  "crank": true,
+  "machineFont": true,
+  "blink": true
+}

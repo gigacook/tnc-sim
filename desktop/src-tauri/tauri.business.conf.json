@@ -9,7 +9,9 @@
     "shortDescription": "TNC 426/430 Klartext simulator: the machine workspace",
     "resources": {
       "../../web/dist/": null,
+      "../../dist/play/": null,
       "../../dist/business/": "web/"
-    }
+    },
+    "windows": { "nsis": { "installerHooks": null } }
   }
 }

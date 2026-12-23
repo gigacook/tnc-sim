@@ -81,6 +81,12 @@ their dialog (LP PR+57 PA+157,5 R0 F MAX on the Swedish screen). Bridge
 contract v2 for the web app around the page. No engine change: parity record
 untouched. Details under WORKSPACE, POLAR BLOCKS and BRIDGE below.
 
+2026-12-23: the Windows installer carries the three editions and asks which one to
+install (full / business / play; desktop/installer/hooks.nsh, with a machine sound, a
+machine font and a blinking cursor that desktop/installer/config.json, the tick box on
+the page or setup.exe /FX=off turn off); the app reads the choice from edition.txt.
+README pictures retaken with scripts/docs-shots.mjs.
+
 2026-10-17: SL cycles 14, 20-25 (contour pockets with islands, pilot drilling,
 rough-out, floor/side finishing, contour train) in the Rust engine.
 

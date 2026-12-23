@@ -1,6 +1,7 @@
 // Builds what the desktop app bundles: the single-file simulator (index.html) and the web shell.
 // Run by `tauri dev` / `tauri build` (beforeDevCommand / beforeBuildCommand), or by hand:
-//   node desktop/prepare-assets.mjs              the server-hosted web app (web/dist), as before
+//   node desktop/prepare-assets.mjs              all three: the server-hosted web app (web/dist), dist/business and
+//                                                dist/play, and the installer's edition page files (desktop/installer/generated)
 //   node desktop/prepare-assets.mjs business     the Business edition (dist/business), for tauri.business.conf.json
 //   node desktop/prepare-assets.mjs play         the Play edition (dist/play), for tauri.play.conf.json
 // One Rust crate serves all three: the edition is only a different folder of web files (see the conf overlays).
@@ -8,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build as buildInstallerFx } from './installer/fx.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const win = process.platform === 'win32';
@@ -31,4 +33,10 @@ if (!py) {
 // the simulator first: an edition build copies index.html into its own sim/ folder
 run(py, ['build.py'], root);
 if (!existsSync(join(root, 'web', 'node_modules'))) run('npm', ['ci', '--no-audit', '--no-fund'], join(root, 'web'));
-run('npm', ['run', edition ? `build:${edition}` : 'build'], join(root, 'web'));
+// no edition named: the one installer that carries all three (tauri.conf.json), plus what its edition page needs
+const builds = edition ? [`build:${edition}`] : ['build', 'build:business', 'build:play'];
+for (const b of builds) run('npm', ['run', b], join(root, 'web'));
+if (!edition) {
+  const cfg = buildInstallerFx();
+  console.log(`prepare-assets: installer effects ${Object.entries(cfg).map(([k, v]) => `${k} ${v ? 'on' : 'off'}`).join(', ')}`);
+}

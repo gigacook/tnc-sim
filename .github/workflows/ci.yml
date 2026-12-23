@@ -186,6 +186,11 @@ jobs:
       - name: tauri build (unsigned)
         working-directory: desktop
         run: npx tauri build --ci
+      - name: The installer's edition page (switches, sounds, folders) and, on Windows, a real install of each edition
+        shell: bash
+        run: |
+          node --test tests/installer.test.mjs
+          if [ "$RUNNER_OS" = "Windows" ]; then node desktop/installer/smoke.mjs desktop/src-tauri/target/release/bundle/nsis/*_x64-setup.exe; fi
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}

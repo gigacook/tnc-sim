@@ -32,7 +32,12 @@
     ],
     "resources": {
       "../../web/dist/": "web/",
+      "../../dist/business/": "web-business/",
+      "../../dist/play/": "web-play/",
       "../../index.html": "sim/index.html"
+    },
+    "windows": {
+      "nsis": { "installerHooks": "../installer/hooks.nsh" }
     }
   }
 }

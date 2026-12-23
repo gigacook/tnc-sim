@@ -25,7 +25,13 @@ Båda utgåvorna kör samma program på samma sätt. Play lägger bara till verk
 
 Utan installation: öppna filen `index.html` i en webbläsare. Den fungerar utan internet och utan server.
 
-Med utgåvorna (kräver Node.js):
+Windows-appen: hämta `tnc-sim_<version>_x64-setup.exe` från [senaste utgåvan](https://github.com/gigacook/tnc-sim/releases/latest) och kör den. Första sidan frågar vilken utgåva du vill ha: **Full** (programbiblioteket med versioner, verktyg, delning och AI), **Business** eller **Play**. Bara den valda installeras; kör installationen igen för att byta. Installationsfilen är inte signerad, så Windows SmartScreen varnar. Samma sak med winget, när paketet är godkänt där (winget installerar Full):
+
+```sh
+winget install gigacook.TNC426Simulator
+```
+
+Med utgåvorna från källkoden (kräver Node.js):
 
 ```sh
 npm ci
@@ -88,7 +94,15 @@ Both editions run the same programs the same way. Play only adds the workshop ar
 
 No install: open the file `index.html` in a browser. It works without internet and without a server.
 
-With the editions (needs Node.js):
+The Windows app: download `tnc-sim_<version>_x64-setup.exe` from the [latest release](https://github.com/gigacook/tnc-sim/releases/latest) and run it. Its first page asks which edition you want: **Full** (the program library with versions, tools, sharing and AI), **Business** or **Play**. Only the chosen one is installed; run the installer again to change. The installer is unsigned, so Windows SmartScreen warns. The same with winget, once the package is accepted there (winget installs Full):
+
+```sh
+winget install gigacook.TNC426Simulator
+```
+
+The edition page plays a machine sound, uses a machine font and blinks. The tick box on the page turns that off, so does `setup.exe /FX=off`; `setup.exe /S /EDITION=play` installs without the page. To build an installer without an effect, set its switch to `false` in `desktop/installer/config.json`.
+
+With the editions from source (needs Node.js):
 
 ```sh
 npm ci
@@ -114,9 +128,12 @@ An educational simulator. It is not affiliated with HEIDENHAIN and is not for ve
 
 1. `npm run release -- --bump 0.2.0` writes the version into `package.json` (the one source) and the desktop files that follow it.
 2. Commit and push, then run the **Release** workflow on GitHub (Actions → Release → Run workflow), or push the tag `v0.2.0`.
-3. The workflow builds the Windows installer, runs `node scripts/release.mjs` and uploads the zip, `SHA256SUMS.txt` and the winget manifests; on a tag it makes a **draft** release.
+3. The workflow builds the Windows installer (one file with the three editions), installs each edition once to check it (`desktop/installer/smoke.mjs`), runs `node scripts/release.mjs` and uploads the zip, `SHA256SUMS.txt` and the winget manifests; on a tag it makes a **draft** release.
 4. Locally, `npm run release` writes the same into `dist/release/<version>/` and `packaging/winget/manifests/`; `npm run release:check` only checks, `--dry-run` lists what it would write.
-5. Publish the draft release, then send the manifests folder as a pull request to `microsoft/winget-pkgs`.
+5. Put the installer's SHA-256 from the draft's `SHA256SUMS.txt` into the tracked manifest (`npm run release -- --installer <the downloaded setup.exe>` does it), check it with `winget validate --manifest packaging\winget\manifests\g\gigacook\TNC426Simulator\<version>`, commit.
+6. Publish the draft release, then send the manifests folder as a pull request to `microsoft/winget-pkgs`.
+
+The pictures in this README are retaken with `npm run shots:docs` (`scripts/docs-shots.mjs`) after `python build.py`, `npm run build:business` and `npm run build:play`.
 
 Still needs the owner: a code-signing certificate (the installer is unsigned, so Windows SmartScreen warns); the Mac build needs a Mac (and an Apple certificate to sign it); the winget submission is a pull request to `microsoft/winget-pkgs` that the owner sends.
 

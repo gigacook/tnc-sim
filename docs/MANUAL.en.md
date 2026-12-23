@@ -129,6 +129,8 @@ The desktop app is an edition in its own window. It starts its own server inside
 | build Business as an app | `npm run desktop:business` | TNC 426-430 Business |
 | build Play as an app | `npm run desktop:play` | TNC 5511 Play |
 
+The Windows installer (`npx tauri build` in `desktop`, or the release on GitHub) carries all three. Its first page asks which one to install: Full (the program library), Business or Play. Only that one is installed; run the installer again to change. The page plays a machine sound and blinks; its tick box or `setup.exe /FX=off` turns that off, and `setup.exe /S /EDITION=play` installs without the page.
+
 The installers are not code-signed, so Windows and macOS warn the first time you open them.
 
 The build needs Rust and also: on Windows, MSVC build tools and WebView2 (built into Windows 10 and 11); on macOS, Xcode command-line tools; on Linux, WebKitGTK 4.1 (`libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev`).

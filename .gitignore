@@ -26,6 +26,8 @@ logs/
 local/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
+# the installer page's defines and sounds: written by desktop/installer/fx.mjs from desktop/installer/config.json
+desktop/installer/generated/
 !.env.example
 tnc-sim.lnk
 # rendered hero video: reproduce with npm run render:hero (the poster images are tracked)
