@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "generatedOn": "2026-11-18",
+  "generatedOn": "2026-12-24",
   "node": "v26.2.0",
   "platform": "win32",
   "engine": {
     "path": "sim/engine/tnc_core.wasm via sim/engine.js",
-    "wasmSha256": "dd23cb13e4de38b0423d61d8bc7d1c856249111045b0494b292ecb5a2f112aa7",
+    "wasmSha256": "9ed4799f272e646cb1e0441d81228bb7cb18530b70046b6423ea77a29565dfc7",
     "holderA": 100,
     "vice": true
   },
@@ -18,192 +18,192 @@
       "01_NAMEPLATE@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "01_NAMEPLATE@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "02_STEPPED_POCKET@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "02_STEPPED_POCKET@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "03_SPIRAL_POCKET@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "03_SPIRAL_POCKET@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "04_BOLT_CIRCLE@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "04_BOLT_CIRCLE@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "05_POLAR_STAR@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "05_POLAR_STAR@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "06_ROUNDED_PLATE@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "06_ROUNDED_PLATE@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "07_HELIX_BORE@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "07_HELIX_BORE@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "08_CONTOUR_ISLAND@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "08_CONTOUR_ISLAND@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "09_GEAR_OUTLINE@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "09_GEAR_OUTLINE@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "10_COOLANT_SWEEP@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "10_COOLANT_SWEEP@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "11_Q_PATTERN@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "11_Q_PATTERN@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "12_SUBPROGRAM_GRID@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "12_SUBPROGRAM_GRID@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "13_RADIUS_COMP@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "13_RADIUS_COMP@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "14_MULTI_TOOL@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "14_MULTI_TOOL@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "15_430_SWIVEL@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "16_5511_SHOWCASE@426": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       },
       "16_5511_SHOWCASE@430": {
         "agree": true,
         "nativeOk": true,
-        "interpreter": "261e506332f0f6dc",
+        "interpreter": "e562285698a61379",
         "diffs": []
       }
     },
-    "date": "2026-11-18",
-    "wasmSha256": "dd23cb13e4de38b0423d61d8bc7d1c856249111045b0494b292ecb5a2f112aa7"
+    "date": "2026-12-24",
+    "wasmSha256": "9ed4799f272e646cb1e0441d81228bb7cb18530b70046b6423ea77a29565dfc7"
   },
   "programs": [
     {
