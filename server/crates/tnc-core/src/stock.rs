@@ -32,8 +32,6 @@ pub type Ax = Option<[f64; 3]>;
 pub struct Field<'a> { pub w: &'a mut [f32], pub i0: usize, pub j0: usize, pub wnx: usize }
 impl<'a> Field<'a> {
     pub fn full(w: &'a mut [f32], nx: usize) -> Self { Field { w, i0: 0, j0: 0, wnx: nx } }
-    #[inline(always)]
-    fn col(&mut self, i: usize, j: usize) -> &mut f32 { &mut self.w[(j - self.j0) * self.wnx + (i - self.i0)] }
 }
 
 pub fn grid(st: &St, min_r: f64) -> Grid {
@@ -61,29 +59,29 @@ pub fn visit_range(st: &St, g: &Grid, p: &P, ax: &[f64; 3], r: f64, t0: f64, t1:
      js::max(0.0, js::floor((bb[2] - st.y0) / g.dy)), js::min(g.ny - 1.0, js::ceil((bb[3] - st.y0) / g.dy))]
 }
 
+/// Every column in the range that stands above `floor`: low(x, y) is the lowest point of the body over it (NaN: none),
+/// material higher than that (+ eps) is a hit, cut down to it when `stamp` (else the first hit is the answer).
 #[allow(clippy::too_many_arguments)]
-pub fn disc(hm: &mut Field, st: &St, g: &Grid, cx: f64, cy: f64, z: f64, r: f64, cone: bool, stamp: bool, eps: f64) -> bool {
-    let [i0, i1, j0, j1] = disc_range(st, g, cx, cy, r);
-    let r2 = r * r; let mut hit = false;
-    let mut j = j0;
-    while j <= j1 {
-        let dy = st.y0 + j * g.dy - cy;
-        let mut i = i0;
-        while i <= i1 {
-            let dx = st.x0 + i * g.dx - cx; let d2 = dx * dx + dy * dy;
-            if d2 > r2 { i += 1.0; continue; }
-            let zz = if cone { z + js::sqrt(d2) } else { z };
-            let col = hm.col(i as usize, j as usize);
+fn carve(hm: &mut Field, st: &St, g: &Grid, [i0, i1, j0, j1]: [f64; 4], floor: f64, stamp: bool, eps: f64, low: impl Fn(f64, f64) -> f64) -> bool {
+    if !(i0 <= i1 && j0 <= j1) { return false; }   // beside the field
+    let (i0, i1) = (i0 as usize, i1 as usize); let mut hit = false;
+    for j in j0 as usize..=j1 as usize {
+        let y = st.y0 + j as f64 * g.dy; let k = (j - hm.j0) * hm.wnx;
+        for (i, col) in (i0..=i1).zip(&mut hm.w[k + i0 - hm.i0..=k + i1 - hm.i0]) {
             let h = *col as f64;
-            if h > zz + eps && h > st.z0 + 1e-6 {
-                hit = true;
-                if stamp { *col = js::max(st.z0, zz) as f32; } else { return true; }
-            }
-            i += 1.0;
+            if !(h > floor) { continue; }
+            let zz = low(st.x0 + i as f64 * g.dx, y);
+            if h > zz + eps { hit = true; if stamp { *col = js::max(st.z0, zz) as f32; } else { return true; } }
         }
-        j += 1.0;
     }
     hit
+}
+#[allow(clippy::too_many_arguments)]
+fn disc(hm: &mut Field, st: &St, g: &Grid, cx: f64, cy: f64, z: f64, r: f64, cone: bool, stamp: bool, eps: f64) -> bool {
+    carve(hm, st, g, disc_range(st, g, cx, cy, r), (st.z0 + 1e-6).max(z + eps), stamp, eps, |x, y| {
+        let (dx, dy) = (x - cx, y - cy); let d2 = dx * dx + dy * dy;
+        if d2 > r * r { f64::NAN } else if cone { z + js::sqrt(d2) } else { z }
+    })
 }
 
 /// tool axis (tip -> spindle) from the head angles at u along the segment; None = vertical
@@ -138,26 +136,10 @@ fn body_low(kind: i32, dx: f64, dy: f64, ax: &[f64; 3], r: f64, l: f64) -> f64 {
 }
 #[allow(clippy::too_many_arguments)]
 fn visit(hm: &mut Field, st: &St, g: &Grid, p: &P, ax: &[f64; 3], kind: i32, r: f64, t0: f64, t1: f64, l: f64, stamp: bool, eps: f64) -> bool {
-    let [i0, i1, j0, j1] = visit_range(st, g, p, ax, r, t0, t1);
-    let mut hit = false;
-    let mut j = j0;
-    while j <= j1 {
-        let dy = st.y0 + j * g.dy - p.y;
-        let mut i = i0;
-        while i <= i1 {
-            let col = hm.col(i as usize, j as usize);
-            let hv = *col as f64;
-            if !(hv > st.z0 + 1e-6) { i += 1.0; continue; }
-            let dx = st.x0 + i * g.dx - p.x;
-            let h = if kind < 0 { cyl_low(dx, dy, ax, r, t0, t1) } else { body_low(kind, dx, dy, ax, r, l) };
-            if h.is_nan() { i += 1.0; continue; }
-            let zz = p.z + h;
-            if hv > zz + eps { hit = true; if stamp { *col = js::max(st.z0, zz) as f32; } else { return true; } }
-            i += 1.0;
-        }
-        j += 1.0;
-    }
-    hit
+    carve(hm, st, g, visit_range(st, g, p, ax, r, t0, t1), st.z0 + 1e-6, stamp, eps, |x, y| {
+        let (dx, dy) = (x - p.x, y - p.y);
+        p.z + if kind < 0 { cyl_low(dx, dy, ax, r, t0, t1) } else { body_low(kind, dx, dy, ax, r, l) }
+    })
 }
 fn kind_of(s: &Tool) -> i32 { if s.cone { 2 } else if is_ball(s) { 1 } else { 0 } }
 
