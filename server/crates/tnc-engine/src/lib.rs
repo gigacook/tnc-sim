@@ -18,7 +18,10 @@ use tnc_formats::Tool;
 
 /// Version of the interpreter compiled in (a hash of tnc-core's source and sim/machines.js).
 /// Stored with every check so a stale report can be told apart from a fresh one.
-pub fn interpreter_version() -> String { tnc_core::version() }
+pub fn interpreter_version() -> String {
+    static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    V.get_or_init(tnc_core::version).clone()
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum EngineError {
@@ -193,13 +196,11 @@ pub struct Engine {
 pub struct Config {
     pub workers: usize,
     pub timeout: Duration,
-    /// Kept for configuration compatibility; the native interpreter has no separate heap to cap.
-    pub memory_limit: usize,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Config { workers: 2, timeout: Duration::from_secs(10), memory_limit: 512 << 20 }
+        Config { workers: 2, timeout: Duration::from_secs(10) }
     }
 }
 

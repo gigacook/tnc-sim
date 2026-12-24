@@ -99,15 +99,20 @@ pub fn num(out: &mut String, x: f64) {
 }
 pub fn string(out: &mut String, s: &str) {
     out.push('"');
-    for c in s.chars() {
+    let mut from = 0;
+    for (i, c) in s.char_indices() {
+        if !(c < ' ' || c == '"' || c == '\\' || c == '\u{2028}' || c == '\u{2029}') { continue; }
+        out.push_str(&s[from..i]); from = i + c.len_utf8();
         match c {
             '"' => out.push_str("\\\""), '\\' => out.push_str("\\\\"), '\n' => out.push_str("\\n"), '\r' => out.push_str("\\r"), '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 || c == '\u{2028}' || c == '\u{2029}' => { let _ = write!(out, "\\u{:04x}", c as u32); }
-            c => out.push(c),
+            c => { let _ = write!(out, "\\u{:04x}", c as u32); }
         }
     }
+    out.push_str(&s[from..]);
     out.push('"');
 }
+/// an object key: a name of ours, nothing in it to escape
+fn key(out: &mut String, k: &'static str) { out.push('"'); out.push_str(k); out.push_str("\":"); }
 pub fn ast(out: &mut String, a: &Ast) {
     match a {
         Ast::N(x) => { out.push_str("[\"n\","); num(out, *x); out.push(']'); }
@@ -134,7 +139,7 @@ pub fn block(out: &mut String, b: &Block) {
     out.push_str(",\"raw\":"); string(out, &b.raw);
     out.push_str(",\"kind\":"); string(out, b.kind.as_str());
     out.push_str(",\"args\":{");
-    for (i, (k, v)) in b.args.0.iter().enumerate() { if i > 0 { out.push(','); } string(out, k); out.push(':'); value(out, v); }
+    for (i, (k, v)) in b.args.0.iter().enumerate() { if i > 0 { out.push(','); } key(out, k); value(out, v); }
     out.push_str("},\"indent\":"); out.push_str(if b.indent { "true" } else { "false" });
     out.push_str(",\"error\":");
     match &b.error { Some(e) => string(out, e), None => out.push_str("null") }
@@ -145,12 +150,12 @@ pub fn block(out: &mut String, b: &Block) {
 pub struct Obj<'a> { out: &'a mut String, first: bool }
 impl<'a> Obj<'a> {
     pub fn new(out: &'a mut String) -> Self { out.push('{'); Obj { out, first: true } }
-    fn key(&mut self, k: &str) -> &mut String { if !self.first { self.out.push(','); } self.first = false; string(self.out, k); self.out.push(':'); self.out }
-    pub fn num(&mut self, k: &str, x: f64) -> &mut Self { let o = self.key(k); num(o, x); self }
-    pub fn opt_num(&mut self, k: &str, x: Option<f64>) -> &mut Self { let o = self.key(k); match x { Some(x) => num(o, x), None => o.push_str("null") } self }
-    pub fn str(&mut self, k: &str, s: &str) -> &mut Self { let o = self.key(k); string(o, s); self }
-    pub fn opt_str(&mut self, k: &str, s: Option<&str>) -> &mut Self { let o = self.key(k); match s { Some(s) => string(o, s), None => o.push_str("null") } self }
-    pub fn bool(&mut self, k: &str, b: bool) -> &mut Self { let o = self.key(k); o.push_str(if b { "true" } else { "false" }); self }
-    pub fn raw(&mut self, k: &str, f: impl FnOnce(&mut String)) -> &mut Self { let o = self.key(k); f(o); self }
+    fn key(&mut self, k: &'static str) -> &mut String { if !self.first { self.out.push(','); } self.first = false; key(self.out, k); self.out }
+    pub fn num(&mut self, k: &'static str, x: f64) -> &mut Self { let o = self.key(k); num(o, x); self }
+    pub fn opt_num(&mut self, k: &'static str, x: Option<f64>) -> &mut Self { let o = self.key(k); match x { Some(x) => num(o, x), None => o.push_str("null") } self }
+    pub fn str(&mut self, k: &'static str, s: &str) -> &mut Self { let o = self.key(k); string(o, s); self }
+    pub fn opt_str(&mut self, k: &'static str, s: Option<&str>) -> &mut Self { let o = self.key(k); match s { Some(s) => string(o, s), None => o.push_str("null") } self }
+    pub fn bool(&mut self, k: &'static str, b: bool) -> &mut Self { let o = self.key(k); o.push_str(if b { "true" } else { "false" }); self }
+    pub fn raw(&mut self, k: &'static str, f: impl FnOnce(&mut String)) -> &mut Self { let o = self.key(k); f(o); self }
     pub fn end(&mut self) { self.out.push('}'); }
 }

@@ -90,8 +90,8 @@ pub fn run(text: &str, opts: &Opts) -> Run {
     Run { blocks: p.blocks, errors, compiled: c }
 }
 
-fn jnum(o: &mut Obj, k: &str, v: &J<f64>) { match v { J::Absent => {}, J::Null => { o.opt_num(k, None); } J::Val(x) => { o.num(k, *x); } } }
-fn jstr(o: &mut Obj, k: &str, v: &J<String>) { match v { J::Absent => {}, J::Null => { o.opt_str(k, None); } J::Val(s) => { o.str(k, s); } } }
+pub(crate) fn jnum(o: &mut Obj, k: &'static str, v: &J<f64>) { match v { J::Absent => {}, J::Null => { o.opt_num(k, None); } J::Val(x) => { o.num(k, *x); } } }
+fn jstr(o: &mut Obj, k: &'static str, v: &J<String>) { match v { J::Absent => {}, J::Null => { o.opt_str(k, None); } J::Val(s) => { o.str(k, s); } } }
 fn p3(out: &mut String, p: &exec::P3) { Obj::new(out).num("x", p.x).num("y", p.y).num("z", p.z).end(); }
 fn rot(out: &mut String, r: &Option<exec::Rot>) { match r { None => out.push_str("null"), Some(r) => Obj::new(out).num("a", r.a).num("b", r.b).num("c", r.c).end() } }
 
@@ -114,9 +114,6 @@ fn tool_stat_json(out: &mut String, t: &ToolStat) {
     o.num("r", t.r).num("l", t.l).num("moves", t.moves).num("time", t.time);
     o.end();
 }
-
-/// TNC.run(text, opts) as JSON (without `machine`: the caller passes its own object back)
-pub fn run_json(text: &str, opts: &Opts) -> String { run_full(text, opts, None).0 }
 
 /// TNC.run as JSON plus the compiled moves and stock (kept for expand / analyse); `h` adds the retained handle
 pub fn run_full(text: &str, opts: &Opts, h: Option<u32>) -> (String, Compiled) {
@@ -279,7 +276,7 @@ pub unsafe extern "C" fn tnc_stamp_win(win: *mut f32, wlen: usize, i0: f64, j0: 
                                        tool_r: f64, cone: u32, ball: u32, tool_r2: f64, stick: f64, px: f64, py: f64, pz: f64, has_ax: u32, ax: f64, ay: f64, az: f64, eps: f64) -> u32 {
     let (st, g, t, p, a) = stamp_args(x0, y0, z0, x1, y1, z1, nx, ny, dx, dy, tool_r, cone, ball, tool_r2, stick, px, py, pz, has_ax, ax, ay, az);
     let w = std::slice::from_raw_parts_mut(win, wlen);
-    let mut f = stock::Window { w, i0: i0 as usize, j0: j0 as usize, wnx: wnx as usize };
+    let mut f = stock::Field { w, i0: i0 as usize, j0: j0 as usize, wnx: wnx as usize };
     stock::stamp(&mut f, &st, &g, &t, &p, &a, eps) as u32
 }
 

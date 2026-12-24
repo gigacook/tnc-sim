@@ -3,9 +3,9 @@
 //! chip load, spindle limit, through cuts, and the cut / feed path lengths.
 
 use crate::exec::{Move, Rot, J, MK};
-use crate::js;
-use crate::stock::{self, Full, Grid, Vice, P, St, Tool};
-use crate::val::{num, string, Obj};
+use crate::{jnum, js};
+use crate::stock::{self, Field, Grid, Vice, P, St, Tool};
+use crate::val::{num, Obj};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Pt { pub x: f64, pub y: f64, pub z: f64, pub rot: Option<(f64, f64, f64)> }
@@ -21,14 +21,13 @@ impl Seg {
 }
 
 /// the built-in table decides cone / flutes (sim.js reads TNC.TOOLS)
-fn is_cone_tool(t: f64) -> bool { crate::TOOLS.iter().any(|(n, name, _, _)| *n == t && (name.contains("CHAMFER") || name.contains("SPOT"))) }
+fn is_cone(t: f64) -> bool { crate::TOOLS.iter().any(|(n, name, _, _)| *n == t && (name.contains("CHAMFER") || name.contains("SPOT"))) }
 fn flutes(t: f64) -> f64 {
     for (n, name, _, _) in crate::TOOLS { if *n == t { if name.contains("FACEMILL") { return 5.0; }
         if name.contains("ENDMILL") || name.contains("BALL") { return 3.0; } } }
     // a later entry with the same number would win in sim.js; the table has unique numbers
     f64::NAN
 }
-pub fn is_cone(t: f64) -> bool { is_cone_tool(t) }
 
 fn upper_has(s: &J<String>, words: &[&str]) -> bool {
     match s { J::Val(n) => { let u = n.to_ascii_uppercase(); words.iter().any(|w| u.contains(w)) } _ => false }
@@ -112,8 +111,6 @@ fn msg(code: &str) -> &'static str {
         _ => "CRASH: TOOL HOLDER COLLISION — HOLDER HITS THE VICE",
     }
 }
-pub const CODES: [&str; 8] = ["RAPID_IN_MATERIAL", "SPINDLE_OFF", "THROUGH_CUT", "CHIP_LOAD", "SPINDLE_MAX", "HOLDER", "VICE_TOOL", "VICE_HOLDER"];
-pub fn msg_of(code: &str) -> &'static str { msg(code) }
 
 pub fn seg_axis(s: &Seg, u: f64) -> stock::Ax { stock::axis(s.a.rot.map(|r| (r.0, r.1)), s.b.rot.map(|r| (r.0, r.1)), u) }
 
@@ -154,7 +151,7 @@ pub fn analyse(st: &St, segs: &[Seg], g: &Grid, s_max: f64, v: &Vice) -> (Vec<Ev
                     None => {}
                 }
             }
-            let mut hm = Full { hm: &mut hmv, nx };
+            let mut hm = Field::full(&mut hmv, nx);
             if s.rapid {
                 let hit = stock::probe(&mut hm, st, g, &tool, &p, &ax);
                 if hit && !start_in { add(&mut ev, "RAPID_IN_MATERIAL", "crash", s, idx, t, &p, ""); break; }
@@ -200,7 +197,6 @@ fn pt(out: &mut String, p: &Pt) {
     if let Some((a, b, c)) = p.rot { o.num("a", a).num("b", b).num("c", c); }
     o.end();
 }
-fn jn(o: &mut Obj, k: &str, v: &J<f64>) { match v { J::Absent => {}, J::Null => { o.opt_num(k, None); } J::Val(x) => { o.num(k, *x); } } }
 pub fn segs_json(out: &mut String, segs: &[Seg], total: f64) {
     out.push_str("{\"segs\":[");
     for (i, s) in segs.iter().enumerate() {
@@ -208,7 +204,7 @@ pub fn segs_json(out: &mut String, segs: &[Seg], total: f64) {
         let mut o = Obj::new(out);
         o.raw("a", |w| pt(w, &s.a)).raw("b", |w| pt(w, &s.b)).num("len", s.len).num("f", s.f).str("kind", if s.rapid { "rapid" } else { "feed" })
             .num("block", s.block).num("tool", s.tool).num("toolR", s.tool_r);
-        jn(&mut o, "stick", &s.stick); jn(&mut o, "toolL", &s.tool_l); jn(&mut o, "sRpm", &s.s_rpm); jn(&mut o, "seq", &s.seq);
+        jnum(&mut o, "stick", &s.stick); jnum(&mut o, "toolL", &s.tool_l); jnum(&mut o, "sRpm", &s.s_rpm); jnum(&mut o, "seq", &s.seq);
         o.bool("cone", s.cone).bool("ball", s.ball).num("spindle", s.spindle).bool("coolant", s.coolant).opt_str("cycle", s.cycle.as_deref())
             .bool("probe", s.probe).num("t0", s.t0).num("t1", s.t1).end();
     }
@@ -222,5 +218,4 @@ pub fn events_json(out: &mut String, ev: &[Event], feed: f64, cut: f64) {
             .raw("at", |w| Obj::new(w).num("x", e.at.x).num("y", e.at.y).num("z", e.at.z).end()).num("tool", e.tool).end();
     }
     out.push_str("],\"cut\":{\"feed\":"); num(out, feed); out.push_str(",\"cut\":"); num(out, cut); out.push_str("}}");
-    let _ = string;
 }

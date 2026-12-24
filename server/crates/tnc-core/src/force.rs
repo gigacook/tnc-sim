@@ -102,7 +102,7 @@ pub fn forces(material: &str, cut: &Cut) -> Answer {
 }
 
 /* ---- JSON ---- */
-fn pair(o: &mut crate::val::Obj, k: &str, p: (f64, f64)) { o.raw(k, |w| { w.push('['); crate::val::num(w, p.0); w.push(','); crate::val::num(w, p.1); w.push(']'); }); }
+fn pair(o: &mut crate::val::Obj, k: &'static str, p: (f64, f64)) { o.raw(k, |w| { w.push('['); crate::val::num(w, p.0); w.push(','); crate::val::num(w, p.1); w.push(']'); }); }
 
 /// {material, hm, ap, ae, vf, n, rake} -> {known:true, material, kc, force, power, torque, band|null, source}
 ///                                     or {known:false, answer:"unknown", reason}
