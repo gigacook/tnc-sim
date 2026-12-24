@@ -11,8 +11,8 @@ import type { Line, SalesData, SalesOptions } from '../kit/sales/sales.ts';
 import { passRuleText } from '../kit/cert/cert.ts';
 import type { Scheme } from '../kit/cert/cert.ts';
 import type { Lang } from './site.ts';
+import { esc } from '../kit/seo/meta.ts';
 
-const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const NB = ' ';
 
 /** The tnc part of the kit's sales.json, in Swedish. Same slots, same numbers (spaces for thousands), same sources. */
