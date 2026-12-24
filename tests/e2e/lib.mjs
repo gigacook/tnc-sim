@@ -1,12 +1,12 @@
 // Shared by the edition end-to-end tests: a plain static file server (no rewrite rules, no backend),
 // a Chromium launcher that falls back to an already-installed browser, and small check helpers.
 import { chromium } from 'playwright';
-import { spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import http from 'node:http';
 import { homedir } from 'node:os';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { catalogPort } from '../server.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DIST = join(ROOT, 'dist');
@@ -24,18 +24,6 @@ const TYPES = {
   '.webm': 'video/webm',
   '.wasm': 'application/wasm',
 };
-
-/** A port for a test server: PORT, else the machine's port catalog when it exists, else any free one. */
-function pickPort() {
-  if (process.env.PORT) return Number(process.env.PORT);
-  const catalog = join(homedir(), 'gigacook', 'core', 'infra', 'scripts', 'catalog.mjs');
-  if (existsSync(catalog)) {
-    const r = spawnSync(process.execPath, [catalog, '--free', 'dev'], { encoding: 'utf8' });
-    const p = Number((r.stdout || '').trim());
-    if (r.status === 0 && p > 1023) return p;
-  }
-  return 0;
-}
 
 /**
  * Serve a folder the way the dumbest static host does: files, a folder's index.html, 404.html (status 404)
@@ -70,7 +58,7 @@ export async function serve(dir, overrides = {}) {
       server.listen(port, '127.0.0.1', () => ok());
     });
   try {
-    await listen(pickPort());
+    await listen(Number(process.env.PORT) || catalogPort());
   } catch {
     await listen(0);
   }
@@ -120,6 +108,42 @@ export function checks(name) {
       console.log(`\n${name}: ${pass} passed, ${failures.length} failed`);
       for (const f of failures) console.log('  failed: ' + f);
       return failures.length ? 1 : 0;
+    },
+  };
+}
+
+/**
+ * What the tests of the one offline file (index.html over file://, no server, no account) share: a software-GL Chromium,
+ * the checks, and pages as an operator who has been here before. TNC_SHOTS=<folder> turns shot() on.
+ */
+export async function offlineSim(name) {
+  const file = join(ROOT, 'index.html'), shots = process.env.TNC_SHOTS;
+  if (!existsSync(file)) {
+    console.error('index.html missing: run python3 build.py');
+    process.exit(1);
+  }
+  if (shots) mkdirSync(shots, { recursive: true });
+  const { browser } = await launch(['--use-gl=swiftshader']);
+  const { ok, done } = checks(name);
+  return {
+    browser,
+    ok,
+    context: ({ width, height, ...opts }) =>
+      browser.newContext({ viewport: { width, height }, isMobile: width <= 900, hasTouch: width <= 900, deviceScaleFactor: 1, reducedMotion: 'reduce', offline: true, ...opts }),
+    /** the file with its listing on screen; errors and requests fill up while the page lives */
+    async open(ctx, query = '') {
+      const page = await ctx.newPage(), errors = [], requests = [];
+      page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+      page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
+      page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) requests.push(r.url()); });
+      await page.goto(pathToFileURL(file).href + query);
+      await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 30000 });
+      return { ctx, page, errors, requests };
+    },
+    shot: async (page, png) => { if (shots) await page.screenshot({ path: join(shots, png) }); },
+    async finish() {
+      await browser.close();
+      process.exit(done());
     },
   };
 }

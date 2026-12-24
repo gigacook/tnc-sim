@@ -13,30 +13,16 @@
  *
  *   python build.py && node scripts/build-site.mjs && node tests/ui/a11y.mjs
  *
- * The simulator is read from docs/sim/ and docs/shop/sim/ over a small server on 127.0.0.1 (TNC_A11Y_PORT, default 5444; take a
- * free one from the catalog: node %USERPROFILE%\gigacook\core\infra\scripts\catalog.mjs --free dev). PW_CHROMIUM=<chrome exe> when
- * Playwright's pinned Chromium is missing. ONLY=3,axe runs only those groups (1 to 7, axe). Exit 1 on any failure.
+ * The simulator is read from docs/sim/ and docs/shop/sim/ over the Pages server of tests/goals/site.mjs. PW_CHROMIUM=<chrome exe>
+ * when Playwright's pinned Chromium is missing. ONLY=3,axe runs only those groups (1 to 7, axe). Exit 1 on any failure.
  */
-import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
-import http from 'node:http';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { launch } from '../e2e/lib.mjs';
+import { DOCS, ROOT, servePages } from '../goals/site.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const DOCS = join(ROOT, 'docs');
-const PORT = +(process.env.TNC_A11Y_PORT || 5444);
-const BASE = `http://127.0.0.1:${PORT}/tnc-sim`;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
-const server = http.createServer((q, r) => {
-  let f = normalize(join(DOCS, decodeURIComponent(q.url.split('?')[0]).replace(/^\/tnc-sim/, '')));
-  if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
-  if (!f.startsWith(DOCS) || !existsSync(f)) { r.writeHead(404); r.end('not found'); return; }
-  r.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f));
-});
-await new Promise((res, rej) => { server.once('error', rej); server.listen(PORT, '127.0.0.1', res); });
+const server = await servePages();
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -45,8 +31,7 @@ function ok(cond, name, detail = '') {
   else { fail++; failures.push(name + (detail ? ' - ' + detail : '')); console.log('  FAIL  ' + name + (detail ? '  (' + detail + ')' : '')); }
 }
 
-const exe = process.env.PW_CHROMIUM;
-const browser = await chromium.launch({ ...(exe && existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const { browser } = await launch(['--use-gl=swiftshader']);
 
 /* a page as an operator who has been here before (first-run card done), motion reduced; touch = a phone with a finger */
 async function open(url, { width, height, touch = width <= 900, setup = true, lang = 'en', extra = {} }) {
@@ -59,7 +44,7 @@ async function open(url, { width, height, touch = width <= 900, setup = true, la
   await page.waitForTimeout(1200);
   return { page, ctx };
 }
-const SIM = `${BASE}/sim/`, SHOP = `${BASE}/shop/`;
+const SIM = `${server.url}sim/`, SHOP = `${server.url}shop/`;
 
 /* ---------- 1  the modes from the keyboard ---------- */
 async function modesKeyboard(width, height) {
@@ -316,7 +301,7 @@ try {
   }
 } finally {
   await browser.close();
-  server.close();
+  await server.close();
 }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILED:\n  ' + failures.join('\n  ')); process.exit(1); }

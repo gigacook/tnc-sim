@@ -8,41 +8,21 @@
    edit to the module is tested without a rebuild); it is written to a temp folder, never into the repo.
    Ports: the machine's port catalog (range "dev") when installed, else the OS; 127.0.0.1 only.
    Screenshots: artifacts/business/ai-*.png (1920x1080 and 390x844). */
-import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MOCK_KEY, startMock } from './server-mock-provider.mjs';
+import { MODEL, startServer } from '../server.mjs';
+import { MOCK_KEY } from './server-mock-provider.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SHOTS = path.join(ROOT, 'artifacts', 'business');
-const EXE = process.platform === 'win32' ? 'tnc-server.exe' : 'tnc-server';
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 let failures = 0;
 const check = (c, m, d) => { if (!c) failures++; console.log(`${c ? 'OK  ' : 'FAIL'} ${m}${c || d === undefined ? '' : `  (${typeof d === 'string' ? d : JSON.stringify(d)})`}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ---------- the harness of tests/ai/server-job.mjs ---------- */
-function serverBin() {
-  const tries = [process.env.TNC_SERVER_BIN, process.env.CARGO_TARGET_DIR && path.join(process.env.CARGO_TARGET_DIR, 'debug', EXE), path.join(ROOT, 'server', 'target', 'debug', EXE)].filter(Boolean);
-  const found = tries.find((p) => fs.existsSync(p));
-  if (!found) throw new Error(`tnc-server binary not found (looked in ${tries.join(', ')}). Build it: cargo build --manifest-path server/Cargo.toml -p tnc-server`);
-  return found;
-}
-function catalogPort() {
-  const script = path.join(os.homedir(), 'gigacook', 'core', 'infra', 'scripts', 'catalog.mjs');
-  if (!fs.existsSync(script)) return 0;
-  try {
-    const n = Number(execFileSync(process.execPath, [script, '--free', 'dev'], { encoding: 'utf8' }).trim());
-    return Number.isInteger(n) && n > 0 ? n : 0;
-  } catch { return 0; }
-}
-async function osPort() {
-  const { createServer } = await import('node:net');
-  return new Promise((resolve, reject) => { const s = createServer(); s.once('error', reject); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
-}
 async function until(what, cond, ms = 8000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { if (await cond()) return true; await sleep(40); }
@@ -58,7 +38,6 @@ const BAD = ['BEGIN PGM SLOT MM', 'BLK FORM 0.1 Z X+0 Y+0 Z-20', 'BLK FORM 0.2 X
 /* the slot GOOD cuts. w = 0.5 mm under the diameter of tool 5 in the simulator's own tool table (read from the page):
    on its 0.8 mm grid TNC_PART.compare scores the exact diameter 88.7 and this 99.5 (measured with node, same program) */
 const specFor = (w) => ({ blank: { x: [0, 100], y: [0, 100], z: [-20, 0] }, features: [{ id: 'S1', type: 'slot', from: [10, 10], to: [90, 10], w, z: -2 }] });
-const MODEL = 'mock/fast-one-v2';
 
 /* ---------- the page under test: index.html with the current sim/aigen.js ---------- */
 function pageWithModule(dir) {
@@ -78,23 +57,14 @@ function pageWithModule(dir) {
 }
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tnc-ai-e2e-'));
-let mock = null, proc = null, browser = null, serverLog = '';
+let server = null, browser = null;
 try {
   fs.mkdirSync(SHOTS, { recursive: true });
   const sim = pageWithModule(dataDir);
   console.log(`page: index.html ${sim.inBuild ? 'already lists aigen.js; its copy was replaced by' : 'does not list aigen.js yet; added'} the current sim/aigen.js`);
-  mock = await startMock(catalogPort());
-  const port = catalogPort() || (await osPort());
-  const base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env };
-  delete env.OPENROUTER_API_KEY;
-  Object.assign(env, { TNC_BIND: `127.0.0.1:${port}`, TNC_DATA_DIR: dataDir, TNC_WEB_DIR: path.join(dataDir, 'no-web'), TNC_SIM_FILE: sim.file,
-    TNC_OPENROUTER_BASE: mock.url, TNC_AI_DEFAULT_MODEL: MODEL, TNC_AI_MODELS: '', TNC_AI_MAX_TOKENS: '0', TNC_AI_MONTHLY_BUDGET_USD: '5',
-    TNC_AI_RETRY_DELAY_MS: '50', TNC_AI_IDLE_TIMEOUT_MS: '20000', TNC_AI_MEASURE_TIMEOUT_MS: '10000', TNC_AI_JOB_TIMEOUT_MS: '60000', RUST_LOG: 'tnc_server=debug' });
-  proc = spawn(serverBin(), ['serve'], { env, cwd: dataDir, stdio: ['ignore', 'pipe', 'pipe'] });
-  proc.stdout.on('data', (d) => { serverLog += d; });
-  proc.stderr.on('data', (d) => { serverLog += d; });
-  if (!(await until('the server to answer /api/health', async () => { try { return (await fetch(`${base}/api/health`)).ok; } catch { return false; } }, 20000))) throw new Error(serverLog.slice(-800));
+  server = await startServer({ mock: true, data: dataDir, env: { TNC_SIM_FILE: sim.file, RUST_LOG: 'tnc_server=debug',
+    TNC_AI_RETRY_DELAY_MS: '50', TNC_AI_IDLE_TIMEOUT_MS: '20000', TNC_AI_MEASURE_TIMEOUT_MS: '10000', TNC_AI_JOB_TIMEOUT_MS: '60000' } });
+  const { base, mock } = server;
   console.log(`server ${base} · mock provider ${mock.url}`);
 
   browser = await pw.chromium.launch({ headless: true, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
@@ -241,7 +211,7 @@ provider requests: ${mock.chat().length}`); throw e; });
   check(measurements.length >= 1 && typeof measurements[0].request_id === 'string', 'measure-request: the browser posted to the measurement endpoint', measurements);
   const scored = measurements.find((m) => typeof m.score === 'number');
   check(!!scored && scored.score >= 95 && scored.score <= 100 && /MEASURED/.test(scored.text || ''), 'measure-request: the part measurement of sim/part.js ran on the draft (a score and its text)', measurements.map((m) => m.score));
-  check(!/measurement_timeout/.test(serverLog) && !(await txt('#aigen')).includes('kom inte fram i tid'), 'measure-request: answered inside the server\'s timeout');
+  check(!/measurement_timeout/.test(server.log()) && !(await txt('#aigen')).includes('kom inte fram i tid'), 'measure-request: answered inside the server\'s timeout');
   check((await txt('#aigen-go')) === 'Ladda' && /klarade kontrollen/.test(await txt('#aigen-ok')) && (await page.evaluate(() => document.activeElement.id)) === 'aigen-go', 'success: the primary action is Ladda and has the focus', await txt('#aigen-ok'));
   check(/nytt program, SLOT\.H\./.test(await txt('#aigen-loadnote')) && (await txt('#aigen-loadnote')).includes(`${before.name} ligger kvar oförändrat`), 'success: one line says what Ladda does to the active program', await txt('#aigen-loadnote'));
   check((await txt('#aigen-text')) === GOOD, 'success: the validated program text is shown');
@@ -301,7 +271,7 @@ provider requests: ${mock.chat().length}`); throw e; });
   const l2 = await leaks();
   check(!l2.dom && !l2.ls && !l2.ss && !l2.fields && !after.text.includes(MOCK_KEY), 'the key is nowhere in the page, the storage or the program at the end', l2);
   check(await page.evaluate(() => Object.keys(localStorage).every((k) => !/key|token|secret/i.test(k) || k === 'tnc.settings.v1')), 'no storage entry is named like a credential', await page.evaluate(() => Object.keys(localStorage)));
-  check(!serverLog.includes(MOCK_KEY), 'the key is not in the server log');
+  check(!server.log().includes(MOCK_KEY), 'the key is not in the server log');
   check(await page.evaluate(() => Object.keys(localStorage).every((k) => !k.endsWith(':aigen-prompt'))), 'the prompt draft is cleared after a successful job');
   check(outside.length === 0, 'no request left 127.0.0.1', [...new Set(outside)].slice(0, 5));
   check(errors.length === 0, 'no page error and no console error', errors.slice(0, 5));
@@ -328,10 +298,7 @@ provider requests: ${mock.chat().length}`); throw e; });
   console.log(`FAIL the run stopped: ${e?.stack || e}`);
 } finally {
   await browser?.close().catch(() => {});
-  proc?.kill();
-  await mock?.close().catch(() => {});
-  await sleep(300);
-  try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch { /* Windows may still hold the database file for a moment */ }
+  if (server) await server.stop(); else fs.rmSync(dataDir, { recursive: true, force: true });
 }
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

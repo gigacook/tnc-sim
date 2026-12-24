@@ -11,12 +11,9 @@
 // the paid plan (TNC_TIER.set('paid'), the call the web app makes for a paying account), because the free plan mills
 // NAMEPLATE.H in real time (17 minutes). The AI picture comes from the real tnc-server with the mock provider of
 // tests/ai/server-mock-provider.mjs: no network, no key typed.
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { homedir, tmpdir } from 'node:os';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { startMock } from '../tests/ai/server-mock-provider.mjs';
+import { startServer } from '../tests/server.mjs';
 import { launch, requireBuild, ROOT, serve } from '../tests/e2e/lib.mjs';
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -157,59 +154,12 @@ async function play(browser) {
   }
 }
 
-const EXE = process.platform === 'win32' ? 'tnc-server.exe' : 'tnc-server';
-function serverBin() {
-  const tries = [process.env.TNC_SERVER_BIN, process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, 'debug', EXE), join(ROOT, 'server', 'target', 'debug', EXE)].filter(Boolean);
-  const found = tries.find((p) => existsSync(p));
-  if (!found) throw new Error(`tnc-server binary not found (looked in ${tries.join(', ')}). Build it: cargo build --manifest-path server/Cargo.toml -p tnc-server`);
-  return found;
-}
-/** a port from the machine's catalog when it is installed, else one the OS gives; 127.0.0.1 only */
-async function freePort() {
-  const script = join(homedir(), 'gigacook', 'core', 'infra', 'scripts', 'catalog.mjs');
-  if (existsSync(script)) {
-    try {
-      const n = Number(execFileSync(process.execPath, [script, '--free', 'dev'], { encoding: 'utf8' }).trim());
-      if (Number.isInteger(n) && n > 1023) return n;
-    } catch {
-      /* no catalog answer: ask the OS */
-    }
-  }
-  return new Promise((ok, bad) => {
-    const s = createServer();
-    s.once('error', bad);
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => ok(port));
-    });
-  });
-}
-
 /** business-ai-nokey.png: New program, the AI tab, no key stored; the real server with the mock provider */
 async function ai(browser) {
-  const data = mkdtempSync(join(tmpdir(), 'tnc-docs-ai-'));
-  let mock = null;
-  let proc = null;
-  let log = '';
+  const sim = join(ROOT, 'index.html');
+  if (!existsSync(sim)) throw new Error('index.html is not built: run python build.py');
+  const { base, stop } = await startServer({ mock: true, env: { TNC_SIM_FILE: sim } });
   try {
-    const sim = join(ROOT, 'index.html');
-    if (!existsSync(sim)) throw new Error('index.html is not built: run python build.py');
-    mock = await startMock(await freePort());
-    const port = await freePort();
-    const base = `http://127.0.0.1:${port}`;
-    const env = { ...process.env };
-    delete env.OPENROUTER_API_KEY;
-    Object.assign(env, { TNC_BIND: `127.0.0.1:${port}`, TNC_DATA_DIR: data, TNC_WEB_DIR: join(data, 'no-web'), TNC_SIM_FILE: sim, TNC_OPENROUTER_BASE: mock.url,
-      TNC_AI_DEFAULT_MODEL: 'mock/fast-one-v2', TNC_AI_MODELS: '', TNC_AI_MAX_TOKENS: '0', TNC_AI_MONTHLY_BUDGET_USD: '5' });
-    proc = spawn(serverBin(), ['serve'], { env, cwd: data, stdio: ['ignore', 'pipe', 'pipe'] });
-    proc.stdout.on('data', (d) => { log += d; });
-    proc.stderr.on('data', (d) => { log += d; });
-    const end = Date.now() + 20000;
-    for (;;) {
-      if (await fetch(`${base}/api/health`).then((r) => r.ok, () => false)) break;
-      if (Date.now() > end) throw new Error('the server did not answer /api/health: ' + log.slice(-600));
-      await new Promise((r) => setTimeout(r, 50));
-    }
     const ctx = await context(browser, base);
     const up = await ctx.request.post(`${base}/api/v1/auth/signup`, { data: { email: 'admin@shop.test', name: 'Admin', password: 'correct horse' } });
     if (up.status() !== 201) throw new Error(`sign-up on the test server answered ${up.status()}`);
@@ -224,10 +174,7 @@ async function ai(browser) {
     await shot(page, 'business-ai-nokey.png');
     await ctx.close();
   } finally {
-    if (proc) proc.kill();
-    if (mock) await mock.close?.();
-    await new Promise((r) => setTimeout(r, 300));
-    try { rmSync(data, { recursive: true, force: true }); } catch { /* the server still holds a file: the temp folder is left */ }
+    await stop();
   }
 }
 

@@ -10,18 +10,9 @@
  * 3. no X / Y / Z value label sits on the tool
  * 4. zoomed far out, the far clipping plane still holds the blank and the tool
  * TNC_SHOTS=<folder> saves the pictures. */
-import { chromium } from 'playwright';
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { offlineSim } from '../e2e/lib.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SIM = join(ROOT, 'index.html');
-if (!existsSync(SIM)) { console.error('index.html missing: run python3 build.py'); process.exit(1); }
-const SHOTS = process.env.TNC_SHOTS || '';
-if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-let pass = 0, fail = 0;
-const ok = (c, name, detail = '') => { if (c) { pass++; console.log('  ok    ' + name); } else { fail++; console.log('  FAIL  ' + name + (detail ? '  (' + detail + ')' : '')); } };
+const { ok, context, open, shot, finish } = await offlineSim('tool in sight');
 
 /* a made-up plate job: approach from outside the blank at full depth, then a 1-degree polar arc in a loop */
 const PGM = `0 BEGIN PGM BIGARC MM
@@ -43,18 +34,11 @@ const PGM = `0 BEGIN PGM BIGARC MM
 16 END PGM BIGARC MM
 `;
 
-const ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const browser = await chromium.launch({ args: ARGS }).catch((e) => {
-  if (process.env.PW_CHROMIUM && existsSync(process.env.PW_CHROMIUM)) return chromium.launch({ args: ARGS, executablePath: process.env.PW_CHROMIUM });
-  throw e; });
 
 async function sim(width, height) {
-  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: width <= 900, hasTouch: width <= 900, deviceScaleFactor: 1, offline: true });
+  const ctx = await context({ width, height, reducedMotion: 'no-preference' });
   await ctx.addInitScript(() => { try { localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang: 'en', setup: 1, quality: 'low' })); } catch {} });
-  const page = await ctx.newPage(), errors = [];
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  await page.goto(pathToFileURL(SIM).href);
-  await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 30000 });
+  const { page, errors } = await open(ctx);
   await page.evaluate((t) => TNC_UI.open('BIGARC', t), PGM);
   await page.waitForFunction(() => TNC_UI.state.segs.length > 20 && TNC_UI.framing().fitted, null, { timeout: 15000 });
   await page.waitForTimeout(400);
@@ -103,7 +87,7 @@ for (const [W, H] of [[1440, 900], [390, 844]]) {
     /* the holder shown: a body you can see; hidden or outlined, the 8 mm cutter alone, down in its slot (a few px on a phone) */
     ok(mode === 'show' ? n > 20 : n > 0, `holder ${mode}: the tool is drawn while the spindle turns`, n + ' px');
   }
-  if (SHOTS) await page.screenshot({ path: join(SHOTS, `tool-visible-${W}.png`) });
+  await shot(page, `tool-visible-${W}.png`);
   // 3. no value label on the tool
   const on = await labelsOnTool(page);
   ok(!on.length, 'no X / Y / Z value label covers the tool', on.join(' | '));
@@ -119,6 +103,4 @@ for (const [W, H] of [[1440, 900], [390, 844]]) {
   ok(!errors.length, 'no page errors', errors.join(' | '));
   await ctx.close();
 }
-await browser.close();
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+await finish();

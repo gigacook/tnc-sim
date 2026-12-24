@@ -17,12 +17,9 @@
  *   --only=ai     take only the AI picture (needs no dist/play)
  *   --out=<dir>   write there instead of web/public/play/after (to look before replacing the tracked pictures)
  */
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { homedir, tmpdir } from 'node:os';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { startMock } from '../ai/server-mock-provider.mjs';
+import { startServer } from '../server.mjs';
 import { launch, requireBuild, ROOT, serve } from './lib.mjs';
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -30,59 +27,12 @@ const onlyAi = arg('only') === 'ai';
 const out = arg('out') ? resolve(arg('out')) : join(ROOT, 'web', 'public', 'play', 'after');
 mkdirSync(out, { recursive: true });
 
-const EXE = process.platform === 'win32' ? 'tnc-server.exe' : 'tnc-server';
-function serverBin() {
-  const tries = [process.env.TNC_SERVER_BIN, process.env.CARGO_TARGET_DIR && join(process.env.CARGO_TARGET_DIR, 'debug', EXE), join(ROOT, 'server', 'target', 'debug', EXE)].filter(Boolean);
-  const found = tries.find((p) => existsSync(p));
-  if (!found) throw new Error(`tnc-server binary not found (looked in ${tries.join(', ')}). Build it: cargo build --manifest-path server/Cargo.toml -p tnc-server`);
-  return found;
-}
-/** a port from the machine's catalog when it is installed, else one the OS gives; 127.0.0.1 only */
-async function freePort() {
-  const script = join(homedir(), 'gigacook', 'core', 'infra', 'scripts', 'catalog.mjs');
-  if (existsSync(script)) {
-    try {
-      const n = Number(execFileSync(process.execPath, [script, '--free', 'dev'], { encoding: 'utf8' }).trim());
-      if (Number.isInteger(n) && n > 1023) return n;
-    } catch {
-      /* no catalog answer: ask the OS */
-    }
-  }
-  return new Promise((ok, bad) => {
-    const s = createServer();
-    s.once('error', bad);
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => ok(port));
-    });
-  });
-}
-
 /** after-ai-dialog.png: the whole AI view, no key set, from the real server with the mock provider */
 async function captureAi(browser) {
-  const data = mkdtempSync(join(tmpdir(), 'tnc-after-ai-'));
-  let mock = null;
-  let proc = null;
-  let log = '';
+  const sim = join(ROOT, 'index.html');
+  if (!existsSync(sim)) throw new Error('index.html is not built: run python build.py');
+  const { base, stop } = await startServer({ mock: true, env: { TNC_SIM_FILE: sim } });
   try {
-    const sim = join(ROOT, 'index.html');
-    if (!existsSync(sim)) throw new Error('index.html is not built: run python build.py');
-    mock = await startMock(await freePort());
-    const port = await freePort();
-    const base = `http://127.0.0.1:${port}`;
-    const env = { ...process.env };
-    delete env.OPENROUTER_API_KEY;
-    Object.assign(env, { TNC_BIND: `127.0.0.1:${port}`, TNC_DATA_DIR: data, TNC_WEB_DIR: join(data, 'no-web'), TNC_SIM_FILE: sim, TNC_OPENROUTER_BASE: mock.url,
-      TNC_AI_DEFAULT_MODEL: 'mock/fast-one-v2', TNC_AI_MODELS: '', TNC_AI_MAX_TOKENS: '0', TNC_AI_MONTHLY_BUDGET_USD: '5' });
-    proc = spawn(serverBin(), ['serve'], { env, cwd: data, stdio: ['ignore', 'pipe', 'pipe'] });
-    proc.stdout.on('data', (d) => { log += d; });
-    proc.stderr.on('data', (d) => { log += d; });
-    const end = Date.now() + 20000;
-    for (;;) {
-      if (await fetch(`${base}/api/health`).then((r) => r.ok, () => false)) break;
-      if (Date.now() > end) throw new Error('the server did not answer /api/health: ' + log.slice(-600));
-      await new Promise((r) => setTimeout(r, 50));
-    }
     const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     // only the test server and local schemes; the fonts and anything else stay out, like the other pictures
     await ctx.route('**/*', (route) => {
@@ -114,10 +64,7 @@ async function captureAi(browser) {
     console.log('  wrote ' + file + '  (tnc-server + mock provider, no key)');
     await ctx.close();
   } finally {
-    if (proc) proc.kill();
-    if (mock) await mock.close?.();
-    await new Promise((r) => setTimeout(r, 300));
-    try { rmSync(data, { recursive: true, force: true }); } catch { /* the server still holds a file: the temp folder is left */ }
+    await stop();
   }
 }
 
