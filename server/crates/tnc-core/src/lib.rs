@@ -15,7 +15,7 @@ pub mod val;
 
 use exec::{Compiled, Mach, Move, Opts, ToolEntry, ToolStat, J};
 use serde_json::Value;
-use val::{num, string, Obj};
+use val::{num, Obj};
 
 /// The built-in tool table (TNC.TOOLS): t, name, l, r
 pub const TOOLS: &[(f64, &str, f64, f64)] = &[
@@ -108,6 +108,7 @@ pub fn move_json(out: &mut String, m: &Move) {
     if m.touch { o.bool("touch", true); }
     o.end();
 }
+fn error_json(out: &mut String, (b, m): &(usize, String)) { Obj::new(out).num("block", *b as f64).str("msg", m).end(); }
 fn tool_stat_json(out: &mut String, t: &ToolStat) {
     let mut o = Obj::new(out);
     o.num("t", t.t); jstr(&mut o, "name", &t.name);
@@ -120,48 +121,37 @@ pub fn run_full(text: &str, opts: &Opts, h: Option<u32>) -> (String, Compiled) {
     let mut p = parse::parse(text);
     let c: Compiled = exec::compile(&mut p.blocks, opts);
     let mut out = String::with_capacity(256 + c.moves.len() * 420 + p.blocks.len() * 160);
-    out.push_str("{\"blocks\":[");
-    for (i, b) in p.blocks.iter().enumerate() { if i > 0 { out.push(','); } val::block(&mut out, b); }
-    out.push_str("],\"moves\":[");
-    for (i, m) in c.moves.iter().enumerate() { if i > 0 { out.push(','); } move_json(&mut out, m); }
-    out.push_str("],\"stock\":");
+    out.push_str("{\"blocks\":"); val::list(&mut out, &p.blocks, val::block);
+    out.push_str(",\"moves\":"); val::list(&mut out, &c.moves, move_json);
+    out.push_str(",\"stock\":");
     let s = &c.stock;
     Obj::new(&mut out).num("x0", s.x0).num("y0", s.y0).num("z0", s.z0).num("x1", s.x1).num("y1", s.y1).num("z1", s.z1).end();
     out.push_str(",\"stats\":");
     let t = &c.stats;
     Obj::new(&mut out).num("blockCount", t.block_count).num("moveCount", t.move_count).num("rapidRate", exec::RAPID_RATE).num("pathFeed", t.path_feed)
         .num("pathRapid", t.path_rapid).num("pathTotal", t.path_feed + t.path_rapid).num("cycleTime", t.cycle_time).num("minZ", t.min_z).num("maxZ", t.max_z)
-        .raw("toolsUsed", |w| { w.push('['); for (i, x) in t.tools_used.iter().enumerate() { if i > 0 { w.push(','); } tool_stat_json(w, x); } w.push(']'); })
+        .raw("toolsUsed", |w| val::list(w, &t.tools_used, tool_stat_json))
         .num("removedVolume", t.removed).end();
-    out.push_str(",\"exec\":[");
-    for (i, e) in c.exec.iter().enumerate() { if i > 0 { out.push(','); } num(&mut out, *e as f64); }
-    out.push_str("],\"errors\":[");
-    let all = p.errors.iter().chain(c.errors.iter());
-    for (i, (b, m)) in all.enumerate() { if i > 0 { out.push(','); } out.push_str("{\"block\":"); num(&mut out, *b as f64); out.push_str(",\"msg\":"); string(&mut out, m); out.push('}'); }
-    out.push(']');
+    out.push_str(",\"exec\":"); val::list(&mut out, &c.exec, |w, e| num(w, *e as f64));
+    out.push_str(",\"errors\":"); val::list(&mut out, p.errors.iter().chain(&c.errors), error_json);
     if let Some(h) = h { out.push_str(",\"h\":"); num(&mut out, h as f64); }
     out.push('}');
     (out, c)
 }
 
 /// The checks on a compiled run: expand, the height-field grid, analyse (what ui.js verifyProgram and the server do)
-pub fn check(c: &Compiled, st: &stock::St, s_max: f64, vice_on: bool) -> (Vec<sim::Seg>, f64, stock::Grid, Vec<sim::Event>, f64, f64) {
-    let (segs, total) = sim::expand(&c.moves, exec::RAPID_RATE);
-    let st = *st;
-    let g = sim::grid_for(&st, &segs);
-    let (ev, feed, cut) = sim::analyse(&st, &segs, &g, s_max, &stock::Vice { on: vice_on });
-    (segs, total, g, ev, feed, cut)
+pub fn check(c: &Compiled, st: &stock::St, s_max: f64, vice_on: bool) -> Vec<sim::Event> {
+    let (segs, _) = sim::expand(&c.moves, exec::RAPID_RATE);
+    sim::analyse(st, &segs, &sim::grid_for(st, &segs), s_max, &stock::Vice { on: vice_on }).0
 }
 pub fn stock_of(s: &exec::Stock) -> stock::St { stock::St { x0: s.x0, y0: s.y0, z0: s.z0, x1: s.x1, y1: s.y1, z1: s.z1 } }
 
 /// TNC.parse(text) as JSON: {blocks, errors}
 pub fn parse_json(text: &str) -> String {
     let p = parse::parse(text);
-    let mut out = String::from("{\"blocks\":[");
-    for (i, b) in p.blocks.iter().enumerate() { if i > 0 { out.push(','); } val::block(&mut out, b); }
-    out.push_str("],\"errors\":[");
-    for (i, (b, m)) in p.errors.iter().enumerate() { if i > 0 { out.push(','); } out.push_str("{\"block\":"); num(&mut out, *b as f64); out.push_str(",\"msg\":"); string(&mut out, m); out.push('}'); }
-    out.push_str("]}");
+    let mut out = String::from("{\"blocks\":"); val::list(&mut out, &p.blocks, val::block);
+    out.push_str(",\"errors\":"); val::list(&mut out, &p.errors, error_json);
+    out.push('}');
     out
 }
 
@@ -285,9 +275,7 @@ pub unsafe extern "C" fn tnc_stamp_win(win: *mut f32, wlen: usize, i0: f64, j0: 
 #[no_mangle]
 pub unsafe extern "C" fn tnc_parse(tp: *const u8, tl: usize) -> usize {
     let text = std::str::from_utf8_unchecked(std::slice::from_raw_parts(tp, tl));
-    let out = &mut *std::ptr::addr_of_mut!(OUT);
-    *out = parse_json(text).into_bytes();
-    out.len()
+    put_out(parse_json(text))
 }
 /// # Safety
 /// The cutting-force model (force.rs): {material, hm, ap, ae, vf, n, rake} as UTF-8 JSON from `tnc_alloc`;

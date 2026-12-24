@@ -5,7 +5,7 @@
 use crate::exec::{Move, Rot, J, MK};
 use crate::{jnum, js};
 use crate::stock::{self, Field, Grid, Vice, P, St, Tool};
-use crate::val::{num, Obj};
+use crate::val::{list, num, Obj};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Pt { pub x: f64, pub y: f64, pub z: f64, pub rot: Option<(f64, f64, f64)> }
@@ -198,24 +198,22 @@ fn pt(out: &mut String, p: &Pt) {
     o.end();
 }
 pub fn segs_json(out: &mut String, segs: &[Seg], total: f64) {
-    out.push_str("{\"segs\":[");
-    for (i, s) in segs.iter().enumerate() {
-        if i > 0 { out.push(','); }
+    out.push_str("{\"segs\":");
+    list(out, segs, |out, s| {
         let mut o = Obj::new(out);
         o.raw("a", |w| pt(w, &s.a)).raw("b", |w| pt(w, &s.b)).num("len", s.len).num("f", s.f).str("kind", if s.rapid { "rapid" } else { "feed" })
             .num("block", s.block).num("tool", s.tool).num("toolR", s.tool_r);
         jnum(&mut o, "stick", &s.stick); jnum(&mut o, "toolL", &s.tool_l); jnum(&mut o, "sRpm", &s.s_rpm); jnum(&mut o, "seq", &s.seq);
         o.bool("cone", s.cone).bool("ball", s.ball).num("spindle", s.spindle).bool("coolant", s.coolant).opt_str("cycle", s.cycle.as_deref())
             .bool("probe", s.probe).num("t0", s.t0).num("t1", s.t1).end();
-    }
-    out.push_str("],\"total\":"); num(out, total); out.push('}');
+    });
+    out.push_str(",\"total\":"); num(out, total); out.push('}');
 }
 pub fn events_json(out: &mut String, ev: &[Event], feed: f64, cut: f64) {
-    out.push_str("{\"events\":[");
-    for (i, e) in ev.iter().enumerate() {
-        if i > 0 { out.push(','); }
+    out.push_str("{\"events\":");
+    list(out, ev, |out, e| {
         Obj::new(out).str("code", e.code).str("sev", e.sev).str("msg", &e.msg).num("block", e.block).num("seg", e.seg as f64).num("t", e.t)
             .raw("at", |w| Obj::new(w).num("x", e.at.x).num("y", e.at.y).num("z", e.at.z).end()).num("tool", e.tool).end();
-    }
-    out.push_str("],\"cut\":{\"feed\":"); num(out, feed); out.push_str(",\"cut\":"); num(out, cut); out.push_str("}}");
+    });
+    out.push_str(",\"cut\":{\"feed\":"); num(out, feed); out.push_str(",\"cut\":"); num(out, cut); out.push_str("}}");
 }

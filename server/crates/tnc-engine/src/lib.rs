@@ -148,8 +148,7 @@ pub fn check_now(text: &str, o: &Options) -> Report {
     let bn = |i: usize| r.blocks.get(i).and_then(|b| b.n).map(|n| n as i64);
     let mut events = vec![];
     if r.errors.is_empty() {
-        let (_, _, _, ev, _, _) = tnc_core::check(c, &st, opts.mach.s_max, true);
-        for e in ev.iter().filter(|e| e.sev == "crash" || e.sev == "warn") {
+        for e in tnc_core::check(c, &st, opts.mach.s_max, true).iter().filter(|e| e.sev == "crash" || e.sev == "warn") {
             let i = e.block as usize;
             events.push(Event { sev: e.sev.into(), line: (i + 1) as u32, block: bn(i), msg: e.msg.clone() });
         }

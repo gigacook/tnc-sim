@@ -111,6 +111,12 @@ pub fn string(out: &mut String, s: &str) {
     out.push_str(&s[from..]);
     out.push('"');
 }
+/// a JSON array: `[` each item written by f, commas between `]`
+pub fn list<T>(out: &mut String, items: impl IntoIterator<Item = T>, mut f: impl FnMut(&mut String, T)) {
+    out.push('[');
+    for (i, x) in items.into_iter().enumerate() { if i > 0 { out.push(','); } f(out, x); }
+    out.push(']');
+}
 /// an object key: a name of ours, nothing in it to escape
 fn key(out: &mut String, k: &'static str) { out.push('"'); out.push_str(k); out.push_str("\":"); }
 pub fn ast(out: &mut String, a: &Ast) {
@@ -129,7 +135,7 @@ pub fn value(out: &mut String, v: &V) {
         V::Q(q, n) => { out.push_str("{\"q\":"); num(out, *q); out.push_str(",\"neg\":"); out.push_str(if *n { "true" } else { "false" }); out.push('}'); }
         V::Str(s) => string(out, s),
         V::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        V::Nums(v) => { out.push('['); for (i, x) in v.iter().enumerate() { if i > 0 { out.push(','); } num(out, *x); } out.push(']'); }
+        V::Nums(v) => list(out, v, |w, x| num(w, *x)),
         V::Ast(a) => ast(out, a),
     }
 }

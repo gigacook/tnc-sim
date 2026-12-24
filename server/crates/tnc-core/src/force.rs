@@ -7,6 +7,7 @@
 //! Units in: hm, ap, ae mm; vf mm/min; n rpm; rake degrees. Outside the data the answer is Unknown with the reason,
 //! never an extrapolated number. Where the table's second source disagrees with kc1.1, the answer carries a band.
 
+use crate::val::{list, num, Obj};
 use serde_json::Value;
 use std::sync::OnceLock;
 
@@ -102,7 +103,7 @@ pub fn forces(material: &str, cut: &Cut) -> Answer {
 }
 
 /* ---- JSON ---- */
-fn pair(o: &mut crate::val::Obj, k: &'static str, p: (f64, f64)) { o.raw(k, |w| { w.push('['); crate::val::num(w, p.0); w.push(','); crate::val::num(w, p.1); w.push(']'); }); }
+fn pair(o: &mut Obj, k: &'static str, p: (f64, f64)) { o.raw(k, |w| list(w, [p.0, p.1], num)); }
 
 /// {material, hm, ap, ae, vf, n, rake} -> {known:true, material, kc, force, power, torque, band|null, source}
 ///                                     or {known:false, answer:"unknown", reason}
@@ -113,13 +114,13 @@ pub fn forces_json(input: &str) -> String {
     let cut = Cut { hm: g("hm"), ap: g("ap"), ae: g("ae"), vf: g("vf"), n: g("n"), rake: v.get("rake").and_then(|x| x.as_f64()).unwrap_or(0.0) };
     let mut out = String::new();
     match forces(m, &cut) {
-        Answer::Unknown(reason) => { crate::val::Obj::new(&mut out).bool("known", false).str("answer", "unknown").str("reason", &reason).end(); }
+        Answer::Unknown(reason) => { Obj::new(&mut out).bool("known", false).str("answer", "unknown").str("reason", &reason).end(); }
         Answer::Known(f) => {
-            let mut o = crate::val::Obj::new(&mut out);
+            let mut o = Obj::new(&mut out);
             o.bool("known", true).str("material", &f.material).num("kc", f.kc).num("force", f.force).num("power", f.power).num("torque", f.torque);
             match f.band {
                 None => { o.raw("band", |w| w.push_str("null")); }
-                Some(b) => { o.raw("band", |w| { let mut bo = crate::val::Obj::new(w); bo.num("kc11Lo", b.kc11_lo).num("kc11Hi", b.kc11_hi);
+                Some(b) => { o.raw("band", |w| { let mut bo = Obj::new(w); bo.num("kc11Lo", b.kc11_lo).num("kc11Hi", b.kc11_hi);
                     pair(&mut bo, "kc", b.kc); pair(&mut bo, "force", b.force); pair(&mut bo, "power", b.power); pair(&mut bo, "torque", b.torque); bo.end(); }); }
             }
             o.str("source", &f.source).end();
@@ -130,20 +131,18 @@ pub fn forces_json(input: &str) -> String {
 
 /// The whole table as JSON: {rows:[{id, label, presets, iso, kc11, mc|null, source, check|null}]}
 pub fn table_json() -> String {
-    let mut out = String::from("{\"rows\":[");
-    for (i, r) in table().iter().enumerate() {
-        if i > 0 { out.push(','); }
-        let mut o = crate::val::Obj::new(&mut out);
-        o.str("id", &r.id).str("label", &r.label)
-            .raw("presets", |w| { w.push('['); for (k, p) in r.presets.iter().enumerate() { if k > 0 { w.push(','); } crate::val::string(w, p); } w.push(']'); })
+    let mut out = String::from("{\"rows\":");
+    list(&mut out, table(), |out, r| {
+        let mut o = Obj::new(out);
+        o.str("id", &r.id).str("label", &r.label).raw("presets", |w| list(w, &r.presets, |w, p| crate::val::string(w, p)))
             .str("iso", &r.iso).num("kc11", r.kc11).opt_num("mc", r.mc).str("source", &r.source);
         match &r.check {
             None => { o.raw("check", |w| w.push_str("null")); }
-            Some(c) => { o.raw("check", |w| { crate::val::Obj::new(w).num("lo", c.lo).num("hi", c.hi).str("source", &c.source).end(); }); }
+            Some(c) => { o.raw("check", |w| { Obj::new(w).num("lo", c.lo).num("hi", c.hi).str("source", &c.source).end(); }); }
         }
         o.end();
-    }
-    out.push_str("]}");
+    });
+    out.push('}');
     out
 }
 
@@ -302,25 +301,20 @@ pub fn zone_json(input: &str) -> String {
         limits: Limits { power: lim("power"), torque: lim("torque"), force: lim("force") }, window: Window { vc: pair("vc"), fz: pair("fz") } };
     let a = zone(&c);
     let mut out = String::new();
-    let mut o = crate::val::Obj::new(&mut out);
+    let mut o = Obj::new(&mut out);
     o.str("zone", match a.zone { Zone::Fine => "fine", Zone::Never => "never", Zone::Unknown => "unknown" }).opt_str("stop", a.stop)
         .opt_num("hm", a.hm).num("vc", a.vc).opt_num("fz", c.fz.is_finite().then_some(c.fz))
         .opt_num("teeth", cutter(&c.tool).ok().map(|k| k.teeth));
     match &a.forces {
         None => { o.raw("forces", |w| w.push_str("null")); }
-        Some(f) => { o.raw("forces", |w| { let mut fo = crate::val::Obj::new(w);
+        Some(f) => { o.raw("forces", |w| { let mut fo = Obj::new(w);
             fo.str("material", &f.material).num("kc", f.kc).num("force", f.force).num("power", f.power).num("torque", f.torque).bool("band", f.band.is_some()).str("source", &f.source); fo.end(); }); }
     }
-    o.raw("checks", |w| {
-        w.push('[');
-        for (i, k) in a.checks.iter().enumerate() {
-            if i > 0 { w.push(','); }
-            let fin = |x: f64| x.is_finite().then_some(x);
-            crate::val::Obj::new(w).str("what", k.what).str("state", match k.state { State::Under => "under", State::Over => "over", State::Unknown => "unknown" })
-                .opt_num("lo", fin(k.lo)).opt_num("hi", fin(k.hi)).opt_num("limit", k.limit).str("why", &k.why).end();
-        }
-        w.push(']');
-    });
+    let fin = |x: f64| x.is_finite().then_some(x);
+    o.raw("checks", |w| list(w, &a.checks, |w, k| {
+        Obj::new(w).str("what", k.what).str("state", match k.state { State::Under => "under", State::Over => "over", State::Unknown => "unknown" })
+            .opt_num("lo", fin(k.lo)).opt_num("hi", fin(k.hi)).opt_num("limit", k.limit).str("why", &k.why).end();
+    }));
     o.end();
     out
 }
