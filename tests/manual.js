@@ -943,5 +943,29 @@ console.log('Swivel head of the 430 (operator\'s drawing: B about Y carries A ab
     ok(ax === '-1 0 0', 'the stock model cuts with the same tool axis (tip to spindle) at A0 B-90: ' + ax); }
 }
 
+console.log('CYCLES FROM 200 — their lines are Q assignments (8.1, p. 204)');
+{ const r = TNC.run(`BEGIN PGM QT MM
+BLK FORM 0.1 Z X+0 Y+0 Z-20
+BLK FORM 0.2 X+100 Y+100 Z+0
+TOOL CALL 1 Z S3000
+Q5 = 3
+CYCL DEF 200 DRILLING
+  Q200=2 ;SET-UP CLEARANCE
+  Q201=-Q5 ;DEPTH
+  Q206=150 ;FEED RATE FOR PLUNGING
+  Q202=5 ;PLUNGING DEPTH
+  Q210=0 ;DWELL TIME AT TOP
+  Q203=+0 ;SURFACE COORDINATE
+  Q204=50 ;2ND SET-UP CLEARANCE
+  Q211=0 ;DWELL TIME AT DEPTH
+Q1 = Q200 + Q204
+END PGM QT MM`, { autoTools: true });
+  const last = q => { const row = r.qlog.filter(e => e[1] === q).pop(); return row ? row[2] : undefined; };
+  ok(last(200) === 2 && last(201) === -3 && last(204) === 50, 'Q200, Q201, Q204 are in the Q log as written (Q201 = -Q5): ' + [last(200), last(201), last(204)]);
+  ok(last(1) === 52, 'a later block reads them: Q1 = Q200 + Q204 = 52, got ' + last(1));
+  const at = r.qlog.find(e => e[1] === 200), def = r.blocks.findIndex(b => /CYCL DEF 200/.test(b.raw));
+  ok(at && r.exec[at[0]] === def, 'they change at the CYCL DEF block');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nALL MANUAL EXAMPLES PASS');
 process.exit(fails ? 1 : 0);

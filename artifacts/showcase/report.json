@@ -5,7 +5,7 @@
   "platform": "win32",
   "engine": {
     "path": "sim/engine/tnc_core.wasm via sim/engine.js",
-    "wasmSha256": "03abb6d6ab3048f6a47507e7589753153b374332b595f2a6cf530fc2c8059d9e",
+    "wasmSha256": "fc770394f0993a02f73ff017d1cc070691a388fa71cc96e9b61ed579d25e7d2b",
     "holderA": 100,
     "vice": true
   },

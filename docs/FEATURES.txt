@@ -9,8 +9,9 @@ Updated 2026-12-30
     display; what the current block assigned is marked. "--" = nothing
     assigned yet in this run. Two rows, more scroll inside. The control itself shows one Q at a time (Q key,
     manual p. 366): this line is the simulator's own aid, not a TNC screen.
-    Not in it: the input values of the cycles from 200 up (Q200=...), which
-    the engine does not report as assignments.
+    The input values of the cycles from 200 up (Q200=...) are in it: such a
+    definition assigns its Q parameters (manual 8.1, p. 204), and a later
+    block can read them.
   - CALL LBL n REP x/y in the listing counts down as it runs: the number
     behind the slash is the repeats left (p. 344). RESET brings the
     programmed text back.

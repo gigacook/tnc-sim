@@ -453,6 +453,20 @@ fn has_end_m(l: Option<&Vec<f64>>) -> bool { l.map(|l| l.iter().any(|m| *m == 2.
 
 /* ------------------------------------------------------------------ cycles */
 
+/// 8.1 (p. 204): "Fixed cycles with numbers 200 and over use Q parameters as transfer parameters": the lines of such a
+/// definition are Q assignments, so a later block reads them and the Q status shows them. In the order they are written.
+fn cycle_q_assign(st: &mut St, def: usize) {
+    if !(st.blocks[def].args.num("num").unwrap_or(f64::NAN) >= 200.0) { return; }
+    let mut set: Vec<(f64, f64)> = vec![];
+    for j in def + 1..st.blocks.len() {
+        let p = &st.blocks[j];
+        if p.kind == Kind::Blank || p.kind == Kind::Comment { continue; }
+        if p.kind != Kind::CyclParm { break; }
+        if p.args.truthy("dot") || (st.block_skip && p.args.truthy("skip")) { continue; }
+        if let (Some(q), Some(v)) = (p.args.num("q"), resolve_v(p.args.get("value"), &st.q)) { if q.is_finite() && v.is_finite() { set.push((q, v)); } }
+    }
+    for (q, v) in set { st.q.set(q, v); }
+}
 fn gather_cycle(st: &St, def: usize) -> Cycle {
     let b = &st.blocks[def];
     let num = b.args.num("num").unwrap_or(f64::NAN);
@@ -1734,6 +1748,7 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32, scope: Scope) {
             }
             Kind::CyclDef => {
                 let num = st.blocks[iu].args.num("num").unwrap_or(f64::NAN);
+                cycle_q_assign(st, iu);
                 if pattern_cycle(num) { let g = gather_cycle(st, iu); cycle_pattern(st, &g, iu); }
                 else {
                     let c = gather_cycle(st, iu); let cn = c.num;
@@ -1757,7 +1772,7 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32, scope: Scope) {
                 }
             }
             Kind::CyclParm => {}
-            Kind::TchProbe => { let g = gather_cycle(st, iu); run_probe(st, &g, iu); }
+            Kind::TchProbe => { cycle_q_assign(st, iu); let g = gather_cycle(st, iu); run_probe(st, &g, iu); }
             Kind::CyclCall => { apply_m(st, m.as_ref(), true); run_cycle(st, iu); apply_m(st, m.as_ref(), false); }
             Kind::Lbl => {}
             Kind::LblEnd => { if depth > 0 { return; } }
