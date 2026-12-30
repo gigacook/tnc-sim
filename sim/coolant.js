@@ -189,7 +189,7 @@ var TNC_COOLANT = (function () {
       let st = ev && ev.stock, gStock = ev && ev.gStock, root = ev && ev.partRoot;
       if (!st || !root) return;
       let w = st.x1 - st.x0, h = st.y1 - st.y0, n = q.grid, NX = w >= h ? n : Math.max(8, Math.round(n * w / h)), NY = h > w ? n : Math.max(8, Math.round(n * h / w));
-      P = { st: st, NX: NX, NY: NY, w: w, h: h, wet: new Float32Array(NX * NY), pool: new Float32Array(NX * NY), z: new Float32Array(NX * NY), sheets: [], edge: [new Float32Array(NX), new Float32Array(NX), new Float32Array(NY), new Float32Array(NY)], acc: 0, zAcc: 9 };
+      P = { st: st, NX: NX, NY: NY, w: w, h: h, wet: new Float32Array(NX * NY), pool: new Float32Array(NX * NY), z: new Float32Array(NX * NY), sheets: [], edge: [new Float32Array(NX), new Float32Array(NX), new Float32Array(NY), new Float32Array(NY)], acc: 0, zAcc: 9, dry: true };
       P.data = new Uint8Array(NX * NY * 4); P.tex = new THREE.DataTexture(P.data, NX, NY, THREE.RGBAFormat); P.tex.magFilter = P.tex.minFilter = THREE.LinearFilter; P.tex.needsUpdate = true;
       let U = { uWet: { value: P.tex }, uBox: { value: new THREE.Vector4(st.x0, st.y0, w, h) }, uTop: { value: st.z1 }, uMilk: { value: MILK }, uDark: { value: DARK }, uT: { value: 0 } };
       P.U = U;
@@ -375,7 +375,7 @@ var TNC_COOLANT = (function () {
       let sc = renderer.domElement.height / (2 * Math.tan((camera.fov || 40) * Math.PI / 360));
       steam.mat.uniforms.uScale.value = drops.mat.uniforms.uScale.value = mist.mat.uniforms.uScale.value = foam.mat.uniforms.uScale.value = sc;
       [steam.mesh, drops.mesh, mist.mesh, foam.mesh, air].forEach(function (m) { m.visible = show; });
-      if (P) { if (P.film) P.film.visible = show; P.table.visible = show; P.sheets.forEach(function (m) { m.visible = show; }); }
+      if (P) { let wet = show && !P.dry; if (P.film) P.film.visible = wet; P.table.visible = wet; P.sheets.forEach(function (m) { m.visible = wet; }); }
       let liquid = running && spinning && !!R.WET[kind], cutting = running && st.cutting && spinning && pos;
       /* the live verdict: switching = one tool's rough cuts both with and without liquid coolant */
       let z = window.TNC_ZONES ? TNC_ZONES.last : null;

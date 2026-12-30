@@ -132,6 +132,7 @@ MODULES = [
     ('chips.js',     'Chips and sparks from the force model: 7 shapes, trails, heat colours (P3 part 5)'),
     ('coolant-rules.js', 'Coolant right and wrong: Sandvik\'s rule, a source on every row (P3 part 6c)'),
     ('coolant.js',   'Coolant: 5 kinds, wet film, pools, sheet, steam, foam; feeds the zones (P3 part 6)'),
+    ('env-room.js',  'The room the metal reflects, ready made (scripts/env-room.mjs)'),
     ('look.js',      'Look: environment, antialiasing'),
     ('profile.js',   'User profile storage'),
     ('part.js',      'Part spec: target geometry, lettering, measured comparison (AI loop)'),

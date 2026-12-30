@@ -2305,6 +2305,22 @@ addEventListener('resize',resize);
 /* the holder as drawn: as set, but from above over a part that is small in the view it would cover all of the cut: an outline there */
 function holderAs(){ const v=SET?SET.get('holder'):'show'; return v==='show'&&S.view==='TOP'&&!S.cam&&S.partRect?'outline':v; }
 let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
+/* The first picture: a graphics driver needs up to 0.4 s for each kind of surface the first time ever, seconds in all, and a page that
+   waits for it answers nothing. So the programs of what is to be seen are asked for first, the view stays empty and the listing, the
+   keys and the position display work; the picture comes when they are there (or after 15 s, then it waits as any page does). What has
+   nothing to show yet (chips, drops) is left out of it and prepared after it, one object a frame. */
+let made=0, madeAt=0, later=null;                        // made: 0 nothing, 1 asked for, 2 picture shown, 3 all prepared
+const bare=o=>o.count===0||o.geometry?.drawRange.count===0, unready=()=>renderer.info.programs.filter(p=>!p.isReady()).length;
+function firstPicture(draw,now){
+  if(!UIAPI.prepare){ made=3; return draw(); }
+  if(!made){ if(!madeAt){ madeAt=now; const v=scene.children.filter(o=>o.visible&&!o.isLight); for(const o of v) o.visible=false; draw(); for(const o of v) o.visible=true; }
+    if(UIAPI.lit===false) return;
+    const seen=[]; scene.traverseVisible(o=>{ if(o.material&&!bare(o)) seen.push(o); }); UIAPI.prepare(seen); made=1; return; }
+  if(made===1&&unready()>3&&now-madeAt<15000) return;        // three are worth waiting for: a program from the browser's cache is quick to use, but late to say so
+  const off=[]; scene.traverseVisible(o=>{ if(o.material&&bare(o)) off.push(o); }); for(const o of off) o.visible=false; draw(); for(const o of off) o.visible=true;
+  if(made===1){ made=2; later=[]; scene.traverse(o=>{ if(o.material) later.push(o); }); }
+  else if(later.length) UIAPI.prepare([later.pop()]); else if(!unready()) made=3;
+}
 /* Drawn at all? An embedder that hides the frame (visibility:hidden, or inert: the Play shop keeps the one simulator mounted
    while the player walks the floor) gets no pixels from it, so the GL draw is skipped; the program, the clock and the
    plugins keep running. Same-origin only (frameElement); anywhere else, or standalone, it is shown. On a machine without a GPU
@@ -2365,11 +2381,12 @@ function tick(now){
   if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,holderAs(),THREE); if(CO) CO.set('holder',{visible:hs!=='none'}); }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
   const shown=frameShown();
   { const v=viewOf(); if(v!==viewWas){ viewWas=v; stirred=now; } }
-  const full=S.running||hmDirty||S.shake>0||now-stirred<=AWAKE;
+  const full=(made<3&&shown)||S.running||hmDirty||S.shake>0||now-stirred<=AWAKE;
   if(!full){ const l=lookOf(shown); if(l!==lookWas){ lookWas=l; moved=now; } }
   ticking=false;
   if(!full&&now-moved>AWAKE){ rest(BEAT); return; }
-  const draw=()=>{ if(!shown) return; if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
+  const pic=()=>{ if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
+  const draw=()=>{ if(shown) if(made<3) firstPicture(pic,now); else pic(); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;
     draw(); camera.position.copy(o); S.shake=Math.max(0,S.shake-dt*2.2); }
   else draw();
