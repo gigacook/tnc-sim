@@ -61,6 +61,7 @@ export async function newPage(browser, { width = 1440, height = 900, phone = fal
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept().catch(() => {}));
+  page.on('filechooser', () => {});                    // as long as someone listens, Playwright catches the file dialog; without it the next one is lost
   const cdp = await ctx.newCDPSession(page);
   /* a file:// page first: the page to measure then loads in this same process, already ahead in priority, and a CPU profile survives the navigation */
   await page.goto(BLANK); await ahead(ctx.browser());

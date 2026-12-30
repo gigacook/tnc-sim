@@ -7,7 +7,8 @@
  *   node scripts/perf/measure.mjs --list                   every id with its name
  *   node scripts/perf/compare.mjs <runA> <runB>            before and after
  *
- *   --runs N       samples per item (default 5; one warm-up run before them is thrown away)
+ *   --runs N       samples per item (default 5, an operation gets one more when that is odd: two rounds of three; a warm-up
+ *                  before each round is thrown away)
  *   --label NAME   the name of the run (default: the git branch)
  *   --suite a,b    only these: load size op steady engine web dev
  *   --gl gpu|soft  the PC's graphics card (default) or software WebGL (the flags of tests/ui/run.mjs, as in CI)
@@ -71,17 +72,35 @@ function add(mode, x) {
 }
 const save = (name, data) => { mkdirSync(DIR, { recursive: true }); writeFileSync(join(DIR, name), data); };
 
-/** one operation, `runs` times after a warm-up; a failure is an item without a number, never a silent gap */
-async function measureOp(mode, env, op, n = runs) {
-  const got = []; let error = null, again = false;
-  for (let i = -1; i < n; i++) {
-    try { const r = await timeOp(env, op, i); if (i >= 0) got.push(r); } catch (e) { error = String(e.message || e).split('\n')[0]; if (i > 0 || !got.length) break; }
-    if (i === n - 1 && !again && n > 2 && wild(got.map((r) => r.ms))) { again = true; n *= 2; }
-  }
+/** `n` samples of one operation after a warm-up that is thrown away, added to `got` ({runs, error}) */
+async function sample(env, op, n, got) {
+  for (let i = -1; i < n; i++) try { const r = await timeOp(env, op, i); if (i >= 0) got.runs.push(r); } catch (e) { got.error = String(e.message || e).split('\n')[0]; return; }
+}
+/** the item of what sample() took; a failure is a note, never a silent gap */
+function addOp(mode, op, { runs: got, error }) {
   if (!got.length) { notes.push(`${op.id}@${mode}: not measured: ${error}`); console.log(`  not measured: ${op.id}@${mode}: ${error}`); return; }
   if (error) notes.push(`${op.id}@${mode}: ${got.length} runs; then: ${error}`);
-  add(mode, { id: op.id, name: op.name, unit: 'ms', group: op.group || 'op', code: op.code, samples: got.map((r) => r.ms), info: { 'last thing to change': got[got.length - 1].last, ...(again ? { 'measured twice': 'the first samples were far apart' } : {}) },
+  add(mode, { id: op.id, name: op.name, unit: 'ms', group: op.group || 'op', code: op.code, samples: got.map((r) => r.ms), info: { 'last thing to change': got.at(-1).last },
     sub: { work: got.map((r) => r.work), handler: got.map((r) => r.handler), 'first frame': got.map((r) => r.first), shown: got.map((r) => r.shown ?? NaN) } });
+}
+/**
+ * Operations are sampled in two rounds, half of the runs each: what the PC does besides changes from minute to minute, and
+ * samples taken one after the other would all see the same moment and look surer than they are. Each kind of operation
+ * (op.seek, op.dialog ...) has a fresh page in each round, so an item does not depend on what was measured before it. What
+ * is still far apart after two rounds gets a third.
+ */
+async function rounds(mode, ops, fresh) {
+  const kinds = new Map(), got = new Map(ops.map((o) => [o, { runs: [], error: null }]));
+  for (const o of ops) { const k = o.id.split('.')[1] + (o.phone ? ' phone' : ''); kinds.set(k, [...(kinds.get(k) || []), o]); }
+  for (let round = 0; round < 3; round++) for (const list of kinds.values()) {
+    const todo = list.filter((o) => { const g = got.get(o); return round < 2 ? round === 0 || g.runs.length : runs > 2 && wild(g.runs.map((r) => r.ms)); });
+    if (!todo.length) continue;
+    const p = await fresh(todo[0]);
+    for (const o of todo) await sample(p, o, Math.ceil(runs / 2), got.get(o));
+    if (p.errors.length) notes.push(`page errors (${mode}, ${todo[0].id.split('.')[1]}): ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
+    await p.close();
+  }
+  for (const o of ops) addOp(mode, o, got.get(o));
 }
 
 const flameDone = new Set();
@@ -110,37 +129,29 @@ const safe = async (what, fn) => { await calm(what); try { await fn(); } catch (
 async function pass(gl, cpu, light) {
   const mode = gl + (cpu > 1 ? `-cpu${cpu}` : '');
   const t = { gl, cpu, mode, runs, want, light, flames: !opt['no-flame'], wantAny: (l) => l.some(want), add: (x) => add(mode, x), note: (s) => notes.push(s), save, path: (f) => { mkdirSync(DIR, { recursive: true }); return join(DIR, f); }, tick() {},
-    op: (env, op) => measureOp(mode, env, op).then(() => (gl === 'gpu' && cpu === 1 ? tail.push(op) : 0)), flame: (id, name, h) => { flames.push({ name: id === 'load' ? 'The load of the page, first visit' : 'One frame while a program runs', file: `${name}.html` }); shared.push({ id: id === 'load' ? 'load.cold' : id, mode, flame: `${name}.html`, hot: h }); } };
+    op: async (env, op) => { const got = { runs: [], error: null }; await sample(env, op, runs, got); addOp(mode, op, got); if (gl === 'gpu' && cpu === 1) tail.push(op); }, flame: (id, name, h) => { flames.push({ name: id === 'load' ? 'The load of the page, first visit' : 'One frame while a program runs', file: `${name}.html` }); shared.push({ id: id === 'load' ? 'load.cold' : id, mode, flame: `${name}.html`, hot: h }); } };
   const tail = [];
   if (suiteOn('load')) await safe(`load (${mode})`, () => load.run(t));
   if (!suiteOn('op') && !suiteOn('steady')) return;
-  const browser = await launch(gl), first = await simPage(browser, { cpu });
-  const facts = await first.page.evaluate(() => { const gl = __perf.ui.renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'), S = __perf.ui.state; return { renderer: d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : '?', names: { 426: Object.keys(S.pgms['426']), 430: Object.keys(S.pgms['430']) } }; });
+  const browser = await launch(gl), fresh = async (op) => { const p = await simPage(browser, op?.phone ? { cpu, width: 390, height: 844, phone: true } : { cpu }); await prepare(p.page); return p; };
+  const first = await fresh(), facts = await first.page.evaluate(() => { const gl = __perf.ui.renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'), S = __perf.ui.state; return { renderer: d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : '?', names: { 426: Object.keys(S.pgms['426']).filter((n) => !/^PERF_/.test(n)), 430: Object.keys(S.pgms['430']) } }; });
+  await first.close();
   machine.chrome = browser.version(); machine.graphics[gl] = facts.renderer;
   if (gl === 'gpu' && /swiftshader|software|basic render/i.test(facts.renderer)) notes.push('no graphics card in headless Chrome here: the "gpu" numbers are software rendering too');
   if (suiteOn('op')) {
-    const all = operations(facts.names), ops = all.filter((o) => want(o.id) && (!light || o.core || only));
-    let phone = null;
-    await prepare(first.page);
-    const envOf = async (op) => {
-      if (!op.phone) return first;
-      phone ||= await simPage(browser, { cpu, width: 390, height: 844, phone: true });
-      return phone;
-    };
-    for (const op of ops) await measureOp(mode, await envOf(op), op, runs);
-    /* flame graphs: what was asked for when it is a handful, else the slowest five */
+    const ops = operations(facts.names).filter((o) => want(o.id) && (!light || o.core || only));
+    await rounds(mode, ops, fresh);
+    /* flame graphs: what was asked for when it is a handful, else the slowest five, one compile and what is over budget */
     if (t.flames && (only || !light || opt.quick)) {
       const ranked = items.filter((x) => x.mode === mode && x.group === 'op').sort((a, b) => b.median - a.median).map((x) => ops.find((o) => o.id === x.id)).filter(Boolean);
-      const compile = ops.find((o) => o.id === 'op.open.NAMEPLATE');
-      for (const op of new Set([...(only && ops.length <= 6 ? ops : ranked.slice(0, 5)), ...(compile && (!light || opt.quick) ? [compile] : []), ...(!only ? overBudget(ranked, mode) : [])])) await flameOp(mode, await envOf(op), op);
+      const compile = ops.filter((o) => o.id === 'op.open.NAMEPLATE' && !only), picked = only && ops.length <= 6 ? ops : ranked.slice(0, 5), pages = {};
+      for (const op of new Set([...picked, ...compile, ...(only ? [] : overBudget(ranked, mode))])) { const k = op.phone ? 'phone' : 'desk'; pages[k] ||= await fresh(op); await flameOp(mode, pages[k], op); }
+      for (const p of Object.values(pages)) await p.close();
     }
-    for (const p of [first, phone]) if (p && p.errors.length) notes.push(`page errors during the operations (${mode}): ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
-    if (phone) await phone.close();
   }
-  await first.close();
   if (suiteOn('steady')) {
     await steady.run(t, browser);
-    if (t.flames && tail.length) { const p = await simPage(browser, { cpu }); await prepare(p.page); for (const op of only ? tail : tail.filter((o) => items.find((x) => x.key === `${o.id}@${mode}`)?.over)) await flameOp(mode, p, op); await p.close(); }
+    if (t.flames && tail.length) { const p = await fresh(); for (const op of only ? tail : tail.filter((o) => items.find((x) => x.key === `${o.id}@${mode}`)?.over)) await flameOp(mode, p, op); await p.close(); }
   }
   await browser.close();
 }

@@ -19,9 +19,9 @@
   const raf = window.requestAnimationFrame.bind(window), port = new MessageChannel(), queue = [], waiters = [];
   let stamp = -1, frame = null, op = null;
   window.requestAnimationFrame = (cb) => raf((t) => {
-    if (t !== stamp) { stamp = t; frame = { at: t, start: now(), js: 0, end: 0 }; queue.push(frame); port.port2.postMessage(0); }
+    if (t !== stamp) { stamp = t; frame = { at: t, start: now(), js: 0, ran: 0, end: 0 }; queue.push(frame); port.port2.postMessage(0); }
     const s = now(), f = frame;
-    try { cb(t); } finally { f.js += now() - s; }
+    try { cb(t); } finally { f.ran = now(); f.js += f.ran - s; }
   });
   port.port1.onmessage = () => {
     const f = queue.shift(); if (!f) return;
@@ -34,12 +34,13 @@
   P.frame = () => new Promise((ok) => { waiters.push(ok); requestAnimationFrame(() => {}); });
 
   /* ---------- what counts as a change ---------- */
-  /* text that moves on its own (clocks, the toast, the screen-reader line, the saved time, the labels that follow the tool) */
-  const OWN = '#runkv,#ovl-l,#ovl-r,#dro,#toast,#sr-live,#tip,#b-prof,#prof-saved,#uplist,#up-n,.tnc-callouts,.vlab,#zcard,#hdr-stat';
+  /* text that moves on its own: clocks, the toast, the screen-reader line, the labels that follow the tool, and the list and
+     count of saved programs, written again by the save 300 ms after a change */
+  const OWN = '#runkv,#ovl-l,#ovl-r,#dro,#toast,#sr-live,#tip,#b-prof,#prof-saved,#up-box,#tab-progs,#proj-t,.tnc-callouts,.vlab,#zcard,#hdr-stat';
   const own = (n) => { const e = n.nodeType === 1 ? n : n.parentElement; return !!(e && e.closest && e.closest(OWN)); };
-  let dirty = '';
+  let dirty = '', dirtyAt = 0;
   const nameOf = (n) => { const e = n.nodeType === 1 ? n : n.parentElement; return e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : e.classList && e.classList[0] ? '.' + e.classList[0] : '') : 'page'; };
-  const watch = new MutationObserver((l) => { if (dirty) return; const r = l.find((x) => !own(x.target)); if (r) dirty = nameOf(r.target) + (r.attributeName ? ' ' + r.attributeName : ''); });
+  const watch = new MutationObserver((l) => { const r = l.find((x) => !own(x.target)); if (r) { dirtyAt = now(); dirty ||= nameOf(r.target) + (r.attributeName ? ' ' + r.attributeName : ''); } });
   function scene() {
     const u = P.ui; if (!u) return '';
     const c = u.camera.position, k = u.renderer.domElement, s = u.state, g = P.stock && P.stock.geometry;
@@ -64,11 +65,14 @@
     };
     addEventListener(type, take, true);
     P.cancel = () => { removeEventListener(type, take, true); op = null; watch.disconnect(); };
+    const begun = (f) => { m.first = f.end; if (!m.handler || m.handler > f.start) m.handler = f.start; m.work += m.handler - m.in; };
     m.step = (f) => {
       if (f.start < m.in) return;
+      /* changed after this frame's own work was done (a file that was read, a timer): only the next frame shows it */
+      if (dirty && dirtyAt > f.ran) { m.frames++; m.work += f.end - f.start; still = 0; if (!m.first) begun(f); return; }
       const s = scene(), ready = !until || until(P.ui && P.ui.state), changed = dirty !== '' || s !== sig;
       const what = dirty || (s !== sig ? 'the 3-D view' : ''); dirty = ''; sig = s; m.frames++; m.work += f.end - f.start;
-      if (!m.first) { m.first = f.end; if (!m.handler || m.handler > f.start) m.handler = f.start; m.work += m.handler - m.in; }
+      if (!m.first) begun(f);
       if (changed || !m.settled || (until && !m.was && ready)) { m.settled = f.end; m.workAt = m.work; still = 0; if (changed) m.last = what; }
       else still++;
       m.was = ready;
