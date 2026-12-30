@@ -16,6 +16,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="https://gigacook.github.io/tnc-sim/shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://gigacook.github.io/tnc-sim/kit/brand.css">
+<link rel="stylesheet" href="https://gigacook.github.io/tnc-sim/kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -46,6 +47,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -84,7 +87,7 @@ gc-footer-bar { display: block; }
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-201">What should we know?</label>
               <textarea class="gc-textarea" id="gc-fb-201" name="body" rows="3" required aria-describedby="gc-fb-201-help"></textarea>
-              <p class="gc-help" id="gc-fb-201-help">Opens a new GitHub issue with the text filled in. Issues are public.</p>
+              <p class="gc-help" data-notice id="gc-fb-201-help">Becomes an open issue on GitHub: anyone can read it.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Send</button>
           </form>
@@ -108,6 +111,7 @@ gc-footer-bar { display: block; }
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="https://gigacook.github.io/tnc-sim/en/terms/#trademarks">Independent simulator, not affiliated with HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

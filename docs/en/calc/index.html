@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../kit/brand.css">
+<link rel="stylesheet" href="../../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -48,6 +49,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -73,7 +76,6 @@ gc-footer-bar { display: block; }
 .learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
 .learn-parts dd { margin: 0; color: var(--gc-ink-2); }
 pre.gc-code { max-width: 100%; }
-.gc-tm { color: var(--gc-muted); }
 .gc-sales__src { text-decoration: underline; }
 .gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
 .gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
@@ -84,17 +86,15 @@ pre.gc-code { max-width: 100%; }
 main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://gigacook.github.io/tnc-sim/en/calc/"}]}</script>
-
+<script type="module" src="../../kit/help.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="wrap"><a href="../../">TNC 426/430</a></div></header>
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/calc/" aria-current="page">Calculators</a></li></ol></nav>
-<h1>Calculators</h1>
-<p class="lead">Four calculators. The chip and force ones use the same formulas as the simulator; each page shows a worked example.</p>
+<div class="with-help"><h1>Calculators</h1><span class="help"><button type="button" popovertarget="about" aria-expanded="false" aria-controls="about" aria-describedby="about" aria-label="Explanation: Calculators"><span aria-hidden="true">?</span></button><span class="help-tip" id="about" popover>Four calculators. The chip and force ones use the same formulas as the simulator; each page shows a worked example.</span></span></div>
 <ul class="learn-list"><li><a href="cutting-speed/">Cutting speed and spindle speed</a></li><li><a href="feed/">Feed rate and feed per tooth</a></li><li><a href="chip-thickness/">Mean chip thickness</a></li><li><a href="power/">Cutting force, power and torque</a></li></ul>
-<p class="gc-help gc-tm">HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">
@@ -110,7 +110,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-115">What should we know?</label>
               <textarea class="gc-textarea" id="gc-fb-115" name="body" rows="3" required aria-describedby="gc-fb-115-help"></textarea>
-              <p class="gc-help" id="gc-fb-115-help">Opens a new GitHub issue with the text filled in. Issues are public.</p>
+              <p class="gc-help" data-notice id="gc-fb-115-help">Becomes an open issue on GitHub: anyone can read it.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Send</button>
           </form>
@@ -134,6 +134,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../../en/terms/#trademarks">Independent simulator, not affiliated with HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

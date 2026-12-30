@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../kit/brand.css">
+<link rel="stylesheet" href="../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -48,6 +49,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -73,7 +76,6 @@ gc-footer-bar { display: block; }
 .learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
 .learn-parts dd { margin: 0; color: var(--gc-ink-2); }
 pre.gc-code { max-width: 100%; }
-.gc-tm { color: var(--gc-muted); }
 .gc-sales__src { text-decoration: underline; }
 .gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
 .gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
@@ -84,15 +86,14 @@ pre.gc-code { max-width: 100%; }
 main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Klartext-ord","item":"https://gigacook.github.io/tnc-sim/klartext/"}]}</script>
-
+<script type="module" src="../kit/help.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Till innehållet</a>
 <header class="bar"><div class="wrap"><a href="../">TNC 426/430</a></div></header>
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/klartext/" aria-current="page">Klartext-ord</a></li></ol></nav>
-<h1>Klartext-ord</h1>
-<p class="lead">De block- och cykelord som simulatorns motor verkligen kör. Varje sida har ett helt program som motorn kör utan fel.</p>
+<div class="with-help"><h1>Klartext-ord</h1><span class="help"><button type="button" popovertarget="about" aria-expanded="false" aria-controls="about" aria-describedby="about" aria-label="Förklaring: Klartext-ord"><span aria-hidden="true">?</span></button><span class="help-tip" id="about" popover>De block- och cykelord som simulatorns motor verkligen kör. Varje sida har ett helt program som motorn kör utan fel.</span></span></div>
 <h2>Programramen</h2>
 <ul class="learn-list"><li><a href="begin-end-pgm/">BEGIN PGM / END PGM</a> <span class="gc-muted">programmets början och slut</span></li><li><a href="blk-form/">BLK FORM</a> <span class="gc-muted">råämnet</span></li></ul>
 <h2>Verktyg</h2>
@@ -119,7 +120,6 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
 <ul class="learn-list"><li><a href="cycle-220/">CYCL DEF 220 POLAR PATTERN</a></li><li><a href="cycle-221/">CYCL DEF 221 CARTESIAN PATTERN</a></li></ul>
 <h2>Cykler (CYCL DEF): Ytfräsning</h2>
 <ul class="learn-list"><li><a href="cycle-230/">CYCL DEF 230 MULTIPASS MILLING</a></li><li><a href="cycle-231/">CYCL DEF 231 RULED SURFACE</a></li></ul>
-<p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">
@@ -135,7 +135,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-26">Vad ska vi veta?</label>
               <textarea class="gc-textarea" id="gc-fb-26" name="body" rows="3" required aria-describedby="gc-fb-26-help"></textarea>
-              <p class="gc-help" id="gc-fb-26-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+              <p class="gc-help" data-notice id="gc-fb-26-help">Blir ett öppet ärende på GitHub: alla kan läsa det.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
           </form>
@@ -159,6 +159,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../terms/#trademarks">Fristående simulator, inte knuten till HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

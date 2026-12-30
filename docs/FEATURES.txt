@@ -1,6 +1,23 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
 Updated 2026-12-30
 
+2026-12-30: INTERFACE STANDARD, WEB APP, PLAY AND SITE (docs/UI-STANDARD.md;
+web/src/controls.css, web/src/lib/help.ts, web/src/components/Help.tsx).
+  - Explanations sit behind one "?" in the web app, Play and the static
+    pages: hover, focus or tap opens it; ESC or a tap elsewhere closes it.
+  - One choice (tiles), one switch, tabs in one row that scrolls, a button
+    grid without an orphan. Key hints show only with a keyboard or mouse.
+  - The signed-in pages are in Swedish, English and Serbian and follow the
+    language stored by the simulator's Settings. Server and interpreter
+    messages stay English.
+  - Library: search, New program, Import and Projects on top; one card open
+    at a time. Program: the version note is in the Versions tab. Account
+    holds Sign out and the interpreter build.
+  - Play: language and sound are set only in the workshop computer.
+  - News: an index newest first, one post per version with diagrams and
+    charts, and a speed post (web/src/kit-tnc/news.ts).
+  Tests: node tests/e2e/standard.mjs (357 screens, 62 surfaces).
+
 2026-12-30: RUN CONTROL, Q PARAMETERS, REPEATS (sim/ui.js).
   - Q line above the 3-D view in TEST, SINGLE-BLOCK and FULL-RUN: every Q
     parameter the program uses with its value where the run stands, and the

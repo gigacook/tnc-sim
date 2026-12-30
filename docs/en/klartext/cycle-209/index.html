@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../../../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../../kit/brand.css">
+<link rel="stylesheet" href="../../../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -48,6 +49,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -73,7 +76,6 @@ gc-footer-bar { display: block; }
 .learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
 .learn-parts dd { margin: 0; color: var(--gc-ink-2); }
 pre.gc-code { max-width: 100%; }
-.gc-tm { color: var(--gc-muted); }
 .gc-sales__src { text-decoration: underline; }
 .gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
 .gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
@@ -84,7 +86,7 @@ pre.gc-code { max-width: 100%; }
 main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
 </style>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Klartext words","item":"https://gigacook.github.io/tnc-sim/en/klartext/"},{"@type":"ListItem","position":3,"name":"CYCL DEF 209 TAPPING W/ CHIP BRKG","item":"https://gigacook.github.io/tnc-sim/en/klartext/cycle-209/"}]},{"@context":"https://schema.org","@type":"LearningResource","name":"CYCL DEF 209 TAPPING W/ CHIP BRKG","description":"Rigid tapping that backs off a little at set depths to break the chips. With a program that runs on the simulator.","url":"https://gigacook.github.io/tnc-sim/en/klartext/cycle-209/","inLanguage":"en","learningResourceType":"Klartext cycle","teaches":["Klartext cycle 209 TAPPING W/ CHIP BRKG"],"isAccessibleForFree":true}]</script>
-
+<script type="module" src="../../../kit/help.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -92,10 +94,9 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/klartext/">Klartext words</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/klartext/cycle-209/" aria-current="page">CYCL DEF 209 TAPPING W/ CHIP BRKG</a></li></ol></nav>
 <h1>CYCL DEF 209 TAPPING W/ CHIP BRKG</h1>
-<p class="lead">Rigid tapping that backs off a little at set depths to break the chips.</p>
+<p class="lead" data-lead>Rigid tapping that backs off a little at set depths to break the chips.</p>
 <p><span class="gc-tag">Tapping and threads</span></p>
-<h2>Parameters in the example</h2>
-<p>The names are the control's own labels, as the simulator's dialog shows them. The values are the example's.</p>
+<div class="with-help"><h2>Parameters in the example</h2><span class="help"><button type="button" popovertarget="about-params" aria-expanded="false" aria-controls="about-params" aria-describedby="about-params" aria-label="Explanation: Parameters in the example"><span aria-hidden="true">?</span></button><span class="help-tip" id="about-params" popover>The names are the control&#39;s own labels, as the simulator&#39;s dialog shows them. The values are the example&#39;s.</span></span></div>
 <table class="gc-table learn-table"><thead><tr><th scope="col">Q</th><th scope="col">Label</th><th scope="col" class="num">Example value</th></tr></thead><tbody>
 <tr><th scope="row">Q200</th><td>SET-UP CLEARANCE</td><td class="num">2</td></tr>
 <tr><th scope="row">Q201</th><td>DEPTH</td><td class="num">-20</td></tr>
@@ -106,8 +107,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
 <tr><th scope="row">Q256</th><td>DIST FOR CHIP BRKNG</td><td class="num">0.2</td></tr>
 <tr><th scope="row">Q336</th><td>ANGLE OF SPINDLE</td><td class="num">0</td></tr>
 </tbody></table>
-<h2>Example</h2>
-<p>A whole program with the cycle defined from the example values. The simulator's engine runs it with no error.</p>
+<div class="with-help"><h2>Example</h2><span class="help"><button type="button" popovertarget="about-example" aria-expanded="false" aria-controls="about-example" aria-describedby="about-example" aria-label="Explanation: Example"><span aria-hidden="true">?</span></button><span class="help-tip" id="about-example" popover>A whole program with the cycle defined from the example values. The simulator&#39;s engine runs it with no error.</span></span></div>
 <pre class="gc-code" data-example="cycle-209"><code>BEGIN PGM C209 MM
 BLK FORM 0.1 Z X+0 Y+0 Z-40
 BLK FORM 0.2 X+100 Y+100 Z+0
@@ -126,7 +126,6 @@ CYCL DEF 209 TAPPING W/ CHIP BRKG
 L X+50 Y+50 R0 FMAX M99
 END PGM C209 MM</code></pre>
 <p class="go"><a href="../../../sim/">Open the simulator and type it in</a></p>
-<p class="gc-help gc-tm">HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">
@@ -142,7 +141,7 @@ END PGM C209 MM</code></pre>
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-180">What should we know?</label>
               <textarea class="gc-textarea" id="gc-fb-180" name="body" rows="3" required aria-describedby="gc-fb-180-help"></textarea>
-              <p class="gc-help" id="gc-fb-180-help">Opens a new GitHub issue with the text filled in. Issues are public.</p>
+              <p class="gc-help" data-notice id="gc-fb-180-help">Becomes an open issue on GitHub: anyone can read it.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Send</button>
           </form>
@@ -166,6 +165,7 @@ END PGM C209 MM</code></pre>
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../../../en/terms/#trademarks">Independent simulator, not affiliated with HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

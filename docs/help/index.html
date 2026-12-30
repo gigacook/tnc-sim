@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../kit/brand.css">
+<link rel="stylesheet" href="../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -48,6 +49,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -73,10 +76,8 @@ gc-footer-bar { display: block; }
 <h2>Kom igång</h2>
 <p>Simulatorn är en HEIDENHAIN TNC 426/430 i webbläsaren. Öppna den, skriv ett Klartext-program och tryck Start. Den fungerar också som en enda HTML-fil utan nät och utan konto.</p>
 <h2>Konto</h2>
-<p>Du behöver inget konto för att köra simulatorn. Ett konto behövs bara för att spara jobb och prov. På den här sidan bor kontot i din webbläsare: exportera din sparfil om du byter dator eller rensar webbläsaren. På en egen TNC-server är kontot serverns.</p>
+<p>Du behöver inget konto för att köra simulatorn, bara för att spara jobb och prov. Frågor om kontot och sparfilen har svar på kontosidan.</p>
 <p class="go"><a href="../account/">Öppna kontot</a></p>
-<h2>Sparfil</h2>
-<p>Sparfilen är en JSON-fil, låst med ett lösenord du väljer. Den läses in i ett annat konto utan att något skrivs över.</p>
 <h2 id="contact">Kontakt</h2>
 <p>Synpunkter och frågor går till projektets ärendelista på GitHub, som är öppen för alla att läsa: <a href="https://github.com/gigacook/tnc-sim/issues/new">skriv ett ärende</a>. Skriv inga personuppgifter där.</p>
 </main>
@@ -94,7 +95,7 @@ gc-footer-bar { display: block; }
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-1">Vad ska vi veta?</label>
               <textarea class="gc-textarea" id="gc-fb-1" name="body" rows="3" required aria-describedby="gc-fb-1-help"></textarea>
-              <p class="gc-help" id="gc-fb-1-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+              <p class="gc-help" data-notice id="gc-fb-1-help">Blir ett öppet ärende på GitHub: alla kan läsa det.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
           </form>
@@ -118,6 +119,7 @@ gc-footer-bar { display: block; }
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../terms/#trademarks">Fristående simulator, inte knuten till HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

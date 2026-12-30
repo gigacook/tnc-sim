@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../kit/brand.css">
+<link rel="stylesheet" href="../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -48,6 +49,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -102,7 +105,6 @@ gc-sales { display: block; }
 .learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
 .learn-parts dd { margin: 0; color: var(--gc-ink-2); }
 pre.gc-code { max-width: 100%; }
-.gc-tm { color: var(--gc-muted); }
 .gc-sales__src { text-decoration: underline; }
 .gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
 .gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
@@ -111,6 +113,7 @@ pre.gc-code { max-width: 100%; }
 @media (max-width: 40rem) { .gc-cert__kv > div { grid-template-columns: 1fr; gap: var(--gc-space-1); } }
 .gc-cert__status { padding: var(--gc-space-3) var(--gc-space-4); border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-md); background: var(--gc-surface); }
 main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+@media (min-width: 40rem) { .gc-sales__roles > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 </style>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"TNC 426/430-simulatorn","item":"https://gigacook.github.io/tnc-sim/sales/"}]},{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TNC 426/430 simulator","description":"Vem TNC 426/430-simulatorn är för, vad den kostar och vad som ingår.","url":"https://gigacook.github.io/tnc-sim/","applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":"sv","offers":{"@type":"Offer","price":"0.00","priceCurrency":"SEK"}}]</script>
 
@@ -159,9 +162,9 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
   <section class="gc-sales__sec gc-sales__sources" aria-labelledby="gc-sales-src" data-sources><h2 id="gc-sales-src">Källor</h2><ol class="go"><li><a href="https://www.bls.gov/ooh/production/machinists-and-tool-and-die-makers.htm" rel="noopener">US Bureau of Labor Statistics, Occupational Outlook Handbook: Machinists and Tool and Die Makers (på engelska)</a></li>
 <li><a href="#gc-sales-note">Priser satta av tillverkaren</a></li>
 <li><a href="#gc-sales-note">Planinnehåll satt av tillverkaren</a></li></ol>
-    <p class="gc-help" id="gc-sales-note">Priser och planinnehåll sätts av tillverkaren av tnc-sim: det är priserna du betalar.</p></section>
+    <p class="note" id="gc-sales-note">Priser och planinnehåll sätts av tillverkaren av tnc-sim: det är priserna du betalar.</p></section>
 </div><section class="gc-learn" aria-labelledby="gc-learn-h"><h2 id="gc-learn-h">Lär dig Klartext</h2>
-<ul class="learn-list"><li><a href="../material/">Material</a></li><li><a href="../klartext/">Klartext-ord</a></li><li><a href="../calc/">Kalkylatorer</a></li></ul></section><p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>
+<ul class="learn-list"><li><a href="../material/">Material</a></li><li><a href="../klartext/">Klartext-ord</a></li><li><a href="../calc/">Kalkylatorer</a></li></ul></section>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">
@@ -177,7 +180,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-9">Vad ska vi veta?</label>
               <textarea class="gc-textarea" id="gc-fb-9" name="body" rows="3" required aria-describedby="gc-fb-9-help"></textarea>
-              <p class="gc-help" id="gc-fb-9-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+              <p class="gc-help" data-notice id="gc-fb-9-help">Blir ett öppet ärende på GitHub: alla kan läsa det.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
           </form>
@@ -201,6 +204,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../terms/#trademarks">Fristående simulator, inte knuten till HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../../../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../../kit/brand.css">
+<link rel="stylesheet" href="../../../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -48,6 +49,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -73,7 +76,6 @@ gc-footer-bar { display: block; }
 .learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
 .learn-parts dd { margin: 0; color: var(--gc-ink-2); }
 pre.gc-code { max-width: 100%; }
-.gc-tm { color: var(--gc-muted); }
 .gc-sales__src { text-decoration: underline; }
 .gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
 .gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
@@ -84,7 +86,7 @@ pre.gc-code { max-width: 100%; }
 main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
 </style>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Klartext words","item":"https://gigacook.github.io/tnc-sim/en/klartext/"},{"@type":"ListItem","position":3,"name":"FN 0 to FN 5: arithmetic on Q parameters","item":"https://gigacook.github.io/tnc-sim/en/klartext/fn-arith/"}]},{"@context":"https://schema.org","@type":"LearningResource","name":"FN 0 to FN 5: arithmetic on Q parameters","description":"The FN functions 0 to 5 do one calculation each and store the result in a Q parameter: assign, add, subtract, multiply, divide and square root. With a…","url":"https://gigacook.github.io/tnc-sim/en/klartext/fn-arith/","inLanguage":"en","learningResourceType":"Klartext word","teaches":["Klartext FN 0 to FN 5"],"isAccessibleForFree":true}]</script>
-
+<script type="module" src="../../../kit/help.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -92,12 +94,11 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/klartext/">Klartext words</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/klartext/fn-arith/" aria-current="page">FN 0 to FN 5: arithmetic on Q parameters</a></li></ol></nav>
 <h1>FN 0 to FN 5: arithmetic on Q parameters</h1>
-<p class="lead">The FN functions 0 to 5 do one calculation each and store the result in a Q parameter: assign, add, subtract, multiply, divide and square root.</p>
+<p class="lead" data-lead>The FN functions 0 to 5 do one calculation each and store the result in a Q parameter: assign, add, subtract, multiply, divide and square root.</p>
 <h2>The words in the block</h2>
 <dl class="learn-parts"><div><dt><code>FN 0: Q1 = +50</code></dt><dd>assign</dd></div><div><dt><code>FN 1: Q2 = +Q1 + +10</code></dt><dd>add: 60</dd></div><div><dt><code>FN 2: Q3 = +Q2 - +20</code></dt><dd>subtract: 40</dd></div><div><dt><code>FN 3: Q4 = +Q3 * +2</code></dt><dd>multiply: 80</dd></div><div><dt><code>FN 4: Q5 = +Q4 DIV +4</code></dt><dd>divide: 20</dd></div><div><dt><code>FN 5: Q6 = SQRT +16</code></dt><dd>square root: 4</dd></div></dl>
 
-<h2>Example</h2>
-<p>A whole program. The simulator's engine runs it with no error.</p>
+<div class="with-help"><h2>Example</h2><span class="help"><button type="button" popovertarget="about-example" aria-expanded="false" aria-controls="about-example" aria-describedby="about-example" aria-label="Explanation: Example"><span aria-hidden="true">?</span></button><span class="help-tip" id="about-example" popover>A whole program. The simulator&#39;s engine runs it with no error.</span></span></div>
 <pre class="gc-code" data-example="fn-arith"><code>BEGIN PGM FNARITH MM
 BLK FORM 0.1 Z X+0 Y+0 Z-40
 BLK FORM 0.2 X+100 Y+100 Z+0
@@ -114,7 +115,6 @@ L X+Q5 Y+Q6 R0 FMAX
 L Z+50 R0 FMAX M2
 END PGM FNARITH MM</code></pre>
 <p class="go"><a href="../../../sim/">Open the simulator and type it in</a></p>
-<p class="gc-help gc-tm">HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">
@@ -130,7 +130,7 @@ END PGM FNARITH MM</code></pre>
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-146">What should we know?</label>
               <textarea class="gc-textarea" id="gc-fb-146" name="body" rows="3" required aria-describedby="gc-fb-146-help"></textarea>
-              <p class="gc-help" id="gc-fb-146-help">Opens a new GitHub issue with the text filled in. Issues are public.</p>
+              <p class="gc-help" data-notice id="gc-fb-146-help">Becomes an open issue on GitHub: anyone can read it.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Send</button>
           </form>
@@ -154,6 +154,7 @@ END PGM FNARITH MM</code></pre>
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../../../en/terms/#trademarks">Independent simulator, not affiliated with HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../../../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../../kit/brand.css">
+<link rel="stylesheet" href="../../../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -48,6 +49,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -73,7 +76,6 @@ gc-footer-bar { display: block; }
 .learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
 .learn-parts dd { margin: 0; color: var(--gc-ink-2); }
 pre.gc-code { max-width: 100%; }
-.gc-tm { color: var(--gc-muted); }
 .gc-sales__src { text-decoration: underline; }
 .gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
 .gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
@@ -95,15 +97,14 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
 </style>
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Calculators","item":"https://gigacook.github.io/tnc-sim/en/calc/"},{"@type":"ListItem","position":3,"name":"Feed rate and feed per tooth","item":"https://gigacook.github.io/tnc-sim/en/calc/feed/"}]},{"@context":"https://schema.org","@type":"LearningResource","name":"Feed rate and feed per tooth","description":"Turn the feed per tooth into the table feed F in mm/min for the program, and back.","url":"https://gigacook.github.io/tnc-sim/en/calc/feed/","inLanguage":"en","learningResourceType":"calculator","teaches":["Feed rate and feed per tooth"],"isAccessibleForFree":true}]</script>
 <script type="module" src="../../../kit/calc.js"></script>
+<script type="module" src="../../../kit/help.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="wrap"><a href="../../../">TNC 426/430</a></div></header>
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/calc/">Calculators</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/calc/feed/" aria-current="page">Feed rate and feed per tooth</a></li></ol></nav>
-<h1>Feed rate and feed per tooth</h1>
-<p class="lead">Turn the feed per tooth into the table feed F in mm/min for the program, and back.</p>
-<p>The F word of an L block is the table feed vf in mm/min. It follows from the feed per tooth fz, the number of teeth z and the spindle speed n: vf = fz × z × n.</p>
+<div class="with-help"><h1>Feed rate and feed per tooth</h1><span class="help"><button type="button" popovertarget="about" aria-expanded="false" aria-controls="about" aria-describedby="about" aria-label="Explanation: Feed rate and feed per tooth"><span aria-hidden="true">?</span></button><span class="help-tip" id="about" popover>Turn the feed per tooth into the table feed F in mm/min for the program, and back.</span></span></div>
 <form class="gc-calc" data-calc="feed" novalidate>
 <h2>From feed per tooth to table feed</h2>
 
@@ -136,13 +137,14 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
 </dl>
 <p class="note" data-unknown hidden>Enter positive numbers.</p>
 </form>
+<h2>How it is worked out</h2>
+<p>The F word of an L block is the table feed vf in mm/min. It follows from the feed per tooth fz, the number of teeth z and the spindle speed n: vf = fz × z × n.</p>
 <h2>A worked example</h2>
 <p>fz = 0.05 mm, z = 3 teeth, n = 3000 rpm: vf = 0.05 × 3 × 3000 = 450.0 mm/min, so the block says F450.</p>
 <p>vf = 450 mm/min, z = 3, n = 3000 rpm: fz = 450 / (3 × 3000) = 0.0500 mm.</p>
 <h2>Where the formulas come from</h2>
 <ul class="go"><li><a href="https://www.sandvik.coromant.com/en-gb/knowledge/machining-formulas-definitions/milling-formulas-definitions" rel="noopener">Sandvik Coromant, milling formulas</a></li></ul>
 <p>These are textbook starting points for a simulator and for learning. For a real job take the speeds, feeds and limits from your tool maker and your machine.</p>
-<p class="gc-help gc-tm">HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">
@@ -158,7 +160,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-198">What should we know?</label>
               <textarea class="gc-textarea" id="gc-fb-198" name="body" rows="3" required aria-describedby="gc-fb-198-help"></textarea>
-              <p class="gc-help" id="gc-fb-198-help">Opens a new GitHub issue with the text filled in. Issues are public.</p>
+              <p class="gc-help" data-notice id="gc-fb-198-help">Becomes an open issue on GitHub: anyone can read it.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Send</button>
           </form>
@@ -182,6 +184,7 @@ main h3 { margin: 0; font: 600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-f
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../../../en/terms/#trademarks">Independent simulator, not affiliated with HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>

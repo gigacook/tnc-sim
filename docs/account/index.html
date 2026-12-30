@@ -19,6 +19,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../kit/brand.css">
+<link rel="stylesheet" href="../kit/controls.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
@@ -49,6 +50,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -61,6 +64,7 @@ gc-footer-bar { display: block; }
 .gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
 .gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
 .gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+gc-account-help { display: block; margin-top: var(--gc-space-6); }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Konto","item":"https://gigacook.github.io/tnc-sim/account/"}]}</script>
 <script type="module" src="../kit/account.js"></script>
@@ -87,7 +91,7 @@ gc-footer-bar { display: block; }
             <div class="gc-field">
               <label class="gc-label" for="gc-fb-12">Vad ska vi veta?</label>
               <textarea class="gc-textarea" id="gc-fb-12" name="body" rows="3" required aria-describedby="gc-fb-12-help"></textarea>
-              <p class="gc-help" id="gc-fb-12-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+              <p class="gc-help" data-notice id="gc-fb-12-help">Blir ett öppet ärende på GitHub: alla kan läsa det.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
           </form>
@@ -111,6 +115,7 @@ gc-footer-bar { display: block; }
     </nav>
   </div>
   <div class="gc-footer__bottom">
+    <p><a href="../terms/#trademarks">Fristående simulator, inte knuten till HEIDENHAIN</a></p>
     <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
     <p>&copy; 2026 TNC 426/430</p>
   </div>
