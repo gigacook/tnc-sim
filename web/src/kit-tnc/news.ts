@@ -271,6 +271,7 @@ export const NEWS_CSS = `
 .news-meta{color:var(--gc-ink-2);margin:0}
 .news-meta b{color:var(--gc-ink)}
 .news li{margin:0 0 var(--gc-space-2)}
+.news li a,.nf a{text-decoration:underline}
 .news-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none}
 .news-list li{border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-2)}
 .news-list h2{margin:0}
