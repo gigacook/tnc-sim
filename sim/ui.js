@@ -2356,7 +2356,7 @@ function tick(now){
     if(!seek(nt,true)){ if(!S.stepTo) syncExec();        // one block: it stays highlighted to its end
       const sg=S.segs[segAt(S.t)]; if(sg?.tool&&!tc) S.inSpindle=sg.tool;
       if(tc) handHold(tc); else if(nt>=end-1e-9){ if(S.stepTo) stepDone(S.stepTo.k); else programEnd('PROGRAM END · M2'); } } }
-  if(hmDirty){ paintAcc+=dt; if(paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
+  if(hmDirty){ paintAcc+=dt; if(!S.running||paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
   if(gPath){ const n=S.segs.length?segAt(S.t)+1:0; gPath.geometry.setDrawRange(0,S.t>0?n*2:0); }
   renderDro(now);
   S.turning=!!S.seg?.spindle&&(S.running||S.t>0&&S.t<S.total-1e-6);      // before the first block and after M2 the spindle stands still
