@@ -1,5 +1,12 @@
 # the showcase programs are hashed in examples/showcase/manifest.json over their LF text; check them out with LF on every OS
 examples/showcase/*.H text eol=lf
-# the built single-file simulator and its public copy are hashed and diffed as LF text; check them out with LF on every OS
+# build output is written with LF (build.py, scripts/build-site.mjs, tests/showcase.js), hashed and diffed; check it out with LF on
+# every OS, or a rebuild shows files as changed that are not and tests/learn.test.mjs fails
 /index.html text eol=lf
-/docs/index.html text eol=lf
+/docs/**/*.html text eol=lf
+/docs/**/*.js text eol=lf
+/docs/**/*.css text eol=lf
+/docs/robots.txt text eol=lf
+/docs/sitemap.xml text eol=lf
+/examples/showcase/manifest.json text eol=lf
+/artifacts/showcase/report.json text eol=lf
