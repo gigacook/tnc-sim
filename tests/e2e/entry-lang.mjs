@@ -27,7 +27,7 @@ try {
   c.ok((await rows(p)).every((n) => n === 1), 'English subheaders are one row at 1280 px', (await rows(p)).join(','));
   c.ok((await p.getAttribute('.langs button[data-set="en"]', 'aria-pressed')) === 'true' && (await p.getAttribute('html', 'lang')) === 'en', 'aria-pressed and html lang follow the choice');
   await p.reload();
-  c.ok((await shown(p))[0].startsWith('The control'), 'the choice is remembered after a reload');
+  c.ok((await shown(p))[0] === en[0], 'the choice is remembered after a reload: the English short line is still shown', (await shown(p))[0]);
   await ctx.close();
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
   const q = await phone.newPage();
@@ -35,4 +35,4 @@ try {
   c.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone 390 px: no sideways scroll');
   await phone.close();
 } finally { await browser.close(); await site.close?.(); }
-c.done();
+process.exit(c.done());

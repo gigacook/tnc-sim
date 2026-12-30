@@ -66,4 +66,4 @@ try {
   await browser.close();
   await site.close();
 }
-c.done();
+process.exit(c.done());
