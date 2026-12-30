@@ -1,4 +1,5 @@
-// news.ts - the site's news page: what the newest version holds, what is being worked on, and the version history.
+// news.ts - the site's news: an index (posts newest first, then the version history), one post per version with its
+// diagrams and charts, and the speed post (what is measured, what is gained, what is next).
 // Pure data, Swedish and English, read by pages.ts. The newest entry's version must be the version in the root
 // package.json (scripts/build-kit-pages.mjs stops when it is not). Nothing is a release before 1.0.
 // Rule 7: no personal names here. The machinist who tests on a real TNC 430 is "the operator".
@@ -58,8 +59,8 @@ export const NEWS: Entry[] = [
             en: '<b>Accessibility in the simulator itself.</b> The test still finds faults there, among them that the arrow keys in the listing are not spoken and that rapid and feed lines differ only by colour.',
           },
           {
-            sv: '<b>Fart.</b> Allt som tar tid mäts, från laddningen till varje knapptryckning, och rättas i storleksordning.',
-            en: '<b>Speed.</b> Everything that takes time is being measured, from the load to every key press, and fixed biggest first.',
+            sv: '<b>Fart.</b> Allt som tar tid mäts och rättas, störst först. Det har en egen sida: <a href="../speed/">Fart: mätt, rättat, mätt igen</a>.',
+            en: '<b>Speed.</b> Everything that takes time is measured and fixed, biggest first. It has its own page: <a href="../speed/">Speed: measured, fixed, measured again</a>.',
           },
         ],
       },
@@ -111,22 +112,6 @@ export const NEWS: Entry[] = [
             en: '<b>A small part fills the picture.</b> A 28 mm blank takes 24 % of the 3-D view, before 7 %.',
           },
           {
-            sv: '<b>Stora program går mer än dubbelt så fort.</b> Ett program på 176 000 block: 16,0 s blev 7,2 s. Alla 2 829 riktiga program i testsamlingen ger exakt samma resultat som förut.',
-            en: '<b>Big programs compile more than twice as fast.</b> A program of 176,000 blocks: 16.0 s became 7.2 s. All 2,829 real programs in the test collection give exactly the same result as before.',
-          },
-          {
-            sv: '<b>SL-fickor</b> räknas ungefär 40 % fortare (410 ms blev 250 ms), med samma resultat.',
-            en: '<b>SL pockets</b> compile about 40 % faster (410 ms became 250 ms), with the same result.',
-          },
-          {
-            sv: '<b>Servern</b> skickar simulatorsidan på 1,6 ms i stället för 90 ms, och en omladdning hämtar ingenting i stället för 950 kB.',
-            en: '<b>The server</b> sends the simulator page in 1.6 ms instead of 90 ms, and a reload fetches nothing instead of 950 kB.',
-          },
-          {
-            sv: '<b>Sidan är 153 kB mindre</b> (2,91 MB blev 2,76 MB): bara de delar av 3D-biblioteket som används följer med.',
-            en: '<b>The page is 153 kB smaller</b> (2.91 MB became 2.76 MB): only the parts of the 3-D library that are used come along.',
-          },
-          {
             sv: '<b>Fel inloggning</b> säger nu "fel e-post eller lösenord" i stället för "logga in först".',
             en: '<b>A failed sign-in</b> now says "wrong e-mail or password" instead of "sign in first".',
           },
@@ -150,49 +135,243 @@ export const HISTORY: Past[] = [
   { version: '0.1', date: '2026-09-21', what: { sv: 'Skämtet: en TNC 426 som svävar i rymden.', en: 'The joke: a TNC 426 floating in space.' } },
 ];
 
+// ---- figures: charts and diagrams, plain HTML and SVG, colours from the brand's tokens only ----
+
+const n = (v: number, lang: Lang, d = 1) => v.toFixed(d).replace('.', lang === 'sv' ? ',' : '.').replace(/[.,]0+$/, '');
+
+interface Pair { title: T; unit: string; before: number; after: number; digits?: number; note?: T }
+const BEFORE: T = { sv: 'Förut', en: 'Before' };
+const NOW: T = { sv: 'Nu', en: 'Now' };
+
+/** One measure before and now: two bars on one scale, each with its value written out. */
+function pair(p: Pair, lang: Lang): string {
+  const max = Math.max(p.before, p.after) || 1;
+  const row = (k: string, v: number, cls: string) => `<div class="nf-row"><span class="nf-k">${k}</span><span class="nf-track"><span class="nf-bar ${cls}" style="width:${(100 * v / max).toFixed(1)}%"></span></span><span class="nf-v">${n(v, lang, p.digits ?? 1)} ${p.unit}</span></div>`;
+  const label = `${p.title[lang]}: ${BEFORE[lang].toLowerCase()} ${n(p.before, lang, p.digits ?? 1)} ${p.unit}, ${NOW[lang].toLowerCase()} ${n(p.after, lang, p.digits ?? 1)} ${p.unit}`;
+  return `<figure class="nf"><figcaption>${p.title[lang]}</figcaption>
+<div class="nf-bars" role="img" aria-label="${label}">
+${row(BEFORE[lang], p.before, 'nf-before')}
+${row(NOW[lang], p.after, 'nf-now')}
+</div>${p.note ? `<p class="nf-note">${p.note[lang]}</p>` : ''}</figure>`;
+}
+
+interface Over { what: T; value: number; goal: number; unit: string; digits?: number }
+/** Measured values against their goal, as "times the goal": one scale, the goal drawn as a line at 1. */
+function over(title: T, rows: Over[], lang: Lang): string {
+  const max = Math.max(...rows.map((r) => r.value / r.goal));
+  const goal: T = { sv: 'mål', en: 'goal' };
+  const times: T = { sv: 'gånger målet', en: 'times the goal' };
+  const body = rows.map((r) => {
+    const x = r.value / r.goal;
+    return `<div class="nf-orow"><span class="nf-k">${r.what[lang]}</span><span class="nf-track nf-goal" style="--goal:${(100 / max).toFixed(2)}%"><span class="nf-bar nf-now" style="width:${(100 * x / max).toFixed(1)}%"></span></span><span class="nf-v">${n(r.value, lang, r.digits ?? 1)} ${r.unit} · ${goal[lang]} ${n(r.goal, lang, r.digits ?? 1)} ${r.unit} · ${n(x, lang)} ${times[lang]}</span></div>`;
+  }).join('\n');
+  return `<figure class="nf"><figcaption>${title[lang]}</figcaption>
+<div class="nf-bars nf-over">
+${body}
+</div><p class="nf-note">${lang === 'sv' ? 'Det lodräta strecket är målet. En stapel som slutar vid strecket är i mål.' : 'The vertical line is the goal. A bar that ends at the line has reached it.'}</p></figure>`;
+}
+
+/** A row of steps with arrows between them (a sequence or a loop). */
+const steps = (caption: string, items: string[], numbered = false) => numbered ? `<figure class="nf"><figcaption>${caption}</figcaption>
+<ol class="nf-round">${items.map((i) => `<li>${i}</li>`).join('')}</ol></figure>` : `<figure class="nf"><figcaption>${caption}</figcaption>
+<ol class="nf-steps">${items.map((i) => `<li>${i}</li>`).join('')}</ol></figure>`;
+
+/** The swivel head: where the tool points at three settings of A and B (the operator's drawing). */
+function headFigure(lang: Lang): string {
+  const cap = lang === 'sv' ? 'Vart verktyget pekar, utan cykel 19' : 'Where the tool points, without cycle 19';
+  const panel = (x: number, name: string, axis: string, to: string, dx: number, dy: number) => {
+    const cx = x + 60; const cy = 62;
+    return `<g>
+<text class="nd-t" x="${cx}" y="14" text-anchor="middle">${name}</text>
+<rect class="nd-l" x="${cx - 16}" y="${cy - 16}" width="32" height="32" rx="4"/>
+<line class="nd-a" x1="${cx}" y1="${cy}" x2="${cx + dx * 40}" y2="${cy + dy * 40}" marker-end="url(#nd-tip)"/>
+<text class="nd-t nd-s" x="${cx}" y="126" text-anchor="middle">${axis}</text>
+<text class="nd-t nd-b" x="${cx}" y="144" text-anchor="middle">${to}</text>
+</g>`;
+  };
+  const view = lang === 'sv' ? ['sedd framifrån: X åt höger', 'sedd framifrån: X åt höger', 'sedd från höger: Y åt höger'] : ['seen from the front: X to the right', 'seen from the front: X to the right', 'seen from the right: Y to the right'];
+  const tool = lang === 'sv' ? 'verktyget mot' : 'tool towards';
+  return `<figure class="nf"><figcaption>${cap}</figcaption>
+<svg class="nd" viewBox="0 0 360 150" role="img" aria-label="${cap}: A0 B0 ${tool} Z-, A0 B-90 ${tool} X+, A-90 B0 ${tool} Y-">
+<defs><marker id="nd-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="nd-f" d="M0 0L10 5L0 10z"/></marker></defs>
+${panel(0, 'A0 B0', view[0].split(':')[0], `${tool} Z−`, 0, 1)}
+${panel(120, 'A0 B−90', view[1].split(':')[0], `${tool} X+`, 1, 0)}
+${panel(240, 'A−90 B0', view[2].split(':')[0], `${tool} Y−`, -1, 0)}
+</svg>
+<p class="nf-note">${lang === 'sv' ? 'Rutan är huvudet, pilen är verktyget. De två första bilderna är sedda framifrån (X åt höger), den tredje från höger sida (Y åt höger). Så ritade operatören det.' : 'The box is the head, the arrow is the tool. The first two pictures are seen from the front (X to the right), the third from the right side (Y to the right). This is how the operator drew it.'}</p></figure>`;
+}
+
+const chips = (caption: string, items: string[], note = '') => `<figure class="nf"><figcaption>${caption}</figcaption>
+<p class="nf-chips">${items.map((i) => `<code>${i}</code>`).join('')}</p>${note ? `<p class="nf-note">${note}</p>` : ''}</figure>`;
+
+/** The figures of one version's post, placed under its lead. */
+function figuresOf(version: string, lang: Lang): string {
+  const sv = lang === 'sv';
+  if (version === '0.12.2') return [
+    chips(sv ? 'Q-raden över 3D-vyn, medan programmet går' : 'The Q line above the 3-D view, while the program runs',
+      sv ? ['Q108=6,4 verktygsradie', 'Q114=315 verktygslängd', 'Q1=12,5', 'Q3=4', 'Q7=--'] : ['Q108=6.4 tool radius', 'Q114=315 tool length', 'Q1=12.5', 'Q3=4', 'Q7=--'],
+      sv ? 'Ett värde som just ändrades lyser upp. <code>--</code> betyder att programmet läser parametern men aldrig har gett den ett värde.' : 'A value that has just changed lights up. <code>--</code> means the program reads the parameter but has never given it a value.'),
+    steps(sv ? 'REP räknar ner i listningen, ett steg för varje varv' : 'REP counts down in the listing, one step for each pass',
+      ['<code>REP 5/5</code>', '<code>5/4</code>', '<code>5/3</code>', '<code>5/2</code>', '<code>5/1</code>', '<code>5/0</code>']),
+    pair({ title: { sv: 'Fel som tillgänglighetstesten hittar i webbappen, Play och sidorna', en: 'Faults the accessibility test finds in the web app, Play and the pages' }, unit: sv ? 'fel' : 'faults', before: 29, after: 0, digits: 0,
+      note: { sv: 'I själva simulatorn hittar testen fortfarande fel. De står under På gång.', en: 'In the simulator itself the test still finds faults. They are listed under Being worked on.' } }, lang),
+  ].join('\n');
+  if (version === '0.12.1') return [
+    headFigure(lang),
+    pair({ title: { sv: 'Hur mycket av 3D-vyn ett ämne på 28 mm fyller', en: 'How much of the 3-D view a 28 mm blank fills' }, unit: '%', before: 7, after: 24, digits: 0 }, lang),
+  ].join('\n');
+  return '';
+}
+
+// ---- the speed post ----
+
+function speedBody(lang: Lang): string {
+  const sv = lang === 'sv';
+  const gained: Pair[] = [
+    { title: { sv: 'Tolka ett program på 176 000 block', en: 'Compile a program of 176,000 blocks' }, unit: 's', before: 16.0, after: 7.2 },
+    { title: { sv: 'Räkna en SL-ficka', en: 'Compile an SL pocket' }, unit: 'ms', before: 410, after: 250, digits: 0 },
+    { title: { sv: 'Servern skickar simulatorsidan', en: 'The server sends the simulator page' }, unit: 'ms', before: 90, after: 1.6 },
+    { title: { sv: 'Vad en omladdning hämtar', en: 'What a reload fetches' }, unit: 'kB', before: 950, after: 0, digits: 0 },
+    { title: { sv: 'Sidans storlek', en: 'The size of the page' }, unit: 'MB', before: 2.91, after: 2.76, digits: 2 },
+  ];
+  const next: Over[] = [
+    { what: { sv: 'Första besöket, till första 3D-bilden', en: 'First visit, to the first 3-D picture' }, value: 3.0, goal: 1.0, unit: 's' },
+    { what: { sv: 'Öppna ett program', en: 'Open a program' }, value: 161, goal: 100, unit: 'ms', digits: 0 },
+    { what: { sv: 'En bildruta vid 16 gånger farten', en: 'One frame at 16 times speed' }, value: 30.7, goal: 8, unit: 'ms' },
+    { what: { sv: 'Öppna ett program på 20 000 block', en: 'Open a program of 20,000 blocks' }, value: 1400, goal: 100, unit: 'ms', digits: 0 },
+  ];
+  const loop = sv
+    ? ['<b>Mät</b> allt som tar tid', '<b>Sortera</b> störst först', '<b>Rätta</b> en sak', '<b>Mät om</b>, förut och nu om vartannat', '<b>Behåll</b> om det blev bättre, annars tillbaka']
+    : ['<b>Measure</b> everything that takes time', '<b>Sort</b> biggest first', '<b>Fix</b> one thing', '<b>Measure again</b>, before and now by turns', '<b>Keep</b> it if it got better, else put it back'];
+  return `<p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · ${sv ? 'Pågående arbete' : 'Work in progress'}</p>
+<p>${sv ? 'Målet är en simulator som känns omedelbar: en knapptryckning ska ge svar inom en tiondels sekund, och första bilden ska stå där inom en sekund. Här står vad som är mätt, vad som redan har blivit snabbare och vad som står på tur.' : 'The goal is a simulator that feels instant: a key press answers within a tenth of a second, and the first picture stands there within a second. Here is what has been measured, what is already faster and what is next in line.'}</p>
+<h2>${sv ? 'Så går arbetet till' : 'How the work is done'}</h2>
+${steps(sv ? 'Varje rättning går samma varv' : 'Every fix takes the same round', loop, true)}
+<p>${sv ? 'Ett mätverktyg tar tid på laddningen, på varje knapp som ändrar något, på bildrutorna medan ett program går, på tolken och på bygget. Det ritar också flamdiagram som visar var tiden går åt. En rättning som inte går att mäta som en förbättring tas tillbaka.' : 'A measuring tool times the load, every key that changes something, the frames while a program runs, the interpreter and the build. It also draws flame graphs that show where the time goes. A fix that cannot be measured as an improvement is taken back.'}</p>
+<h2>${sv ? 'Redan snabbare' : 'Already faster'}</h2>
+<div class="nf-grid">
+${gained.map((g) => pair(g, lang)).join('\n')}
+</div>
+<p>${sv ? 'Tolken ger exakt samma resultat som förut på alla 2 829 riktiga program i testsamlingen. Farten har inte kostat något i riktighet.' : 'The interpreter gives exactly the same result as before on all 2,829 real programs in the test collection. The speed has cost nothing in correctness.'}</p>
+<h2>${sv ? 'Mätt, och på tur' : 'Measured, and next in line'}</h2>
+${over({ sv: 'Fyra saker som tar längre tid än målet', en: 'Four things that take longer than the goal' }, next, lang)}
+<ul>
+<li>${sv ? '<b>Första besöket</b> bygger 33 grafikprogram från ingenting, och det tar omkring tre sekunder. Ett återbesök gör inte det.' : '<b>The first visit</b> builds 33 graphics programs from nothing, and that takes about three seconds. A return visit does not.'}</li>
+<li>${sv ? '<b>Att öppna ett program</b> kastar grafikprogrammen och bygger dem igen. De ska få ligga kvar.' : '<b>Opening a program</b> throws the graphics programs away and builds them again. They are to stay.'}</li>
+<li>${sv ? '<b>Bildrutan vid hög fart</b> räknar om ytans lutning över hela ämnet. Det ska räknas direkt ur höjdkartan.' : '<b>The frame at high speed</b> works out the slope of the surface over the whole blank again. It is to be read straight from the height map.'}</li>
+<li>${sv ? '<b>Långa program</b> bygger en rad för varje block. Listningen ska bara bygga de rader som syns.' : '<b>Long programs</b> build a row for every block. The listing is to build only the rows that show.'}</li>
+<li>${sv ? '<b>Sidan ritar om 240 gånger i sekunden när ingenting händer.</b> Den ska bara rita när något har ändrats.' : '<b>The page redraws 240 times a second when nothing happens.</b> It is to draw only when something has changed.'}</li>
+</ul>
+<p class="note">${sv ? 'Siffrorna under "på tur" är tagna på en dator som samtidigt gjorde annat. Ordningen är densamma i två mätningar, men millisekunderna är inte exakta.' : 'The figures under "next in line" were taken on a PC that was doing other work at the same time. The order is the same in two measurements, but the milliseconds are not exact.'}</p>`;
+}
+
+// ---- pages ----
+
 export const NEWS_CSS = `
-.news-meta{color:var(--gc-ink-2);margin:0 0 var(--gc-space-4)}
+.news-meta{color:var(--gc-ink-2);margin:0}
 .news-meta b{color:var(--gc-ink)}
 .news li{margin:0 0 var(--gc-space-2)}
-.news-table{overflow-x:auto}
-.news-table table{border-collapse:collapse;width:100%}
-.news-table th,.news-table td{text-align:left;vertical-align:top;padding:var(--gc-space-2) var(--gc-space-4);border-bottom:1px solid var(--gc-line)}
-.news-table th[scope=row],.news-table td:nth-child(2){white-space:nowrap}
+.news-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none}
+.news-list li{border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-2)}
+.news-list h2{margin:0}
+.news-list h2 a{display:inline-flex;align-items:center;min-height:44px}
+.news-list p{margin:0}
+.news-hist{list-style:none;margin:0;padding:0;max-width:none}
+.news-hist li{display:grid;gap:var(--gc-space-1);padding:var(--gc-space-3) 0;border-bottom:1px solid var(--gc-line)}
+.news-hist p{margin:0}
+.nf{margin:0;display:grid;gap:var(--gc-space-2);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4)}
+.nf figcaption{font-weight:600}
+.nf-grid{display:grid;gap:var(--gc-space-4);grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr))}
+.nf-bars{display:grid;gap:var(--gc-space-2)}
+.nf-row{display:grid;grid-template-columns:4rem 1fr 5.5rem;align-items:center;gap:var(--gc-space-2)}
+.nf-orow{display:grid;gap:var(--gc-space-1);padding-bottom:var(--gc-space-2)}
+.nf-k{color:var(--gc-ink-2)}
+.nf-v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nf-orow .nf-v{white-space:normal;color:var(--gc-ink-2)}
+.nf-row .nf-v{text-align:right}
+.nf-track{display:block;height:12px;position:relative}
+.nf-bar{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0}
+.nf-before{background:var(--gc-ink-2)}
+.nf-now{background:var(--gc-chart-1)}
+.nf-goal::after{content:"";position:absolute;left:var(--goal);top:-4px;bottom:-4px;border-left:2px solid var(--gc-ink)}
+.nf-note{color:var(--gc-ink-2);font-size:var(--gc-text-sm);margin:0}
+.nf-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--gc-space-2);max-width:none}
+.nf-steps li{display:inline-flex;align-items:center;gap:var(--gc-space-2);margin:0}
+.nf-steps li+li::before{content:"→";color:var(--gc-ink-2)}
+.nf-steps li>*{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
+.nf-steps li>b{border:0;padding:0}
+.nf-round{margin:0;padding-left:var(--gc-space-5);display:grid;gap:var(--gc-space-1)}
+.nf-chips{display:flex;flex-wrap:wrap;gap:var(--gc-space-2);margin:0;max-width:none}
+.nf-chips code{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
+.nd{width:100%;max-width:30rem;height:auto;color:var(--gc-ink-2)}
+.nd-l{fill:none;stroke:currentColor;stroke-width:1.5}
+.nd-a{stroke:var(--gc-chart-1);stroke-width:2.5;fill:none}
+.nd-f{fill:var(--gc-chart-1)}
+.nd-t{fill:var(--gc-ink);font:600 12px var(--gc-font-sans)}
+.nd-s{fill:var(--gc-ink-2);font-weight:400;font-size:10px}
+.nd-b{font-weight:400}
 `;
 
 const W: Record<string, T> = {
   title: { sv: 'Nytt · TNC 426/430-simulatorn', en: 'News · TNC 426/430 simulator' },
   h1: { sv: 'Nytt', en: 'News' },
   description: {
-    sv: 'Senaste nytt om TNC 426/430-simulatorn: vad den nyaste versionen innehåller, vad som är på gång och hela versionshistoriken.',
-    en: 'The latest news on the TNC 426/430 simulator: what the newest version holds, what is being worked on and the whole version history.',
+    sv: 'Senaste nytt om TNC 426/430-simulatorn: vad den nyaste versionen innehåller, hur farten mäts och förbättras, och hela versionshistoriken.',
+    en: 'The latest news on the TNC 426/430 simulator: what the newest version holds, how speed is measured and improved, and the whole version history.',
   },
   version: { sv: 'Version', en: 'Version' },
   history: { sv: 'Versionshistorik', en: 'Version history' },
   date: { sv: 'Datum', en: 'Date' },
   what: { sv: 'Vad', en: 'What' },
+  read: { sv: 'Läs', en: 'Read' },
+  now: { sv: 'Simulatorn är nu på version', en: 'The simulator is now at version' },
   note: {
-    sv: 'Ingen version före 1.0 är en release. Den längre berättelsen finns i simulatorn under Inställningar, Avancerat.',
-    en: 'No version before 1.0 is a release. The longer story is in the simulator under Settings, Advanced.',
+    sv: 'Ingen version före 1.0 är en release. Nyast står överst.',
+    en: 'No version before 1.0 is a release. The newest is on top.',
+  },
+  speedTitle: { sv: 'Fart: mätt, rättat, mätt igen', en: 'Speed: measured, fixed, measured again' },
+  speedLead: {
+    sv: 'Stora program tolkas mer än dubbelt så fort och servern svarar femtio gånger fortare. Diagram över vad som är vunnet och vad som står på tur.',
+    en: 'Big programs compile more than twice as fast and the server answers fifty times faster. Charts of what is gained and what is next in line.',
   },
 };
 
-/** The news page of one language: title, description, h1 and body. */
-export function newsPage(lang: Lang): { title: string; description: string; h1: string; body: string } {
-  const entries = NEWS.map((e) => `<section class="news" aria-labelledby="v${e.version.replace(/\./g, '-')}">
-<h2 id="v${e.version.replace(/\./g, '-')}">${W.version[lang]} ${e.version}</h2>
-<p class="news-meta"><b><time datetime="${e.date}">${e.date}</time></b> · ${e.state[lang]}</p>
+export interface NewsPost { route: string; date: string; title: string; description: string; h1: string; lead: string; body: string }
+
+const slug = (version: string) => `version-${version.replace(/\./g, '-')}`;
+
+/** Every post of one language, newest first: one per version, and the speed post. */
+export function newsPosts(lang: Lang): NewsPost[] {
+  const versions = NEWS.map((e): NewsPost => ({
+    route: `news/${slug(e.version)}`, date: e.date,
+    title: `${W.version[lang]} ${e.version} · ${lang === 'sv' ? 'Nytt, TNC-simulatorn' : 'News, TNC simulator'}`,
+    description: e.lead[lang].replace(/<[^>]+>/g, '').slice(0, 157).replace(/\s+\S*$/, '') + '…',
+    h1: `${W.version[lang]} ${e.version}`, lead: e.lead[lang],
+    body: `<p class="news-meta"><b><time datetime="${e.date}">${e.date}</time></b> · ${e.state[lang]}</p>
 <p>${e.lead[lang]}</p>
-${e.groups.map((g) => `<h3>${g.head[lang]}</h3>\n<ul>\n${g.items.map((i) => `<li>${i[lang]}</li>`).join('\n')}\n</ul>`).join('\n')}
-</section>`).join('\n');
-  const rows = [...NEWS.map((e) => ({ version: e.version, date: e.date, what: e.state })), ...HISTORY]
-    .map((r) => `<tr><th scope="row">${r.version}</th><td><time datetime="${r.date}">${r.date}</time></td><td>${r.what[lang]}</td></tr>`).join('\n');
+${figuresOf(e.version, lang)}
+<div class="news">
+${e.groups.map((g) => `<h2>${g.head[lang]}</h2>\n<ul>\n${g.items.map((i) => `<li>${i[lang]}</li>`).join('\n')}\n</ul>`).join('\n')}
+</div>`,
+  }));
+  const speed: NewsPost = {
+    route: 'news/speed', date: '2026-12-30', title: `${W.speedTitle[lang]} · TNC`, description: W.speedLead[lang], h1: W.speedTitle[lang], lead: W.speedLead[lang], body: speedBody(lang),
+  };
+  // the newest version leads; the speed post follows it
+  return [versions[0], speed, ...versions.slice(1)];
+}
+
+/** The news index of one language: the posts newest first, then the version history. */
+export function newsPage(lang: Lang): { title: string; description: string; h1: string; body: string } {
+  const posts = newsPosts(lang).map((p) => `<li><h2><a href="${p.route.replace(/^news\//, '')}/">${p.h1}</a></h2>
+<p class="news-meta"><time datetime="${p.date}">${p.date}</time></p>
+<p>${p.lead}</p></li>`).join('\n');
+  const rows = [...NEWS.map((e) => ({ version: e.version, date: e.date, what: e.lead })), ...HISTORY]
+    .map((r) => `<li><p class="news-meta"><b>${r.version}</b> · <time datetime="${r.date}">${r.date}</time></p><p>${r.what[lang]}</p></li>`).join('\n');
   const history = `<h2>${W.history[lang]}</h2>
-<div class="news-table" tabindex="0" role="region" aria-label="${W.history[lang]}"><table>
-<thead><tr><th scope="col">${W.version[lang]}</th><th scope="col">${W.date[lang]}</th><th scope="col">${W.what[lang]}</th></tr></thead>
-<tbody>
+<p class="note">${W.note[lang]}</p>
+<ul class="news-hist">
 ${rows}
-</tbody></table></div>
-<p class="note">${W.note[lang]}</p>`;
-  return { title: W.title[lang], description: W.description[lang], h1: W.h1[lang], body: `${entries}\n${history}` };
+</ul>`;
+  return { title: W.title[lang], description: W.description[lang], h1: W.h1[lang], body: `<p class="news-now">${W.now[lang]} <b>${NEWS[0].version}</b>.</p>\n<ul class="news-list">\n${posts}\n</ul>\n${history}` };
 }

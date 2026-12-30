@@ -23,7 +23,7 @@ const files = buildPages(sales, new Date().toISOString().slice(0, 10), collectFa
 // the news page leads with the version this repo is at (package.json, the one version source)
 const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 const news = files.find((f) => f.path === 'en/news/index.html');
-if (!news || !news.text.includes(`>Version ${version}</h2>`)) throw new Error(`web/src/kit-tnc/news.ts: the newest entry is not version ${version} (package.json)`);
+if (!news || !news.text.includes(`<b>${version}</b>`) || !files.some((f) => f.path === `en/news/version-${version.replace(/\./g, '-')}/index.html`)) throw new Error(`web/src/kit-tnc/news.ts: the newest entry is not version ${version} (package.json)`);
 for (const f of files) {
   const p = join(OUT, ...f.path.split('/'));
   mkdirSync(dirname(p), { recursive: true });

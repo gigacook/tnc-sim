@@ -20,7 +20,7 @@ import type { Lang } from './site.ts';
 import { learnLinks, learnPages, LEARN_CSS } from './learn.ts';
 import type { Facts } from './learn.ts';
 import { SALES_SV, salesBlock, schemeBody } from './sv.ts';
-import { NEWS_CSS, newsPage } from './news.ts';
+import { NEWS_CSS, newsPage, newsPosts } from './news.ts';
 
 export interface OutFile {
   path: string; // from the site root (docs/), forward slashes
@@ -155,6 +155,10 @@ export function buildPages(sales: SalesData, lastmod: string, facts: Facts): Out
       out.push(page({ id, lang, title: t.title, description: t.description, h1: t.h1, body: t.body }));
     }
     out.push(page({ id: 'news', lang, ...newsPage(lang), css: NEWS_CSS }));
+    for (const n of newsPosts(lang)) {
+      out.push(page({ id: n.route, lang, parent: { name: newsPage(lang).h1, route: 'news' }, title: n.title, description: n.description, h1: n.h1, body: n.body, css: NEWS_CSS }));
+      if (lang === 'en') routes.push(n.route);
+    }
     const m = (id: keyof typeof KIT_META) => KIT_META[id][lang];
     out.push(page({
       id: 'ai-policy', lang, ...m('ai-policy'), h1: lang === 'sv' ? 'AI-policy' : 'AI policy',
