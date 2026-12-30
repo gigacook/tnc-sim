@@ -37,6 +37,10 @@ export const NEWS: Entry[] = [
             en: '<b>Running a program:</b> RESET goes to the start and resets the picture, SINGLE BLOCK runs exactly the highlighted block, and the <code>/</code> key or a soft key switches block skip on and off.',
           },
           {
+            sv: '<b>Snabbtangenterna fungerar var man än klickade sist</b>, också i webbappen och skrivbordsappen. Förut dog de efter ett klick på tidsreglaget, en lista eller en lägesflik, och i apparna tills man klickade i simulatorn. Mellanslag startar och stoppar inte längre om vartannat när tangenten hålls nere.',
+            en: '<b>The keyboard shortcuts work wherever the last click was</b>, also in the web app and the desktop app. Before, they died after a click on the time slider, a list or a mode tab, and in the apps until the simulator was clicked. Space no longer starts and stops in turn while the key is held.',
+          },
+          {
             sv: '<b>Skruvstycket</b> har tre lägen: Auto, På, Av. I Auto tas det gissade skruvstycket bort när verktygsbanan går genom backarna, så att ett rätt program inte stoppas av en gissning.',
             en: '<b>The vice</b> has three settings: Auto, On, Off. In Auto the guessed vice is taken away when the tool path runs through the jaws, so a correct program is not stopped by a guess.',
           },
@@ -72,10 +76,6 @@ export const NEWS: Entry[] = [
           {
             sv: '<b>Q-parametrarna som status på skärmen</b>, levande under körningen (till exempel Q108, verktygsradien, och Q114, verktygslängden), och räknaren <code>REP 5/4, 5/3 …</code> i listningen.',
             en: '<b>The Q parameters as a status on screen</b>, live during the run (for example Q108, the tool radius, and Q114, the tool length), and the count <code>REP 5/4, 5/3 …</code> in the listing.',
-          },
-          {
-            sv: '<b>Snabbtangenterna i skrivbordsappen och webbappen</b>, så att man inte behöver klicka på simulatorns knappar.',
-            en: '<b>The keyboard shortcuts in the desktop app and the web app</b>, so that the simulator\'s buttons need not be clicked.',
           },
           {
             sv: '<b>Tillgänglighet.</b> En ny test går igenom varje sida med tangentbord, skärmläsare och stark förstoring. Den hittade 77 saker att rätta, 2 av dem stoppar en användare helt. De rättas nu.',

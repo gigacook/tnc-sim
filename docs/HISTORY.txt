@@ -477,8 +477,10 @@ NOT VERIFIED:
   - macOS / Windows desktop builds; the CI workflow has not run yet.
 
 
-v1.0  2026-10-16 / 17  ONE MAIN, AND THE INTERPRETER IN RUST
----------------------------------------------------------------------
+v0.10  2026-10-16 / 17  ONE MAIN, AND THE INTERPRETER IN RUST
+----------------------------------------------------------------------
+(First written up as v1.0. Renumbered 2026-12-30: nothing is a release
+before 1.0. The version in package.json is the one that counts.)
 WHAT SHIPPED:
   - The three diverged copies joined into one main: the desktop / phone /
     measured-AI branch, main's two commits, and the uncommitted AI repair
@@ -535,5 +537,40 @@ BY THE NUMBERS (2026-09-30)
   This count will already be stale by the time you read it - this repo
   moves fast; CONTINUE.md is the live source of truth, this file is the
   narrative record.
+
+v0.11  2026-11-18  TWO EDITIONS
+-------------------------------
+  - Business and Play on one simulator; the AI view on the server API;
+    manuals in Swedish, English and Serbian.
+
+v0.12  2026-12-21  THE SITE, AND THE OPERATOR'S FIRST LIST
+----------------------------------------------------------
+  - A start page that leads to the simulator and to the shop, learning
+    pages and calculators.
+  - The operator's first list of faults: polar blocks, the P soft key.
+
+v0.12.1  2026-12-30  THE OPERATOR'S SECOND LIST - WORK IN PROGRESS
+------------------------------------------------------------------
+WHAT IS IN:
+  - His two programs run as on the control: block skip, Q values in
+    TOOL CALL (DR+Q1), CALL LBL ... REP n, CYCL CALL after a datum shift,
+    a TOOL CALL that names no axis after one that did.
+  - The swivel head of the TNC 430 in 3-D, turning with A and B as he
+    drew it (A-90 B0 = tool to Y-, A0 B-90 = tool to X+).
+  - RESET, SINGLE BLOCK, the block skip key, the vice Auto / On / Off,
+    a small part that fills the view.
+  - Keyboard shortcuts that work wherever the last click was, also in
+    the web app and the desktop app.
+  - Speed: big programs compile more than twice as fast (176,000 blocks:
+    16.0 s -> 7.2 s), SL pockets about 40 % faster, the server sends the
+    page in 1.6 ms instead of 90 ms, the page is 153 kB smaller.
+  - An accessibility test over every page; it found 77 things to fix.
+BEING WORKED ON:
+  - Q parameters as a live status, the REP countdown in the listing,
+    the accessibility fixes, measured speed work.
+NOT MODELLED:
+  - The distances in the head are estimates; without cycle 19 the tool
+    tip stays on X Y Z when the head turns.
+The site's news page (news/) carries the same, shorter.
 
 (c) 2026 TNC 426 Simulator contributors

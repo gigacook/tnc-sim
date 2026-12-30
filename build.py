@@ -30,14 +30,43 @@ src = d / 'sim'          # simulator sources (the single-file build's modules + 
 NODE_MODULES = d / 'node_modules'
 T_VER = '0.186.1'   # three.js; bundled with its addons and three.quarks by esbuild (vendor/three-entry.mjs)
 
-def esbuild(entry, *options):
-    """entry and what it imports, bundled by the repo's esbuild (npm ci) as one classic script."""
+def esbuild(entry, *options, text=None):
+    """entry and what it imports, bundled by the repo's esbuild (npm ci) as one classic script.
+    With text, that text is the entry (read from stdin, imports resolved from the repo root) and entry is not read."""
     exe = NODE_MODULES / '.bin' / ('esbuild.cmd' if os.name == 'nt' else 'esbuild')
     if not exe.exists():
         sys.exit('build: esbuild missing — run: npm ci   (in the repo root)')
-    r = subprocess.run([str(exe), str(entry), '--bundle', '--format=iife', '--minify', '--legal-comments=none', '--log-level=warning', *options],
-                       check=True, cwd=d, stdout=subprocess.PIPE, env=dict(os.environ, NODE_PATH=str(NODE_MODULES)))
+    r = subprocess.run([str(exe), *([] if text is not None else [str(entry)]), '--bundle', '--format=iife', '--minify', '--legal-comments=none', '--log-level=warning', *options],
+                       check=True, cwd=d, stdout=subprocess.PIPE, input=None if text is None else text.encode('utf-8'),
+                       env=dict(os.environ, NODE_PATH=str(NODE_MODULES)))
     return r.stdout
+
+def three_names():
+    """(every THREE.<Name>, every QUARKS.<Name>) the page's own code writes (sim/vendor/three-entry.mjs says why), sorted.
+    Stops the build on the two ways to reach three.js that this list cannot see."""
+    names = {'ColorManagement'}   # the entry itself
+    quarks = set()
+    files = [src / n for n, _ in MODULES] + [src / 'sim-shell.html']
+    for f in files:
+        if not f.exists():
+            continue
+        text = f.read_text(encoding='utf-8')
+        names.update(re.findall(r'\bTHREE\.([A-Za-z_$][\w$]*)', text))
+        quarks.update(re.findall(r'\bQUARKS\.([A-Za-z_$][\w$]*)' if f.name != 'fx.js' else r'\bQ(?:UARKS)?\.([A-Za-z_$][\w$]*)', text))
+        # comments out (line numbers kept): a sentence about three.js is not code
+        code = re.sub(r'/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text, flags=re.S)
+        code = re.sub(r'(^|[\s;,(){}])//[^\n]*', r'\1', code)
+        for no, line in enumerate(code.splitlines(), 1):
+            # THREE[...]; and x = THREE, x: THREE, x = ui.THREE (not THREE = ..., not { THREE, ... })
+            if re.search(r'\bTHREE\s*\[', line) or re.search(r'\b(?!THREE\b)[A-Za-z_$][\w$]*\s*[:=]\s*(?:[\w$]+\.)*THREE\b(?!\s*[.\w$(])', line):
+                sys.exit(f'build: {f.relative_to(d)}:{no}: three.js is reached as THREE[...] or under another name.\n'
+                         f'  Only the parts written as THREE.<Name> go into the page (sim/vendor/three-entry.mjs): write it that way.\n  {line.strip()[:160]}')
+    # the browser tests and the measuring tools reach into the page's three.js too (a render target to read pixels back)
+    for folder in ('tests', 'scripts'):
+        for f in sorted((d / folder).rglob('*')):
+            if f.suffix in ('.js', '.mjs', '.cjs', '.ts') and f.is_file():
+                names.update(re.findall(r'\bTHREE\.([A-Za-z_$][\w$]*)', f.read_text(encoding='utf-8', errors='replace')))
+    return sorted(names), sorted(quarks)
 
 def vendor():
     """three + addons + three.quarks as one classic script (window.THREE, window.QUARKS).
@@ -45,14 +74,21 @@ def vendor():
     The cached bundle is keyed by everything it is made from (the entry file and the installed esbuild, three and
     three.quarks versions), so a change to any of them rebuilds it. Keyed by the three version alone, a cache made
     from an older three-entry.mjs was reused for weeks and the page differed from a clean build (CI red)."""
-    entry = src / 'vendor' / 'three-entry.mjs'
-    h = hashlib.sha256(entry.read_bytes().replace(b'\r\n', b'\n'))
+    entry = (src / 'vendor' / 'three-entry.mjs').read_text(encoding='utf-8').replace('\r\n', '\n')
+    used, used_q = three_names()
+    h = hashlib.sha256((entry + '\n' + ','.join(used) + '\n' + ','.join(used_q)).encode('utf-8'))
     for pkg in ('esbuild', 'three', 'three.quarks'):
         pj = NODE_MODULES / pkg / 'package.json'
         h.update(f'\n{pkg}@{json.loads(pj.read_text(encoding="utf-8"))["version"] if pj.exists() else "?"}'.encode())
     out = cache / f'three-vendor-{T_VER}-{h.hexdigest()[:12]}.js'
     if not out.exists():
-        out.write_bytes(esbuild(entry))
+        # a name the code writes that three.js does not export (an addon, a word in a comment) is undefined either way
+        r = subprocess.run(['node', '--input-type=module', '-e',
+                            "import * as T from 'three'; import * as Q from 'three.quarks'; process.stdout.write(Object.keys(T).join(',') + '|' + Object.keys(Q).join(','))"],
+                           check=True, cwd=d, stdout=subprocess.PIPE, env=dict(os.environ, NODE_PATH=str(NODE_MODULES)))
+        of_three, of_quarks = (set(x.split(',')) for x in r.stdout.decode('utf-8').split('|'))
+        names, names_q = [n for n in used if n in of_three], [n for n in used_q if n in of_quarks]
+        out.write_bytes(esbuild(None, text=entry.replace('__NAMES__', ', '.join(names)).replace('__QUARKS__', ', '.join(names_q))))
     return out.read_text(encoding='utf-8')
 
 def playwalk():
