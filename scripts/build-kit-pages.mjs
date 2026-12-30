@@ -20,6 +20,10 @@ const node = await build({ entryPoints: [join(SRC, 'pages.ts')], bundle: true, f
 const { buildPages } = await import('data:text/javascript;base64,' + Buffer.from(node.outputFiles[0].text).toString('base64'));
 const sales = JSON.parse(readFileSync(join(ROOT, 'web', 'src', 'kit', 'sales', 'sales.json'), 'utf8'));
 const files = buildPages(sales, new Date().toISOString().slice(0, 10), collectFacts());
+// the news page leads with the version this repo is at (package.json, the one version source)
+const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+const news = files.find((f) => f.path === 'en/news/index.html');
+if (!news || !news.text.includes(`>Version ${version}</h2>`)) throw new Error(`web/src/kit-tnc/news.ts: the newest entry is not version ${version} (package.json)`);
 for (const f of files) {
   const p = join(OUT, ...f.path.split('/'));
   mkdirSync(dirname(p), { recursive: true });
