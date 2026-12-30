@@ -87,6 +87,7 @@ MODULES = [
     ('lessons.js',   'Lessons, BREAK IT, manual'),
     ('tools3d.js',   'Tool geometry'),
     ('holderview.js', 'Hide the tool holder, running or stopped: shown, hidden or a thin outline (P3 part 3); the crash check is not affected'),
+    ('head3d.js',    'The A/B swivel head of the TNC 430: B carries A, posed from the tool, cut away over the part'),
     ('callouts.js',  'Callouts'),
     ('flow.js',      'Flow view'),
     ('fx.js',        'Effects'),

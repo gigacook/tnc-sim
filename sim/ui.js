@@ -254,7 +254,7 @@ const fillL=new THREE.DirectionalLight(0x6fa8ff,.5*LK); fillL.position.set(-200,
 
 /* ================= plugin bus: optional modules (materials.js, look.js, …) wire in here, never by editing ui.js =================
    A plugin does:  (window.TNC_UI_PLUGINS=window.TNC_UI_PLUGINS||[]).push(ui=>{ ui.on('scene',…) });
-   Events: scene {partRoot,stock,gStock,gSkirt,gFloor,rig} · tool {t,entry,group,cutter,holder} · tick dt,{running,cutting,pos,seg}
+   Events: scene {partRoot,stock,gStock,gSkirt,gFloor,rig,callouts} · tool {t,entry,group,cutter,holder} · tick dt,{running,cutting,pos,seg}
            crash ev · resize {w,h} · program {name,machine}.   ui.render=(scene,camera)=>… replaces the default render call. */
 const BUS={};
 const emit=(ev,...a)=>{ (BUS[ev]||[]).forEach(fn=>{ try{ fn(...a); }catch(e){ console.warn('plugin '+ev,e); } }); };
@@ -336,7 +336,7 @@ function buildScene(){
     try{ CO=TNC_CALLOUTS.create(THREE,scene,camera,renderer); calloutsFor(); CO.setVisible(S.labels); }catch(e){ CO=null; }
   }
   fitView();
-  emit('scene',{partRoot,stock:ST,gStock,gSkirt,gFloor,rig});
+  emit('scene',{partRoot,stock:ST,gStock,gSkirt,gFloor,rig,callouts:CO});
 }
 function firstTool(){ const s=S.segs.find(s=>s.tool); return s?s.tool:0; }
 function toolEntry(t){ return mtools().find(x=>x.t===t)||null; }
@@ -848,8 +848,8 @@ function renderDro(now){
   if(s&&s.tool!==curToolT) setTool(s.tool);
   if(rig&&M().kinematics.poseAt){ try{ rig.set(M().kinematics.poseAt(S.ex,S.t)); }catch(e){} }
   else if(gTool){ gTool.position.set(x,y,z);
-    if(s&&s.a&&s.a.a!=null){ const A=s.a.a+((s.b.a||0)-s.a.a)*u, B=s.a.b+((s.b.b||0)-s.a.b)*u;   // tool axis = Ry(-B)·Rx(A)·(0,0,-1)
-      gTool.rotation.set(A*Math.PI/180,-B*Math.PI/180,0,'YXZ'); }
+    if(s&&s.a&&s.a.a!=null){ const A=s.a.a+((s.b.a||0)-s.a.a)*u, B=s.a.b+((s.b.b||0)-s.a.b)*u;   // tool direction = Ry(B)·Rx(A)·(0,0,-1); the head (head3d.js) hangs on this pose
+      gTool.rotation.set(A*Math.PI/180,B*Math.PI/180,0,'YXZ'); }
     else gTool.rotation.set(0,0,0); }
   if(now-droT<66) return; droT=now;
   const extra=(M().axes||[]).filter(a=>/[ABC]/.test(a)).map(a=>{ const k=a.toLowerCase(); let v=0;
@@ -1616,7 +1616,7 @@ function renderRef(){
     `<tr><td>Spindle max</td><td>${mc.sMax} rpm (MP 3515)</td></tr><tr><td>Feed max</td><td>${mc.fMax} mm/min (MP 1020)</td></tr>
      <tr><td>Rapid X Y Z</td><td>${mc.rapid.x} / ${mc.rapid.y} / ${mc.rapid.z} mm/min</td></tr><tr><td>Rapid A B</td><td>${mc.rapid.a} / ${mc.rapid.b} °/min</td></tr>
      <tr><td>Acceleration</td><td>${mc.accel} m/s² (MP 1060)</td></tr><tr><td>Arc end tolerance</td><td>${mc.arcTol} mm (MP 7431)</td></tr>
-     <tr><td>Pocket overlap</td><td>${mc.pocketK} × R (MP 7430)</td></tr><tr><td>Head</td><td>B carries A · A+ → Y+ · B+ → X+ · pivots ≈ ${mc.head.pivotA} mm</td></tr>
+     <tr><td>Pocket overlap</td><td>${mc.pocketK} × R (MP 7430)</td></tr><tr><td>Head</td><td>B carries A · A− → Y− · B− → X+ · pivots ≈ ${mc.head.pivotA} mm</td></tr>
      <tr><td>Cycle 19</td><td>positions A/B itself (MP 7500 bit 2)</td></tr></table>`
     :'<p>Generic TNC 426: no machine limits. Choose <b>TNC 430</b> in the machine selector for the operator\'s machine.</p>'; }
   else if(/^man:/.test(v)&&Ls){ const sec=Ls.manual[+v.slice(4)]; b.innerHTML=`<div class="prose"><h4>${esc(sec.title)}</h4>${md(sec.body)}`+

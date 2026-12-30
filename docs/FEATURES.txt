@@ -166,6 +166,15 @@ TNC 430 / MACHINES (sim/machines.js):
     the same way in the browser and on the server.
   - A tilted tool (A/B, cycle 19) cuts along its real axis in the height
     field; the holder check follows the tool axis.
+  - The head is drawn (head3d.js): the B body carries the A body on its left
+    side, spindle nose, holder and tool under it, in the proportions of the
+    operator's sketch. It turns with A and B at every instant of a move:
+    A-90 B0 = tool to Y-, A0 B-90 = tool to X+. Where a body would cover the
+    blank, that piece is left out, so the part is always in sight. The tool
+    holder setting hides or outlines the head too; its two labels go with
+    the labels switch. Picture only: the crash check knows the holder, not
+    the head's bodies, and the tool tip stays on the programmed X Y Z when
+    the head turns (the control has pivot length 0, MP 7530).
   - A C rotary table was scoped and dropped by the user; not built.
 
 SIMULATOR / MATERIAL (engine: stock.rs, sim.rs):
