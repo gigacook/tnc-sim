@@ -67,7 +67,32 @@ pub(super) fn capture_move(st: &mut St, kind: MK, to: P3, feed: f64, bi: usize, 
 
 /* ------------------------------------------------------------------ subcontours */
 
-struct Sub { prims: Vec<Prim>, side: String, start: P2, poly: Vec<P2>, island: bool }
+struct Sub { prims: Vec<Prim>, side: String, start: P2, poly: Vec<P2>, island: bool,
+    /// speed only, never the result: the outline's edges by horizontal band, and the primitive that was nearest last time
+    rows: Rows, near: std::cell::Cell<usize> }
+
+/// The edges of an outline sorted into horizontal bands: a scan line at y only meets the edges of its band.
+/// An edge a-b crosses the line when exactly one of a.y > y, b.y > y holds, so it lies in every band from its lower
+/// to its upper end, and a band lookup finds the same crossings as walking the whole outline.
+#[derive(Default)]
+struct Rows { y0: f64, inv: f64, bands: Vec<Vec<u32>> }
+fn rows_of(poly: &[P2]) -> Rows {
+    let n = poly.len();
+    if n < 16 || poly.iter().any(|p| !p.0.is_finite() || !p.1.is_finite()) { return Rows::default(); }   // small or odd: walk it
+    let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+    for p in poly { y0 = y0.min(p.1); y1 = y1.max(p.1); }
+    if !(y1 > y0) { return Rows::default(); }
+    let nb = (n / 4).clamp(4, 1024);
+    let inv = nb as f64 / (y1 - y0);
+    let band = |y: f64| (((y - y0) * inv) as usize).min(nb - 1);
+    let mut bands = vec![Vec::new(); nb];
+    for i in 0..n {
+        let a = poly[if i == 0 { n - 1 } else { i - 1 }]; let b = poly[i];
+        if a.1 == b.1 { continue; }   // level: never crossed
+        for k in band(a.1.min(b.1))..=band(a.1.max(b.1)) { bands[k].push(i as u32); }
+    }
+    Rows { y0, inv, bands }
+}
 
 /// run LBL n with emit() recording; RND / CHF resolved. The first straight move only reaches the start point.
 fn capture(st: &mut St, bi: usize, lbl: f64, close: bool) -> Option<Sub> {
@@ -100,7 +125,8 @@ fn capture(st: &mut St, bi: usize, lbl: f64, close: bool) -> Option<Sub> {
     let area: f64 = (0..poly.len()).map(|i| { let a = poly[i]; let b = poly[(i + 1) % poly.len()]; a.0 * b.1 - b.0 * a.1 }).sum();
     // pocket: the tool path lies inside (CW + RR, CCW + RL); island: outside (p. 285). SL1: R0 is taken as a pocket
     let island = match side.as_str() { "RL" => area < 0.0, "RR" => area > 0.0, _ => false };
-    Some(Sub { prims, side, start, poly, island })
+    let rows = rows_of(&poly);
+    Some(Sub { prims, side, start, poly, island, rows, near: std::cell::Cell::new(0) })
 }
 
 /// transformations programmed inside the subcontours "need not be reset after the cycle call" (p. 285)
@@ -134,6 +160,13 @@ fn dist_prim(p: &Prim, x: f64, y: f64, best: f64) -> f64 {
             js::min(best, js::hypot2(vx, vy))
         }
         Prim::Arc { cx, cy, r, a0, sw, .. } => {
+            // first without a square root: the point lies clearly outside r + best or clearly inside r - best (the slack
+            // is far above the rounding of the squares), so the arc cannot be nearer than best
+            if best.is_finite() {
+                let (dx, dy) = (x - cx, y - cy); let d2 = dx * dx + dy * dy; let b = best * NEAR + 2e-9;
+                let hi = r + b; if d2 > hi * hi * (1.0 + 1e-12) { return best; }
+                let lo = r - b; if lo > 0.0 && d2 < lo * lo * (1.0 - 1e-12) { return best; }
+            }
             let ring = (js::hypot2(x - cx, y - cy) - r).abs();   // the whole circle: never farther than the arc
             if ring > best * NEAR + 1e-9 { return best; }
             let d = if *sw >= 0.0 { 1.0 } else { -1.0 };
@@ -154,10 +187,30 @@ fn crossings(poly: &[P2], y: f64, mut hit: impl FnMut(f64)) {
     }
 }
 fn inside(poly: &[P2], x: f64, y: f64) -> bool { let mut c = false; crossings(poly, y, |e| c ^= x < e); c }
+/// crossings() of a subcontour's outline through its bands: the same crossings, in another order (no caller minds the order)
+fn sub_crossings(s: &Sub, y: f64, mut hit: impl FnMut(f64)) {
+    let r = &s.rows;
+    if r.bands.is_empty() { return crossings(&s.poly, y, hit); }
+    let n = s.poly.len();
+    for &i in &r.bands[(((y - r.y0) * r.inv) as usize).min(r.bands.len() - 1)] {
+        let i = i as usize; let a = s.poly[if i == 0 { n - 1 } else { i - 1 }]; let b = s.poly[i];
+        if (b.1 > y) != (a.1 > y) { hit(a.0 + (y - a.1) * (b.0 - a.0) / (b.1 - a.1)); }
+    }
+}
 /// signed distance to one subcontour: + inside its outline
-fn sd(s: &Sub, x: f64, y: f64) -> f64 { signed(s, x, y, inside(&s.poly, x, y)) }
+fn sd(s: &Sub, x: f64, y: f64) -> f64 { let mut c = false; sub_crossings(s, y, |e| c ^= x < e); signed(s, x, y, c) }
 fn signed(s: &Sub, x: f64, y: f64, inside: bool) -> f64 {
-    let d = s.prims.iter().fold(f64::INFINITY, |m, p| dist_prim(p, x, y, m));
+    // The minimum over all primitives does not depend on their order. Starting with the one that was nearest for the
+    // point before (its neighbour, mostly) gives a small distance at once, and dist_prim then skips the others on its bound.
+    let h = s.near.get(); let mut d = f64::INFINITY; let mut arg = h;
+    if let Some(p) = s.prims.get(h) { d = dist_prim(p, x, y, d); }
+    for (i, p) in s.prims.iter().enumerate() {
+        if i == h { continue; }
+        let n = dist_prim(p, x, y, d);
+        if n < d { arg = i; }
+        d = n;
+    }
+    s.near.set(arg);
     if inside { d } else { -d }
 }
 
@@ -167,7 +220,7 @@ impl Field {
     fn f(&self, x: f64, y: f64) -> f64 { self.combine(|_, s| sd(s, x, y)) }
     /// f at each x of a row: the outlines are crossed once for the whole row
     fn row(&self, y: f64, xs: impl Iterator<Item = f64>, mut put: impl FnMut(f64)) {
-        let cross: Vec<Vec<f64>> = self.subs.iter().map(|s| { let mut v = vec![]; crossings(&s.poly, y, |e| v.push(e)); v }).collect();
+        let cross: Vec<Vec<f64>> = self.subs.iter().map(|s| { let mut v = vec![]; sub_crossings(s, y, |e| v.push(e)); v }).collect();
         for x in xs { put(self.combine(|i, s| signed(s, x, y, cross[i].iter().fold(false, |c, &e| c ^ (x < e))))); }
     }
     fn combine(&self, sd: impl Fn(usize, &Sub) -> f64) -> f64 {
