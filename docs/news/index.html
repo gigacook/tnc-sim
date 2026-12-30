@@ -78,6 +78,29 @@ gc-footer-bar { display: block; }
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/" aria-current="page">Nytt</a></li></ol></nav>
 <h1>Nytt</h1>
+<section class="news" aria-labelledby="v0-12-2">
+<h2 id="v0-12-2">Version 0.12.2</h2>
+<p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · Pågående arbete, inte en release</p>
+<p>Mer från operatörens lista: Q-parametrarna syns nu som status under körningen, och REP räknar ner i listningen. Webbappen och sidorna går att använda med tangentbord och skärmläsare.</p>
+<h3>Nytt i den här versionen</h3>
+<ul>
+<li><b>Q-parametrarna som status på skärmen.</b> En rad över 3D-vyn visar varje Q som programmet använder med sitt värde just nu, till exempel <code>Q108=6,4 verktygsradie</code>, <code>Q114=315 verktygslängd</code>, <code>Q1=1,4</code>. Den följer körningen, tidsreglaget, RESET och enkelblock, och det som blocket just ändrade är markerat.</li>
+<li><b>REP räknar ner i listningen.</b> <code>CALL LBL 101 REP 5/5</code> visar 5/4, 5/3 … 5/0 medan det går, och RESET ger den programmerade texten tillbaka.</li>
+<li><b>Cyklerna från 200 och uppåt tilldelar sina Q-parametrar</b> (<code>Q200=2</code> och så vidare), som på styrningen: de syns i Q-raden och ett senare block kan läsa dem.</li>
+<li><b>Enkelblock läses upp.</b> En skärmläsare säger vilket block som gick, till exempel <code>30 CALL LBL 101 REP 5/4</code>.</li>
+<li><b>Tillgänglighet i webbappen, Play och sidorna:</b> alla 29 fel som testen hittade där är rättade. Allt nås med tangentbord, fokus syns, färgerna har tillräcklig kontrast, och fel lösenord både visas och läses upp.</li>
+<li><b>Ett jobb bedöms med samma blockhopp som skärmen visar.</b></li>
+</ul>
+<h3>På gång</h3>
+<ul>
+<li><b>Tillgänglighet i själva simulatorn.</b> Testen hittar fortfarande fel där, bland annat att piltangenterna i listningen inte läses upp och att snabbgång och matning bara skiljs åt med färg.</li>
+<li><b>Fart.</b> Allt som tar tid mäts, från laddningen till varje knapptryckning, och rättas i storleksordning.</li>
+</ul>
+<h3>Inte modellerat än</h3>
+<ul>
+<li>Avstånden i svänghuvudet är uppskattade (omkring 250 mm). Utan cykel 19 står därför verktygsspetsen kvar på X Y Z när huvudet vrids. Krockkontrollen känner hållaren men inte huvudets kroppar.</li>
+</ul>
+</section>
 <section class="news" aria-labelledby="v0-12-1">
 <h2 id="v0-12-1">Version 0.12.1</h2>
 <p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · Pågående arbete, inte en release</p>
@@ -96,21 +119,12 @@ gc-footer-bar { display: block; }
 <li><b>Sidan är 153 kB mindre</b> (2,91 MB blev 2,76 MB): bara de delar av 3D-biblioteket som används följer med.</li>
 <li><b>Fel inloggning</b> säger nu "fel e-post eller lösenord" i stället för "logga in först".</li>
 </ul>
-<h3>På gång</h3>
-<ul>
-<li><b>Q-parametrarna som status på skärmen</b>, levande under körningen (till exempel Q108, verktygsradien, och Q114, verktygslängden), och räknaren <code>REP 5/4, 5/3 …</code> i listningen.</li>
-<li><b>Tillgänglighet.</b> En ny test går igenom varje sida med tangentbord, skärmläsare och stark förstoring. Den hittade 77 saker att rätta, 2 av dem stoppar en användare helt. De rättas nu.</li>
-<li><b>Fart.</b> Allt som tar tid mäts, från laddningen till varje knapptryckning, och rättas i storleksordning.</li>
-</ul>
-<h3>Inte modellerat än</h3>
-<ul>
-<li>Avstånden i svänghuvudet är uppskattade (omkring 250 mm). Utan cykel 19 står därför verktygsspetsen kvar på X Y Z när huvudet vrids. Krockkontrollen känner hållaren men inte huvudets kroppar.</li>
-</ul>
 </section>
 <h2>Versionshistorik</h2>
 <div class="news-table" tabindex="0" role="region" aria-label="Versionshistorik"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Datum</th><th scope="col">Vad</th></tr></thead>
 <tbody>
+<tr><th scope="row">0.12.2</th><td><time datetime="2026-12-30">2026-12-30</time></td><td>Pågående arbete, inte en release</td></tr>
 <tr><th scope="row">0.12.1</th><td><time datetime="2026-12-30">2026-12-30</time></td><td>Pågående arbete, inte en release</td></tr>
 <tr><th scope="row">0.12</th><td><time datetime="2026-12-21">2026-12-21</time></td><td>Webbplatsen: startsida med simulatorn och verkstaden, lärosidor och räknare. Operatörens första lista: polära block, P-softkey.</td></tr>
 <tr><th scope="row">0.11</th><td><time datetime="2026-11-18">2026-11-18</time></td><td>Två utgåvor på samma simulator: Business och Play. Manualer på svenska, engelska och serbiska.</td></tr>

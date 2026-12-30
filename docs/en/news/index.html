@@ -78,6 +78,29 @@ gc-footer-bar { display: block; }
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/news/" aria-current="page">News</a></li></ol></nav>
 <h1>News</h1>
+<section class="news" aria-labelledby="v0-12-2">
+<h2 id="v0-12-2">Version 0.12.2</h2>
+<p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · Work in progress, not a release</p>
+<p>More from the operator's list: the Q parameters now show as a status during the run, and REP counts down in the listing. The web app and the pages can be used with a keyboard and a screen reader.</p>
+<h3>New in this version</h3>
+<ul>
+<li><b>The Q parameters as a status on screen.</b> A line above the 3-D view shows every Q the program uses with its value right now, for example <code>Q108=6.4 tool radius</code>, <code>Q114=315 tool length</code>, <code>Q1=1.4</code>. It follows the run, the time slider, RESET and single block, and what the block just changed is marked.</li>
+<li><b>REP counts down in the listing.</b> <code>CALL LBL 101 REP 5/5</code> shows 5/4, 5/3 … 5/0 as it runs, and RESET brings the programmed text back.</li>
+<li><b>The cycles from 200 up assign their Q parameters</b> (<code>Q200=2</code> and so on), as on the control: they show in the Q line and a later block can read them.</li>
+<li><b>Single block is spoken.</b> A screen reader says which block ran, for example <code>30 CALL LBL 101 REP 5/4</code>.</li>
+<li><b>Accessibility in the web app, Play and the pages:</b> all 29 faults the test found there are fixed. Everything is reached by keyboard, focus is visible, the colours have enough contrast, and a wrong password is both shown and spoken.</li>
+<li><b>A job is judged with the same block skip as the screen shows.</b></li>
+</ul>
+<h3>Being worked on</h3>
+<ul>
+<li><b>Accessibility in the simulator itself.</b> The test still finds faults there, among them that the arrow keys in the listing are not spoken and that rapid and feed lines differ only by colour.</li>
+<li><b>Speed.</b> Everything that takes time is being measured, from the load to every key press, and fixed biggest first.</li>
+</ul>
+<h3>Not modelled yet</h3>
+<ul>
+<li>The distances in the swivel head are estimates (about 250 mm). Without cycle 19 the tool tip therefore stays on X Y Z when the head turns. The crash check knows the holder but not the bodies of the head.</li>
+</ul>
+</section>
 <section class="news" aria-labelledby="v0-12-1">
 <h2 id="v0-12-1">Version 0.12.1</h2>
 <p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · Work in progress, not a release</p>
@@ -96,21 +119,12 @@ gc-footer-bar { display: block; }
 <li><b>The page is 153 kB smaller</b> (2.91 MB became 2.76 MB): only the parts of the 3-D library that are used come along.</li>
 <li><b>A failed sign-in</b> now says "wrong e-mail or password" instead of "sign in first".</li>
 </ul>
-<h3>Being worked on</h3>
-<ul>
-<li><b>The Q parameters as a status on screen</b>, live during the run (for example Q108, the tool radius, and Q114, the tool length), and the count <code>REP 5/4, 5/3 …</code> in the listing.</li>
-<li><b>Accessibility.</b> A new test goes through every page with a keyboard, a screen reader and strong zoom. It found 77 things to fix, 2 of which stop a user completely. They are being fixed now.</li>
-<li><b>Speed.</b> Everything that takes time is being measured, from the load to every key press, and fixed biggest first.</li>
-</ul>
-<h3>Not modelled yet</h3>
-<ul>
-<li>The distances in the swivel head are estimates (about 250 mm). Without cycle 19 the tool tip therefore stays on X Y Z when the head turns. The crash check knows the holder but not the bodies of the head.</li>
-</ul>
 </section>
 <h2>Version history</h2>
 <div class="news-table" tabindex="0" role="region" aria-label="Version history"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Date</th><th scope="col">What</th></tr></thead>
 <tbody>
+<tr><th scope="row">0.12.2</th><td><time datetime="2026-12-30">2026-12-30</time></td><td>Work in progress, not a release</td></tr>
 <tr><th scope="row">0.12.1</th><td><time datetime="2026-12-30">2026-12-30</time></td><td>Work in progress, not a release</td></tr>
 <tr><th scope="row">0.12</th><td><time datetime="2026-12-21">2026-12-21</time></td><td>The site: a start page with the simulator and the shop, learning pages and calculators. The operator's first list: polar blocks, the P soft key.</td></tr>
 <tr><th scope="row">0.11</th><td><time datetime="2026-11-18">2026-11-18</time></td><td>Two editions on one simulator: Business and Play. Manuals in Swedish, English and Serbian.</td></tr>

@@ -573,4 +573,21 @@ NOT MODELLED:
     tip stays on X Y Z when the head turns.
 The site's news page (news/) carries the same, shorter.
 
+v0.12.2  2026-12-30  Q STATUS, REP COUNTDOWN - WORK IN PROGRESS
+----------------------------------------------------------------
+WHAT IS IN:
+  - The Q parameters as a status line above the 3-D view in the run
+    modes: the tool's own (Q108 radius, Q109 axis, Q114 length) with
+    their names, then every Q the program uses. It follows the run, the
+    slider, RESET and single block. The simulator's own aid: the control
+    shows one Q at a time (Q key, p. 366).
+  - CALL LBL n REP x/y counts down in the listing (5/4 ... 5/0).
+  - A cycle from 200 up assigns its Q parameters (manual 8.1, p. 204).
+  - SINGLE-BLOCK speaks the block it ran. A job is judged with the
+    screen's block skip setting.
+  - The web app, Play and the static pages: all 29 accessibility
+    findings fixed.
+BEING WORKED ON:
+  - Accessibility in the simulator itself; measured speed work.
+
 (c) 2026 TNC 426 Simulator contributors

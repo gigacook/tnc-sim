@@ -13,6 +13,68 @@ interface Past { version: string; date: string; what: T }
 /** Newest first. A new version is a new entry on top; the entry it replaces becomes one row of HISTORY. */
 export const NEWS: Entry[] = [
   {
+    version: '0.12.2',
+    date: '2026-12-30',
+    state: { sv: 'Pågående arbete, inte en release', en: 'Work in progress, not a release' },
+    lead: {
+      sv: 'Mer från operatörens lista: Q-parametrarna syns nu som status under körningen, och REP räknar ner i listningen. Webbappen och sidorna går att använda med tangentbord och skärmläsare.',
+      en: 'More from the operator\'s list: the Q parameters now show as a status during the run, and REP counts down in the listing. The web app and the pages can be used with a keyboard and a screen reader.',
+    },
+    groups: [
+      {
+        head: { sv: 'Nytt i den här versionen', en: 'New in this version' },
+        items: [
+          {
+            sv: '<b>Q-parametrarna som status på skärmen.</b> En rad över 3D-vyn visar varje Q som programmet använder med sitt värde just nu, till exempel <code>Q108=6,4 verktygsradie</code>, <code>Q114=315 verktygslängd</code>, <code>Q1=1,4</code>. Den följer körningen, tidsreglaget, RESET och enkelblock, och det som blocket just ändrade är markerat.',
+            en: '<b>The Q parameters as a status on screen.</b> A line above the 3-D view shows every Q the program uses with its value right now, for example <code>Q108=6.4 tool radius</code>, <code>Q114=315 tool length</code>, <code>Q1=1.4</code>. It follows the run, the time slider, RESET and single block, and what the block just changed is marked.',
+          },
+          {
+            sv: '<b>REP räknar ner i listningen.</b> <code>CALL LBL 101 REP 5/5</code> visar 5/4, 5/3 … 5/0 medan det går, och RESET ger den programmerade texten tillbaka.',
+            en: '<b>REP counts down in the listing.</b> <code>CALL LBL 101 REP 5/5</code> shows 5/4, 5/3 … 5/0 as it runs, and RESET brings the programmed text back.',
+          },
+          {
+            sv: '<b>Cyklerna från 200 och uppåt tilldelar sina Q-parametrar</b> (<code>Q200=2</code> och så vidare), som på styrningen: de syns i Q-raden och ett senare block kan läsa dem.',
+            en: '<b>The cycles from 200 up assign their Q parameters</b> (<code>Q200=2</code> and so on), as on the control: they show in the Q line and a later block can read them.',
+          },
+          {
+            sv: '<b>Enkelblock läses upp.</b> En skärmläsare säger vilket block som gick, till exempel <code>30 CALL LBL 101 REP 5/4</code>.',
+            en: '<b>Single block is spoken.</b> A screen reader says which block ran, for example <code>30 CALL LBL 101 REP 5/4</code>.',
+          },
+          {
+            sv: '<b>Tillgänglighet i webbappen, Play och sidorna:</b> alla 29 fel som testen hittade där är rättade. Allt nås med tangentbord, fokus syns, färgerna har tillräcklig kontrast, och fel lösenord både visas och läses upp.',
+            en: '<b>Accessibility in the web app, Play and the pages:</b> all 29 faults the test found there are fixed. Everything is reached by keyboard, focus is visible, the colours have enough contrast, and a wrong password is both shown and spoken.',
+          },
+          {
+            sv: '<b>Ett jobb bedöms med samma blockhopp som skärmen visar.</b>',
+            en: '<b>A job is judged with the same block skip as the screen shows.</b>',
+          },
+        ],
+      },
+      {
+        head: { sv: 'På gång', en: 'Being worked on' },
+        items: [
+          {
+            sv: '<b>Tillgänglighet i själva simulatorn.</b> Testen hittar fortfarande fel där, bland annat att piltangenterna i listningen inte läses upp och att snabbgång och matning bara skiljs åt med färg.',
+            en: '<b>Accessibility in the simulator itself.</b> The test still finds faults there, among them that the arrow keys in the listing are not spoken and that rapid and feed lines differ only by colour.',
+          },
+          {
+            sv: '<b>Fart.</b> Allt som tar tid mäts, från laddningen till varje knapptryckning, och rättas i storleksordning.',
+            en: '<b>Speed.</b> Everything that takes time is being measured, from the load to every key press, and fixed biggest first.',
+          },
+        ],
+      },
+      {
+        head: { sv: 'Inte modellerat än', en: 'Not modelled yet' },
+        items: [
+          {
+            sv: 'Avstånden i svänghuvudet är uppskattade (omkring 250 mm). Utan cykel 19 står därför verktygsspetsen kvar på X Y Z när huvudet vrids. Krockkontrollen känner hållaren men inte huvudets kroppar.',
+            en: 'The distances in the swivel head are estimates (about 250 mm). Without cycle 19 the tool tip therefore stays on X Y Z when the head turns. The crash check knows the holder but not the bodies of the head.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.12.1',
     date: '2026-12-30',
     state: { sv: 'Pågående arbete, inte en release', en: 'Work in progress, not a release' },
@@ -67,32 +129,6 @@ export const NEWS: Entry[] = [
           {
             sv: '<b>Fel inloggning</b> säger nu "fel e-post eller lösenord" i stället för "logga in först".',
             en: '<b>A failed sign-in</b> now says "wrong e-mail or password" instead of "sign in first".',
-          },
-        ],
-      },
-      {
-        head: { sv: 'På gång', en: 'Being worked on' },
-        items: [
-          {
-            sv: '<b>Q-parametrarna som status på skärmen</b>, levande under körningen (till exempel Q108, verktygsradien, och Q114, verktygslängden), och räknaren <code>REP 5/4, 5/3 …</code> i listningen.',
-            en: '<b>The Q parameters as a status on screen</b>, live during the run (for example Q108, the tool radius, and Q114, the tool length), and the count <code>REP 5/4, 5/3 …</code> in the listing.',
-          },
-          {
-            sv: '<b>Tillgänglighet.</b> En ny test går igenom varje sida med tangentbord, skärmläsare och stark förstoring. Den hittade 77 saker att rätta, 2 av dem stoppar en användare helt. De rättas nu.',
-            en: '<b>Accessibility.</b> A new test goes through every page with a keyboard, a screen reader and strong zoom. It found 77 things to fix, 2 of which stop a user completely. They are being fixed now.',
-          },
-          {
-            sv: '<b>Fart.</b> Allt som tar tid mäts, från laddningen till varje knapptryckning, och rättas i storleksordning.',
-            en: '<b>Speed.</b> Everything that takes time is being measured, from the load to every key press, and fixed biggest first.',
-          },
-        ],
-      },
-      {
-        head: { sv: 'Inte modellerat än', en: 'Not modelled yet' },
-        items: [
-          {
-            sv: 'Avstånden i svänghuvudet är uppskattade (omkring 250 mm). Utan cykel 19 står därför verktygsspetsen kvar på X Y Z när huvudet vrids. Krockkontrollen känner hållaren men inte huvudets kroppar.',
-            en: 'The distances in the swivel head are estimates (about 250 mm). Without cycle 19 the tool tip therefore stays on X Y Z when the head turns. The crash check knows the holder but not the bodies of the head.',
           },
         ],
       },
