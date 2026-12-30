@@ -14,6 +14,8 @@ Updated 2026-12-30
   - CALL LBL n REP x/y in the listing counts down as it runs: the number
     behind the slash is the repeats left (p. 344). RESET brings the
     programmed text back.
+  - After each NC START in SINGLE-BLOCK a screen reader hears the block that
+    ran, its count and what it assigned; during a run only the run state.
   - SINGLE-BLOCK: each NC START runs exactly the highlighted block, in
     repeats, jumps and subprograms too, and after a crash stop. Choosing
     SINGLE-BLOCK during a run stops it at the end of the current block.

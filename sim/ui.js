@@ -773,8 +773,8 @@ function stepBlock(){                                   // NC START in SINGLE-BL
   S.running=false; if(!seek(startT(k+1),true)) stepDone(k);   // runs step k (a crash stops it where it happens)
 }
 function stepRun(k){ S.stepTo={t:startT(k+1),k}; S.at=k; S.since=k-1; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
-function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(k+1); const was=setState.last, news=stepNews(k); setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK');
-  if(news) announce((was===setState.last?'':TR(setState.last)+' · ')+news); }   // said once per NC START, never while a program runs
+function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(k+1); const was=setState.last; setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK');
+  announce(stepNews(k)+(was===setState.last?'':' · '+TR(setState.last))); }
 function setState(s){ $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
 /* what the web app is told about the run (bridge tnc:state) */
 function runState(){ const s=S.seg, e=toolEntry(curToolT), p=S.pos, u=s?clamp((S.t-s.t0)/Math.max(1e-9,s.t1-s.t0),0,1):0;
@@ -820,7 +820,8 @@ const shown=t=>DLG?DLG.show(t,SET?SET.decimalComma():false):t;   // the resolved
 function hl(s){ const ci=s.indexOf(';'); let code=ci>=0?s.slice(0,ci):s; const cm=ci>=0?s.slice(ci):'';
   code=esc(code); for(const [re,rp] of HL) code=code.replace(re,rp);
   return code+(cm?'<i class="t-cm">'+esc(cm)+'</i>':''); }
-const blockHTML=i=>{ const h=hl(shown(S.res.blocks[i].raw||'')), r=REPS.get(i); return r&&r.now!=null?h.replace(/(REP\s*)(?:\d+|<i class="t-q">Q\d+<\/i>)(\s*\/\s*\d+)?/i,`$1<b class="rep">${r.n}/${r.now}</b>`):h; };
+const REPX=/(REP\s*)(?:\d+|Q\d+|<i class="t-q">Q\d+<\/i>)(\s*\/\s*\d+)?/i;       // the count in CALL LBL n REP x/y, as text or coloured
+const blockHTML=i=>{ const h=hl(shown(S.res.blocks[i].raw||'')), r=REPS.get(i); return r&&r.now!=null?h.replace(REPX,`$1<b class="rep">${r.n}/${r.now}</b>`):h; };
 let evBlocks={};
 function renderList(){
   evBlocks={}; S.events.forEach(e=>{ if(e.sev==='crash'||e.sev==='warn') evBlocks[e.block]=evBlocks[e.block]==='crash'?'crash':e.sev; });
@@ -970,8 +971,9 @@ function renderCounts(){
 function qFit(){ const b=$('qscroll'); if(b.scrollHeight>b.clientHeight+1) b.tabIndex=0; else b.removeAttribute('tabindex'); }   // more Qs than fit: a keyboard can scroll them
 new ResizeObserver(()=>{ qFit(); requestAnimationFrame(measure); }).observe($('qbar'));   // measure() gives the view the height that is left; not inside this observer, the view has one too
 $('qscroll').addEventListener('keydown',e=>{ if(!onlyClicked($('qscroll'))&&/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)) e.stopPropagation(); });   // scrolls the list, does not move the block cursor
-/* what step k did to them, in words for a screen reader */
-function stepNews(k){ const r=REPS.get(EX()[k]), out=r?[`REP ${r.n}/${repNow(r)}`]:[];
+/* the block that ran as step k, with its count, and what it assigned: said once per NC START in SINGLE-BLOCK */
+function stepNews(k){ const b=S.res.blocks[EX()[k]], r=REPS.get(EX()[k]), t=String(b.raw||''), code=t.split(';')[0].trim()||t, out=[];
+  out.push((b.n!=null?b.n+' ':'')+(r?shown(code).replace(REPX,`$1${r.n}/${repNow(r)}`):shown(code)));
   for(const e of QS){ const i=lastAt(e.k,k); if(i>=0&&e.k[i]===k) out.push(`Q${e.q} = ${qText(e.v[i])}`); } return out.slice(0,6).join(' · '); }
 
 /* ================= soft keys ================= */

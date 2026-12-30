@@ -285,7 +285,7 @@ if (section('q')) {
     ok(seen.slice(0, 7).join(' ') === '5/5 5/4 5/3 5/2 5/1 5/0 5/5', 'REP counts 5/5 5/4 5/3 5/2 5/1 5/0, and from 5/5 again on the next pass', seen.join(' '));
     const said = await page.evaluate(async () => { const S = TNC_UI.state, B = S.res.reps[0], live = document.getElementById('sr-live'), out = []; TNC_UI.exec('reset');
       while (S.k < B[0]) { TNC_UI.exec('step'); } await new Promise((r) => setTimeout(r, 500)); TNC_UI.exec('step'); await new Promise((r) => setTimeout(r, 600)); out.push(live.textContent); return out.join(); });
-    ok(/REP 5\/4/.test(said), 'a screen reader hears what the step did', said);
+    ok(/^30 CALL LBL 101 REP 5\/4$/.test(said), 'a screen reader hears the block that ran, with its count', said);
     if (phone) { await page.click('#mt-pgm'); await page.evaluate(() => document.activeElement.blur()); await frames(page); }
     if (phone) ok(await page.evaluate(() => { const r = document.querySelector('#plist .blk.cur').getBoundingClientRect(); return r.top >= document.getElementById('mtabs').getBoundingClientRect().bottom - 1 && r.bottom <= document.getElementById('dock').getBoundingClientRect().top + 1; }), 'the Program tab opens at the block the machine is at');
     await shot(page, `run-rep-${name}-${width}.png`);
