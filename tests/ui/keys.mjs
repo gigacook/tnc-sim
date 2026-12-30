@@ -65,7 +65,7 @@ async function open(browser) {
         if (!S.focusView) $('#b-insp').click();
         if (S.text !== text) TNC_UI.changeProgram(TNC_UI.program.name, text);
         for (const [k, id] of [['fx', 'b-fx'], ['fxCool', 'b-cool'], ['fxFire', 'b-fire'], ['labels', 'b-labels']]) if (!S[k]) document.getElementById(id).click();
-        TNC_SETTINGS.set('holder', 'show');
+        TNC_SETTINGS.set('holder', 'show'); TNC_SETTINGS.set('skip', false);
         $('#modes [data-m=test]').click(); $('#spd [data-s="4"]').click(); S.ovr = 100; S.view = '3D';
         TNC_UI.exec('reset'); S.cursor = 5; S.k = null; document.getElementById('alarm').hidden = true; document.getElementById('toast').textContent = '';
         document.activeElement?.blur();
@@ -77,7 +77,7 @@ async function open(browser) {
         o.text = S.text.length + ':' + S.text.split('\n').slice(0, 9).join('|'); o.modal = $('.modal:not([hidden])')?.id || '';
         o.sks = [...document.querySelectorAll('#sks .sk')].map((b) => b.dataset.a).join(); o.line = document.getElementById('dlg-in').value;
         o.ask = document.getElementById('dlg-pr').textContent; o.pick = !!S.pick; o.toast = document.getElementById('toast').textContent;
-        o.wiz = S.wiz ? S.wiz.spec.key + S.wiz.i : ''; o.holder = TNC_SETTINGS.get('holder'); o.lesson = S.lesson ? S.lesson.i : -1;
+        o.wiz = S.wiz ? S.wiz.spec.key + S.wiz.i : ''; o.holder = TNC_SETTINGS.get('holder'); o.skip = !!TNC_SETTINGS.get('skip'); o.lesson = S.lesson ? S.lesson.i : -1;
         return o;
       },
     };
@@ -209,7 +209,7 @@ async function places(page, c, tag) {
 }
 
 /* ---------- 2. what the page advertises, read from the page ---------- */
-const CAP = { SPACE: ' ', ESC: 'Escape', ENTER: 'Enter', '⇧ ENTER': 'Shift+Enter', DEL: 'Delete', DELETE: 'Delete', TAB: 'Tab', END: 'End', '−': '-', 'CTRL Z': 'Control+z', 'CTRL Y': 'Control+y', 'CTRL S': 'Control+s', 'CTRL O': 'Control+o' };
+const CAP = { SPACE: ' ', ESC: 'Escape', ENTER: 'Enter', '⇧ ENTER': 'Shift+Enter', DEL: 'Delete', DELETE: 'Delete', TAB: 'Tab', END: 'End', '−': '-', '/': '/', 'CTRL Z': 'Control+z', 'CTRL Y': 'Control+y', 'CTRL S': 'Control+s', 'CTRL O': 'Control+o' };
 const keysOf = (cap) => (CAP[cap] ? [CAP[cap]] : /^(F\d|[A-Z0-9+,#])$/.test(cap) ? [cap.length > 1 ? cap : cap.toLowerCase()] : / \/ /.test(cap) ? cap.split(' / ').flatMap(keysOf) : [null]);
 async function advertised(page, c, tag) {
   const js = (fn, a) => page.evaluate(fn, a), act = (a) => page.evaluate((a) => document.querySelector(`#sks [data-a="${a}"]`).click(), a);

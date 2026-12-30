@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nytt · TNC 426/430-simulatorn</title>
+<meta name="description" content="Senaste nytt om TNC 426/430-simulatorn: vad den nyaste versionen innehåller, vad som är på gång och hela versionshistoriken.">
+<link rel="canonical" href="https://gigacook.github.io/tnc-sim/news/">
+<link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/">
+<link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/">
+<link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nytt · TNC 426/430-simulatorn">
+<meta property="og:description" content="Senaste nytt om TNC 426/430-simulatorn: vad den nyaste versionen innehåller, vad som är på gång och hela versionshistoriken.">
+<meta property="og:url" content="https://gigacook.github.io/tnc-sim/news/">
+<meta property="og:site_name" content="TNC 426/430">
+<meta property="og:locale" content="sv_SE">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit/brand.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+a { color: var(--gc-accent); }
+:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+.skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
+.skip:focus { top: var(--gc-space-2); }
+.wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
+main > * { min-width: 0; }
+main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
+.gc-sales > * { min-width: 0; }
+.gc-sales .gc-sales__roles { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
+main p, main ul { margin: 0; max-width: 66ch; }
+nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
+nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
+nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
+.note { color: var(--gc-ink-2); }
+.gc-ai-policy h1 { display: none; }
+.gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
+
+gc-footer-bar { display: block; }
+.gc-footer-bar .gc-fb > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gc-muted); }
+.gc-footer-bar .gc-fb > summary:hover, .gc-footer-bar .gc-fb[open] > summary { color: var(--gc-ink); }
+.gc-footer-bar .gc-fb__form { display: grid; gap: var(--gc-space-3); max-width: 22rem; padding-block: var(--gc-space-2) var(--gc-space-3); }
+.gc-footer-bar .gc-fb__form .gc-field { display: grid; gap: var(--gc-space-1); }
+.gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
+.gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
+.gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+.news-meta{color:var(--gc-ink-2);margin:0 0 var(--gc-space-4)}
+.news-meta b{color:var(--gc-ink)}
+.news li{margin:0 0 var(--gc-space-2)}
+.news-table{overflow-x:auto}
+.news-table table{border-collapse:collapse;width:100%}
+.news-table th,.news-table td{text-align:left;vertical-align:top;padding:var(--gc-space-2) var(--gc-space-4);border-bottom:1px solid var(--gc-line)}
+.news-table th[scope=row],.news-table td:nth-child(2){white-space:nowrap}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Nytt","item":"https://gigacook.github.io/tnc-sim/news/"}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Till innehållet</a>
+<header class="bar"><div class="wrap"><a href="../">TNC 426/430</a></div></header>
+<main id="main" class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/" aria-current="page">Nytt</a></li></ol></nav>
+<h1>Nytt</h1>
+<section class="news" aria-labelledby="v0-12-1">
+<h2 id="v0-12-1">Version 0.12.1</h2>
+<p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · Pågående arbete, inte en release</p>
+<p>Operatören som kör en riktig TNC 430 testade simulatorn med två av sina egna program och skickade en lista med fel. Den här versionen rättar felen i tolken, ritar maskinens svänghuvud och gör simulatorn snabbare. Resten av listan är på väg.</p>
+<h3>Nytt i den här versionen</h3>
+<ul>
+<li><b>Operatörens två program går som på styrningen.</b> Block med <code>/</code> kan hoppas över, Q-beräkningarna stämmer (också <code>DR+Q1</code> i TOOL CALL), <code>CALL LBL 101 REP 5/5</code> upprepar fem gånger, och felet i block 31 är borta.</li>
+<li><b>Svänghuvudet på TNC 430 ritas i 3D.</b> B bär A, A sitter till vänster, och huvudet vrider sig med A och B så som operatören ritade det: A-90 B0 pekar verktyget mot Y-, A0 B-90 mot X+.</li>
+<li><b>Körningen:</b> RESET går till början och återställer bilden, ENKELBLOCK kör precis det markerade blocket, och tangenten <code>/</code> eller en softkey slår blockhopp av och på.</li>
+<li><b>Snabbtangenterna fungerar var man än klickade sist</b>, också i webbappen och skrivbordsappen. Förut dog de efter ett klick på tidsreglaget, en lista eller en lägesflik, och i apparna tills man klickade i simulatorn. Mellanslag startar och stoppar inte längre om vartannat när tangenten hålls nere.</li>
+<li><b>Skruvstycket</b> har tre lägen: Auto, På, Av. I Auto tas det gissade skruvstycket bort när verktygsbanan går genom backarna, så att ett rätt program inte stoppas av en gissning.</li>
+<li><b>En liten detalj fyller bilden.</b> Ett ämne på 28 mm tar 24 % av 3D-vyn, förut 7 %.</li>
+<li><b>Stora program går mer än dubbelt så fort.</b> Ett program på 176 000 block: 16,0 s blev 7,2 s. Alla 2 829 riktiga program i testsamlingen ger exakt samma resultat som förut.</li>
+<li><b>SL-fickor</b> räknas ungefär 40 % fortare (410 ms blev 250 ms), med samma resultat.</li>
+<li><b>Servern</b> skickar simulatorsidan på 1,6 ms i stället för 90 ms, och en omladdning hämtar ingenting i stället för 950 kB.</li>
+<li><b>Sidan är 153 kB mindre</b> (2,91 MB blev 2,76 MB): bara de delar av 3D-biblioteket som används följer med.</li>
+<li><b>Fel inloggning</b> säger nu "fel e-post eller lösenord" i stället för "logga in först".</li>
+</ul>
+<h3>På gång</h3>
+<ul>
+<li><b>Q-parametrarna som status på skärmen</b>, levande under körningen (till exempel Q108, verktygsradien, och Q114, verktygslängden), och räknaren <code>REP 5/4, 5/3 …</code> i listningen.</li>
+<li><b>Tillgänglighet.</b> En ny test går igenom varje sida med tangentbord, skärmläsare och stark förstoring. Den hittade 77 saker att rätta, 2 av dem stoppar en användare helt. De rättas nu.</li>
+<li><b>Fart.</b> Allt som tar tid mäts, från laddningen till varje knapptryckning, och rättas i storleksordning.</li>
+</ul>
+<h3>Inte modellerat än</h3>
+<ul>
+<li>Avstånden i svänghuvudet är uppskattade (omkring 250 mm). Utan cykel 19 står därför verktygsspetsen kvar på X Y Z när huvudet vrids. Krockkontrollen känner hållaren men inte huvudets kroppar.</li>
+</ul>
+</section>
+<h2>Versionshistorik</h2>
+<div class="news-table" tabindex="0" role="region" aria-label="Versionshistorik"><table>
+<thead><tr><th scope="col">Version</th><th scope="col">Datum</th><th scope="col">Vad</th></tr></thead>
+<tbody>
+<tr><th scope="row">0.12.1</th><td><time datetime="2026-12-30">2026-12-30</time></td><td>Pågående arbete, inte en release</td></tr>
+<tr><th scope="row">0.12</th><td><time datetime="2026-12-21">2026-12-21</time></td><td>Webbplatsen: startsida med simulatorn och verkstaden, lärosidor och räknare. Operatörens första lista: polära block, P-softkey.</td></tr>
+<tr><th scope="row">0.11</th><td><time datetime="2026-11-18">2026-11-18</time></td><td>Två utgåvor på samma simulator: Business och Play. Manualer på svenska, engelska och serbiska.</td></tr>
+<tr><th scope="row">0.10</th><td><time datetime="2026-10-17">2026-10-17</time></td><td>Tolken skriven i Rust: samma kod i servern och i webbläsaren. En huvudgren. (Kallades först 1.0.)</td></tr>
+<tr><th scope="row">0.9</th><td><time datetime="2026-10-03">2026-10-03</time></td><td>Skrivbordsapp, telefoner, och AI som mäts mot ritningen.</td></tr>
+<tr><th scope="row">0.8</th><td><time datetime="2026-09-30">2026-09-30</time></td><td>Gängfräsning, mätprob och kinematiken för TNC 430.</td></tr>
+<tr><th scope="row">0.7</th><td><time datetime="2026-09-27">2026-09-27</time></td><td>Nytt gränssnitt, maskinprofil för TNC 430, AI påslagen.</td></tr>
+<tr><th scope="row">0.5 - 0.6</th><td><time datetime="2026-09-27">2026-09-27</time></td><td>Noggrannare tolk, profiler, material och utseende.</td></tr>
+<tr><th scope="row">0.3 - 0.4</th><td><time datetime="2026-09-21">2026-09-21</time></td><td>De första publiceringarna av den riktiga simulatorn.</td></tr>
+<tr><th scope="row">0.2</th><td><time datetime="2026-09-21">2026-09-21</time></td><td>Simulatorn på riktigt: Klartext, verktygsbana och materialavverkning.</td></tr>
+<tr><th scope="row">0.1</th><td><time datetime="2026-09-21">2026-09-21</time></td><td>Skämtet: en TNC 426 som svävar i rymden.</td></tr>
+</tbody></table></div>
+<p class="note">Ingen version före 1.0 är en release. Den längre berättelsen finns i simulatorn under Inställningar, Avancerat.</p>
+</main>
+<footer class="gc-footer gc-footer-bar" data-gc-footer>
+  <div class="gc-footer__cols">
+    <nav class="gc-footer__col" aria-label="Hjälp">
+      <h2 class="gc-footer__head">Hjälp</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../help/">Hjälp</a></li>
+        <li><a href="../help/#contact">Kontakt</a></li>
+        <li><details class="gc-fb">
+          <summary>Skicka synpunkter</summary>
+          <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
+            <input type="hidden" name="title" value="Synpunkter: TNC 426/430">
+            <div class="gc-field">
+              <label class="gc-label" for="gc-fb-4">Vad ska vi veta?</label>
+              <textarea class="gc-textarea" id="gc-fb-4" name="body" rows="3" required aria-describedby="gc-fb-4-help"></textarea>
+              <p class="gc-help" id="gc-fb-4-help">Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.</p>
+            </div>
+            <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
+          </form>
+        </details></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Villkor och data">
+      <h2 class="gc-footer__head">Villkor och data</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../terms/">Villkor</a></li>
+        <li><a href="../privacy/">Integritet</a></li>
+        <li><a href="../ai-policy/">AI-policy</a></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Språk">
+      <h2 class="gc-footer__head">Språk</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../news/" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li>
+        <li><a href="../en/news/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="gc-footer__bottom">
+    <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
+    <p>&copy; 2026 TNC 426/430</p>
+  </div>
+</footer>
+</body>
+</html>

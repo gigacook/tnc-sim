@@ -144,6 +144,15 @@ jobs:
         # FREE_JOB=0: the run of job 1 units 1 and 2 at real time takes half an hour on a CPU renderer; run it by hand
         if: success() || failure()
         run: FREE_JOB=0 node tests/ui/free-tier.mjs
+      - name: The swivel head of the TNC 430 in 3-D (poses, sizes, what it costs)
+        if: success() || failure()
+        run: node tests/ui/head.mjs
+      - name: Run control (reset, single block, block skip, the vice, a small part in view)
+        if: success() || failure()
+        run: node tests/ui/run-control.mjs
+      - name: Keyboard shortcuts wherever the last click was
+        if: success() || failure()
+        run: node tests/ui/keys.mjs
       - name: Kit pages, footer bar and local accounts (site and shop)
         if: success() || failure()
         run: |
