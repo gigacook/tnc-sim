@@ -22,6 +22,8 @@
      app -> sim  tnc:hello {v:2} · tnc:present {lang? ('sv'|'en'|'sr'), skin?, env?, quality?, motion?, sound?} · tnc:machine {machine}
                  tnc:exec {cmd} · tnc:camera {view} · tnc:lock {locked, reason?} · tnc:tools:get {id} · tnc:tools:set {tools}
                  tnc:inspect {panel:'compare'|'diag'|'ref'|'progs'}   open the inspector on that tab (compare = the comparison in Diagnostics)
+                 tnc:key {key, code, shift?, ctrl?, meta?, repeat?}   a key pressed while the focus is in the app around the simulator, not
+                                   in one of its fields: it does what the same key does in here
                  tnc:plan {paid}   the account kit's plan (kit.plans.can('no-wait')): paid = fast forward, jump, the tool changer;
                                    free = the old machine (tier.js). No message = free.
      sim -> app  tnc:ready {v:2, edition, machine, lang} · tnc:state {...} (at most 10 a second, at once on a transition)
@@ -72,6 +74,7 @@ var TNC_BRIDGE = (function () {
     'tnc:tools:get': function (m) { return isId(m.id); },
     'tnc:tools:set': function (m) { return isTools(m.tools); },
     'tnc:inspect': function (m) { return oneOf(m.panel, ['compare', 'diag', 'ref', 'progs']); },
+    'tnc:key': function (m) { return isStr(m.key, 20) && m.key !== '' && isStr(m.code, 20) && ['shift', 'ctrl', 'meta', 'repeat'].every(function (k) { return m[k] === undefined || typeof m[k] === 'boolean'; }); },
     'tnc:plan': function (m) { return typeof m.paid === 'boolean'; }
   };
   function valid(m) { return !!m && typeof m === 'object' && !Array.isArray(m) && typeof m.type === 'string' && Object.hasOwn(SHAPE, m.type) && SHAPE[m.type](m) === true; }
@@ -115,6 +118,7 @@ var TNC_BRIDGE = (function () {
         case 'tnc:tools:get': post({ type: 'tnc:tools', id: m.id, tools: ui.tools.get() }); break;
         case 'tnc:tools:set': ui.tools.set(m.tools); state(true); break;
         case 'tnc:inspect': ui.inspect(m.panel); break;
+        case 'tnc:key': document.body.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, code: m.code, shiftKey: !!m.shift, ctrlKey: !!m.ctrl, metaKey: !!m.meta, repeat: !!m.repeat, bubbles: true, cancelable: true })); break;
         case 'tnc:plan': if (window.TNC_TIER) TNC_TIER.set(m.paid ? 'paid' : 'free', { from: 'host' }); state(true); break;
       }
     });

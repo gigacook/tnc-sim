@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { createBridge, htmlLang, type Bridge, type Lang } from '../lib/bridge';
 import { useDisclosure } from '../lib/disclosure';
 import { browserStore, readSettings, watchSettings } from '../lib/settings';
+import { focusSim, useSimKeys } from '../lib/sim-keys';
 import { WORK_STRINGS } from '../lib/work-strings';
 import '../tokens.css';
 import '../work.css';
@@ -33,6 +34,7 @@ export function Work() {
   // the language on screen, known at once: a bridge message and the storage event of the same change arrive
   // one after the other, before React has drawn the first
   const shown = useRef(lang);
+  useSimKeys(frame);
 
   useEffect(() => {
     const b = createBridge(() => frame.current?.contentWindow, location.origin);
@@ -114,7 +116,10 @@ export function Work() {
         src={at('sim/?edition=business')}
         title={t.frame}
         allow="fullscreen; clipboard-read; clipboard-write"
-        onLoad={() => bridge.current?.hello()}
+        onLoad={(e) => {
+          bridge.current?.hello();
+          focusSim(e.currentTarget);
+        }}
       />
       {info && (
         <div className="work-menu">

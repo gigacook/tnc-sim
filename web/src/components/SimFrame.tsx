@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Machine, Tool } from '../lib/types';
 import { at } from '../lib/base';
 import { followPlan } from '../kit-tnc/follow-plan';
+import { useSimKeys } from '../lib/sim-keys';
 
 /** What the simulator (bridge.js) tells the app. */
 export type SimMessage =
@@ -26,6 +27,7 @@ export function SimFrame({ program, onMessage }: Props) {
   const [ready, setReady] = useState(false);
   const onMessageRef = useRef(onMessage);
   onMessageRef.current = onMessage;
+  useSimKeys(frame);
 
   const post = (msg: unknown) => frame.current?.contentWindow?.postMessage(msg, location.origin);
 

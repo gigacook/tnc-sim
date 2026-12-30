@@ -8,6 +8,7 @@ export function useDisclosure() {
     if (!open) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault(); // used up here: not also NC STOP in the simulator (sim-keys.ts)
         setOpen(false);
         toggle.current?.focus();
       }
