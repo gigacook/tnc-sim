@@ -852,26 +852,61 @@ const blockHTML=i=>{ const h=hl(shown(S.res.blocks[i].raw||'')), r=REPS.get(i); 
 let evBlocks={};
 function renderList(){
   evBlocks={}; S.events.forEach(e=>{ if(e.sev==='crash'||e.sev==='warn') evBlocks[e.block]=evBlocks[e.block]==='crash'?'crash':e.sev; });
-  const ran=skipOn()?new Set(EX()):null, slash=b=>!!b.args?.skip&&b.kind!=='TOOLDEF'; let head=false;   // block skip ON: the blocks left out; a cycle's lines go with its first one
-  plist.innerHTML=(S.res.blocks||[]).map((b,i)=>{
-    const left=!!ran&&!ran.has(i)&&(slash(b)||(!!b.indent&&head)); if(!b.indent) head=left;
-    const c=['blk']; if(left) c.push('leftout'); if(b.indent) c.push('ind'); if(b.error||evBlocks[i]==='crash') c.push('err'); else if(evBlocks[i]==='warn') c.push('warn');
-    return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${blockHTML(i)}${left?`<span class="sr-only"> ${esc(T('skip.left'))}</span>`:''}</span></div>`;
-  }).join('');
+  const B=S.res.blocks||[], ran=skipOn()?new Set(EX()):null, slash=b=>!!b.args?.skip&&b.kind!=='TOOLDEF'; let head=false;   // block skip ON: the blocks left out; a cycle's lines go with its first one
+  leftOut=new Set(); if(ran) B.forEach((b,i)=>{ const left=!ran.has(i)&&(slash(b)||(!!b.indent&&head)); if(!b.indent) head=left; if(left) leftOut.add(i); });
+  if(B.length>LONG) renderPieces(B); else { pieces=null; plist.innerHTML=B.map(rowHTML).join(''); }
   markRows(true);
 }
-let lastCur=-1, lastExec=-1;
+let leftOut=new Set();
+function rowHTML(b,i){
+  const c=['blk'], left=leftOut.has(i); if(left) c.push('leftout'); if(b.indent) c.push('ind'); if(b.error||evBlocks[i]==='crash') c.push('err'); else if(evBlocks[i]==='warn') c.push('warn');
+  return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${blockHTML(i)}${left?`<span class="sr-only"> ${esc(T('skip.left'))}</span>`:''}</span></div>`;
+}
+/* a long program (a CAM system writes 20,000 blocks): the listing is cut into pieces of ROWS blocks and only those in sight hold rows.
+   Each other piece is one box of the same height with its blocks as plain text: the browser neither lays it out nor paints it, but
+   its own search (Ctrl+F) and a screen reader still find the text, and the rows are there as soon as it comes near. */
+const LONG=600, ROWS=100, NEAR=600; let pieces=null, rowH=23.5;
+const pieceText=p=>S.res.blocks.slice(p.from,p.from+ROWS).map(b=>(b.indent||b.n==null?'':b.n)+' '+shown(b.raw||'')).join('\n');
+const pieceHTML=p=>S.res.blocks.slice(p.from,p.from+ROWS).map((b,j)=>rowHTML(b,p.from+j)).join('');
+function renderPieces(B){
+  if(!pieces){ pieces=[]; plist.textContent=''; }
+  while(pieces.length*ROWS>=B.length+ROWS) pieces.pop().el.remove();
+  while(pieces.length*ROWS<B.length){ const el=document.createElement('div'); plist.append(el); pieces.push({el,from:pieces.length*ROWS,on:false,h:0,n:0,text:null,html:''}); }
+  for(const p of pieces){ const n=Math.min(ROWS,B.length-p.from); if(n!==p.n){ p.n=n; p.h=0; } if(p.on) pieceOn(p); else pieceOff(p); }
+}
+function pieceOn(p){ const h=pieceHTML(p); if(p.on&&h===p.html) return; p.on=true; p.html=h; p.el.style.cssText=''; p.el.innerHTML=h;
+  const add=(i,cls)=>{ if(i>=p.from&&i<p.from+ROWS) p.el.children[i-p.from]?.classList.add(cls); };
+  add(lastCur,'cur'); if(execOn) add(lastExec,'exec'); if(S.focus?.length) focusRows(p.el); }
+function pieceOff(p){ const t=pieceText(p); if(p.on){ p.h=p.el.offsetHeight||p.h; p.on=false; } else if(t===p.text) return;
+  p.text=t; const h=p.h||p.n*rowH; p.el.style.cssText=`height:${h}px;content-visibility:auto;contain-intrinsic-size:auto ${h}px;overflow:hidden;white-space:pre;line-height:${h/p.n}px`; p.el.textContent=t; }
+/* the row of block i; showRow: also when its piece is out of sight */
+function rowAt(i){ if(!pieces) return plist.children[i]; const p=pieces[Math.floor(i/ROWS)]; return p?.on?p.el.children[i-p.from]:undefined; }
+function showRow(i){ const p=pieces&&pieces[Math.floor(i/ROWS)]; if(p&&!p.on) pieceOn(p); return rowAt(i); }
+/* rows for what is in sight (on a phone the page scrolls, else the listing) and a little more, plain text for what is far away */
+function fillView(){
+  if(!pieces||!plist.offsetParent) return;
+  const r=plist.querySelector('.blk')?.getBoundingClientRect().height; if(r&&!isPhone()) rowH=r;
+  const box=isPhone()?{top:0,bottom:innerHeight}:crt.getBoundingClientRect(), at=k=>pieces[k].el.getBoundingClientRect();
+  let a=0, b=pieces.length-1; while(a<b){ const m=(a+b)>>1; if(at(m).bottom<box.top-NEAR) a=m+1; else b=m; }
+  let z=a; while(z<pieces.length-1&&at(z).bottom<box.bottom+NEAR) z++;
+  pieces.forEach((p,k)=>{ if(k>=a&&k<=z){ if(!p.on) pieceOn(p); } else if(p.on&&(k<a-2||k>z+2)&&k!==Math.floor(S.cursor/ROWS)) pieceOff(p); });
+}
+addEventListener('scroll',fillView,{capture:true,passive:true});
+new ResizeObserver(fillView).observe(plist);
+let lastCur=-1, lastExec=-1, execOn=false;
+let focused=false;                                       // a lesson points at blocks: their rows are marked
+function focusRows(box){ const f=new Set(S.focus||[]); focused=f.size>0;
+  for(const el of box.querySelectorAll('.blk')){ const b=S.res.blocks[+el.dataset.i]; el.classList.toggle('focus',focused&&f.has(b.n)&&!b.indent); } }
 function markRows(scroll){
-  const rows=plist.children;
-  const set=(i,cls,on)=>{ if(rows[i]) rows[i].classList.toggle(cls,on); };
+  const set=(i,cls,on)=>{ rowAt(i)?.classList.toggle(cls,on); };
   if(lastCur>=0) set(lastCur,'cur',false); if(lastExec>=0) set(lastExec,'exec',false);
-  set(S.cursor,'cur',true); if(S.execB!==S.cursor&&S.running) set(S.execB,'exec',true);
+  execOn=S.execB!==S.cursor&&S.running; set(S.cursor,'cur',true); if(execOn) set(S.execB,'exec',true);
   lastCur=S.cursor; lastExec=S.execB;
-  const fset=new Set(S.focus||[]);
-  for(let i=0;i<rows.length;i++) rows[i].classList.toggle('focus', fset.size>0 && fset.has(S.res.blocks[i].n) && !S.res.blocks[i].indent);
-  if(scroll!==false){ const el=rows[S.cursor]; if(el){ const r=el.offsetTop, h=crt.clientHeight;
+  if(S.focus?.length||focused) focusRows(plist);
+  if(scroll!==false){ const el=showRow(S.cursor); if(el){ const r=el.offsetTop, h=crt.clientHeight;
     if(isPhone()){ if(paneNow()==='pgm') el.scrollIntoView({block:'nearest'}); }
-    else if(r<crt.scrollTop+12||r>crt.scrollTop+h-30) crt.scrollTop=r-h/2; } }
+    else if(r<crt.scrollTop+12||r>crt.scrollTop+h-30) crt.scrollTop=r-h/2; }
+    fillView(); }
   if(!S.running) traceFor(S.cursor);
   if(S.flowView) flowHighlight();
 }
@@ -993,7 +1028,7 @@ function renderCounts(){
     if(d.children[2]){ const name=esc(T('q.'+e.q))+(e.q===109?` <span>${AXIS[e.v[i]]||''}</span>`:''); if(d.children[2].innerHTML!==name) d.children[2].innerHTML=name; }
     d.classList.toggle('new',on); if(on&&!first) first=d; });
   if(first&&!S.running){ const a=first.offsetTop, b=a+first.offsetHeight; if(a<box.scrollTop) box.scrollTop=a; else if(b>box.scrollTop+box.clientHeight) box.scrollTop=b-box.clientHeight; }
-  REPS.forEach((r,b)=>{ const v=repNow(r); if(v===r.now) return; r.now=v; const el=plist.children[b]?.querySelector('.bt'); if(el) el.innerHTML=blockHTML(b); });
+  REPS.forEach((r,b)=>{ const v=repNow(r); if(v===r.now) return; r.now=v; const el=rowAt(b)?.querySelector('.bt'); if(el){ el.innerHTML=blockHTML(b); if(pieces) pieces[Math.floor(b/ROWS)].html=''; } });
 }
 function qFit(){ const b=$('qscroll'); if(b.scrollHeight>b.clientHeight+1) b.tabIndex=0; else b.removeAttribute('tabindex'); }   // more Qs than fit: a keyboard can scroll them
 new ResizeObserver(()=>{ qFit(); requestAnimationFrame(measure); }).observe($('qbar'));   // measure() gives the view the height that is left; not inside this observer, the view has one too
@@ -1962,7 +1997,7 @@ function showPane(p,how){ how=how||{}; if(!isPhone()||!PANES.includes(p)) return
   mainEl.dataset.pane=p;
   paneTabs().forEach(b=>{ const on=b.dataset.pane===p; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; });
   if(was!==p) scrollTo(0,paneScroll[p]||0);
-  if(p==='pgm'&&was!==p&&S.cursor!==paneCur) plist.children[S.cursor]?.scrollIntoView({block:'nearest'});   // the run went on meanwhile
+  if(p==='pgm'&&was!==p&&S.cursor!==paneCur) showRow(S.cursor)?.scrollIntoView({block:'nearest'});   // the run went on meanwhile
   if(how.focus) $('mt-'+p).focus();
   requestAnimationFrame(resize); }
 $('mtabs').addEventListener('click',e=>{ const b=e.target.closest('[role=tab]'); if(b) showPane(b.dataset.pane); });
