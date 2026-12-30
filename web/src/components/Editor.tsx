@@ -19,8 +19,8 @@ interface Props {
 
 /** What the text box is called; a program that can only be read still takes the focus, so the keys can move and scroll in it. */
 const named = (readOnly: boolean) => {
-  const { t, lang } = words();
-  return EditorView.contentAttributes.of({ 'aria-label': t.editor, lang, ...(readOnly && { tabindex: '0', 'aria-readonly': 'true' }) });
+  const { t } = words();
+  return EditorView.contentAttributes.of({ 'aria-label': t.editor, ...(readOnly && { tabindex: '0', 'aria-readonly': 'true' }) });
 };
 const mode = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly), named(readOnly)];
 

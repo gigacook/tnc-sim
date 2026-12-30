@@ -21,6 +21,7 @@ import { learnLinks, learnPages, LEARN_CSS } from './learn.ts';
 import type { Facts } from './learn.ts';
 import { SALES_SV, salesBlock, schemeBody } from './sv.ts';
 import { NEWS_CSS, newsPage } from './news.ts';
+import { helpHtml } from '../lib/help.ts';
 
 export interface OutFile {
   path: string; // from the site root (docs/), forward slashes
@@ -37,11 +38,16 @@ const SKIP: Record<Lang, string> = { sv: 'Till innehållet', en: 'Skip to conten
 
 /** The kit's footer bar for tnc: feedback opens a new GitHub issue (title and body filled in), so the form is a GET. */
 export function tncFooter(lang: Lang, from: string, self?: string): string {
-  const help = { sv: 'Öppnar ett nytt ärende på GitHub med texten ifylld. Ärenden är offentliga.', en: 'Opens a new GitHub issue with the text filled in. Issues are public.' }[lang];
-  return footerHtml({ ...footerConfig(lang, from, self), signature: `${SITE_NAME} · made by gigacook`, handle: 'gigacook' })
+  // a warning, not an explanation: it stays in sight (docs/UI-STANDARD.md, rule 3)
+  const open = { sv: 'Blir ett öppet ärende på GitHub: alla kan läsa det.', en: 'Becomes an open issue on GitHub: anyone can read it.' }[lang];
+  const cfg = footerConfig(lang, from, self);
+  // the whole trademark notice has one home, the terms
+  const apart = { sv: 'Fristående simulator, inte knuten till HEIDENHAIN', en: 'Independent simulator, not affiliated with HEIDENHAIN' }[lang];
+  return footerHtml({ ...cfg, signature: `${SITE_NAME} · made by gigacook`, handle: 'gigacook' })
     .replace(/method="post"/, 'method="get"')
     .replace(/<input type="hidden" name="subject"/, '<input type="hidden" name="title"')
-    .replace(/(<p class="gc-help"[^>]*>)[^<]*(<\/p>)/, `$1${help}$2`);
+    .replace(/<p class="gc-help"([^>]*>)[^<]*(<\/p>)/, `<p class="gc-help" data-notice$1${open}$2`)
+    .replace('<div class="gc-footer__bottom">', `<div class="gc-footer__bottom">\n    <p><a href="${cfg.links.terms}#trademarks">${apart}</a></p>`);
 }
 
 const PAGE_CSS = `
@@ -74,6 +80,8 @@ nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
 .note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
 .gc-ai-policy h1 { display: none; }
 .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
@@ -86,6 +94,7 @@ interface PageInput {
   title: string;
   description: string;
   h1: string;
+  about?: string; // behind the "?" beside the h1
   body: string;
   css?: string;
   ld?: Thing[];
@@ -117,6 +126,8 @@ export function page(p: PageInput): OutFile {
   const footer = abs
     ? tncFooter(p.lang, '').replace(/href="(?!https?:|mailto:|#)([^"]*)"/g, (_m, h: string) => `href="${SITE_URL}${h}"`)
     : tncFooter(p.lang, from, self);
+  const h1 = p.about ? `<div class="with-help"><h1>${esc(p.h1)}</h1>${helpHtml(p.lang, 'about', p.h1, esc(p.about))}</div>` : `<h1>${esc(p.h1)}</h1>`;
+  const scripts = [...(p.scripts ?? []), ...(/class="help"/.test(h1 + p.body) ? ['help.js'] : [])];
   const html = `<!doctype html>
 <html lang="${p.lang}" data-theme="dark">
 <head>
@@ -125,16 +136,17 @@ export function page(p: PageInput): OutFile {
 ${meta}
 <link rel="icon" href="${base}shop/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}kit/brand.css">
+<link rel="stylesheet" href="${base}kit/controls.css">
 <style>${PAGE_CSS}${FOOTER_CSS}${p.css ?? ''}</style>
 ${ld.length ? jsonLd(...ld) : ''}
-${(p.scripts ?? []).map((s) => `<script type="module" src="${base}kit/${s}"></script>`).join('\n')}
+${scripts.map((s) => `<script type="module" src="${base}kit/${s}"></script>`).join('\n')}
 </head>
 <body>
 <a class="skip" href="#main">${SKIP[p.lang]}</a>
 <header class="bar"><div class="wrap"><a href="${abs ? SITE_URL + pagePath('', p.lang) : home}">${SITE_NAME}</a></div></header>
 <main id="main" class="wrap">
 ${trail}
-<h1>${esc(p.h1)}</h1>
+${h1}
 ${p.body}
 </main>
 ${footer}
@@ -163,14 +175,14 @@ export function buildPages(sales: SalesData, lastmod: string, facts: Facts): Out
     const shop = '../'.repeat(pagePath('sales', lang).split('/').filter(Boolean).length) + 'shop/';
     const contact = `../help/#contact`;
     out.push(page({
-      id: 'sales', lang, ...m('sales'), h1: lang === 'sv' ? 'TNC 426/430-simulatorn' : 'The TNC 426/430 simulator', css: SALES_CSS + LEARN_CSS,
-      body: salesBlock(lang === 'sv' ? SALES_SV : sales, 'tnc', { links: { start: shop, class: contact, company: contact } }, lang) + learnLinks(lang, 'sales') + tmNote(lang),
+      id: 'sales', lang, ...m('sales'), h1: lang === 'sv' ? 'TNC 426/430-simulatorn' : 'The TNC 426/430 simulator', css: `${SALES_CSS}${LEARN_CSS}@media (min-width: 40rem) { .gc-sales__roles > :last-child:nth-child(odd) { grid-column: 1 / -1; } }\n`,
+      body: salesBlock(lang === 'sv' ? SALES_SV : sales, 'tnc', { links: { start: shop, class: contact, company: contact } }, lang) + learnLinks(lang, 'sales'),
       ld: [must(softwareApplication({ name: 'TNC 426/430 simulator', description: m('sales').description, url: SITE_URL, lang,
         offer: { price: 0, currency: 'SEK' } }), 'SoftwareApplication')],
     }));
     out.push(page({
       id: 'cert', lang, ...m('cert'), h1: lang === 'sv' ? 'Certifikatet' : 'The certificate', css: CERT_CSS + LEARN_CSS,
-      body: schemeBody(SCHEME, lang, { verifyHref: '../verify/' }) + tmNote(lang),
+      body: schemeBody(SCHEME, lang, { verifyHref: '../verify/' }),
       ld: [must(learningResource({ name: SCHEME.name, description: m('cert').description, url: url('cert', lang), lang,
         type: 'assessment scheme', teaches: ['HEIDENHAIN TNC 426/430 Klartext programming'] }), 'LearningResource')],
     }));
@@ -179,13 +191,13 @@ export function buildPages(sales: SalesData, lastmod: string, facts: Facts): Out
       body: `<p class="note">${VERIFY_NOTE[lang]}</p>\n<gc-cert-verify></gc-cert-verify>`,
     }));
     out.push(page({
-      id: 'account', lang, ...m('account'), h1: m('account').h1!, scripts: ['account.js'], noindex: true,
+      id: 'account', lang, ...m('account'), h1: m('account').h1!, css: 'gc-account-help { display: block; margin-top: var(--gc-space-6); }\n', scripts: ['account.js'], noindex: true,
       body: `<div id="kit-account" data-lang="${lang}"><noscript>${lang === 'sv' ? 'Kontot behöver JavaScript. Simulatorn gör det inte.' : 'The account needs JavaScript. The simulator does not.'}</noscript></div>`,
     }));
   }
   // the learning pages: materials, Klartext words and cycles, calculators, with their three index pages
   for (const p of learnPages(facts)) {
-    out.push(page({ id: p.route, lang: p.lang, title: p.title, description: p.description, h1: p.h1, body: p.body, parent: p.parent, scripts: p.scripts,
+    out.push(page({ id: p.route, lang: p.lang, title: p.title, description: p.description, h1: p.h1, about: p.about, body: p.body, parent: p.parent, scripts: p.scripts,
       css: LEARN_CSS + (p.css ?? ''),
       ld: p.ld ? [must(learningResource({ name: p.h1, description: p.description, url: url(p.route, p.lang), lang: p.lang, type: p.ld.kind, teaches: p.ld.teaches }), 'LearningResource')] : undefined }));
     if (p.lang === 'en') routes.push(p.route);
@@ -206,11 +218,4 @@ export function buildPages(sales: SalesData, lastmod: string, facts: Facts): Out
     if (!c.ok) throw new Error(`${f.path} fails the SEO check: ${[...c.missing, ...c.problems].join(', ')}`);
   }
   return out;
-}
-
-/** The trademark line: this is an independent simulator and the names only say which control it imitates. */
-function tmNote(lang: Lang): string {
-  return lang === 'sv'
-    ? '<p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>'
-    : '<p class="gc-help gc-tm">HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.</p>';
 }

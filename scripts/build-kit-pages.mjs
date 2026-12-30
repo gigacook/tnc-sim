@@ -2,7 +2,7 @@
 /* The kit's static pages in docs/ (P3 1a): help, terms, privacy, AI policy, sales, certificate scheme, verify and the
  * local account page, and the learning pages (a page for each material of the force table, each Klartext word and cycle the
  * engine runs, the calculators), each in Swedish (root) and English (en/), plus 404.html, sitemap.xml and robots.txt, and
- * docs/kit/ (brand.css, account.js, verify.js, calc.js). Sources: web/src/kit-tnc/ (tnc's wiring) on web/src/kit/ (the kit).
+ * docs/kit/ (brand.css, controls.css, account.js, verify.js, calc.js, help.js). Sources: web/src/kit-tnc/ (tnc's wiring) on web/src/kit/ (the kit).
  *   node scripts/build-kit-pages.mjs [outDir]       (default docs/; scripts/build-site.mjs runs it)
  * esbuild (a root devDependency) bundles the TypeScript, so any Node 20+ runs this. */
 import { build } from 'esbuild';
@@ -30,10 +30,11 @@ for (const f of files) {
   writeFileSync(p, f.text);
 }
 
-// the two scripts the pages load, and the design library they are styled by
+// the scripts the pages load, and the design library they are styled by
 mkdirSync(join(OUT, 'kit'), { recursive: true });
-await build({ entryPoints: { account: join(SRC, 'account-entry.ts'), verify: join(SRC, 'verify-entry.ts'), calc: join(SRC, 'calc-entry.ts') }, bundle: true, format: 'esm',
+await build({ entryPoints: { account: join(SRC, 'account-entry.ts'), verify: join(SRC, 'verify-entry.ts'), calc: join(SRC, 'calc-entry.ts'), help: join(SRC, 'help-entry.ts') }, bundle: true, format: 'esm',
   platform: 'browser', target: 'es2022', minify: true, outdir: join(OUT, 'kit'), logLevel: 'error' });
 copyFileSync(join(SRC, 'brand.css'), join(OUT, 'kit', 'brand.css'));
-console.log(`kit pages: ${files.length} files and kit/ (brand.css, account.js, verify.js, calc.js) in ${OUT}`);
+copyFileSync(join(ROOT, 'web', 'src', 'controls.css'), join(OUT, 'kit', 'controls.css')); // the "?", the tiles and the tabs: one file for every surface
+console.log(`kit pages: ${files.length} files and kit/ (brand.css, controls.css, account.js, verify.js, calc.js, help.js) in ${OUT}`);
 

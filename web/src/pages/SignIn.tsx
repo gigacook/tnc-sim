@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { api, ApiError } from '../lib/api';
+import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { at } from '../lib/base';
-import { PAGE_LANG, useArrival, useHtmlLang, usePageName, words } from '../lib/page';
-import { ErrorText } from '../components/ErrorText';
+import { useArrival, useHtmlLang, usePageName, words } from '../lib/page';
+import { pageWords } from '../lib/page-strings';
+import { ServerError } from '../components/ErrorText';
+import { Help } from '../components/Help';
 
 /** Sign in; or, on a new server, create the first (admin) account. */
 export function SignIn() {
@@ -16,8 +18,9 @@ export function SignIn() {
   const [error, setError] = useState<Error | null>(null);
   const [busy, setBusy] = useState(false);
   const up = setup || mode === 'up';
-  const { t, lang } = words();
-  useHtmlLang(PAGE_LANG);
+  const { t } = words();
+  const { p, lang } = pageWords();
+  useHtmlLang(lang);
   usePageName(up ? t.signUp : t.signIn);
   const { main } = useArrival('sign-in');
 
@@ -39,10 +42,10 @@ export function SignIn() {
   if (info?.local)
     return (
       <main className="panel-empty" ref={main} tabIndex={-1}>
-        <h1 className="sr-only" lang={lang}>
+        <h1 className="sr-only">
           {t.signIn}
         </h1>
-        <p role="alert">The desktop app signs you in when it starts. Close the app and open it again.</p>
+        <p role="alert">{p.desktop}</p>
       </main>
     );
 
@@ -52,23 +55,24 @@ export function SignIn() {
         <h1>
           <img src="/favicon.svg" alt="" width={28} height={28} /> TNC Library
         </h1>
-        {setup ? (
-          <p className="muted">A new server. Create the first account — it becomes the admin.</p>
-        ) : (
-          <p className="muted">Programs, versions and tool tables for the TNC 426 / 430 simulator.</p>
+        {setup && (
+          <div className="with-help">
+            <h2>{p.firstAccount}</h2>
+            <Help about={p.firstAccount}>{p.firstWhy}</Help>
+          </div>
         )}
         <label>
-          E-mail
+          {t.email}
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         {up && (
           <label>
-            Name
+            {t.personName}
             <input required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
         )}
         <label>
-          Password
+          {up ? t.password : p.password}
           <input
             type="password"
             required
@@ -78,18 +82,18 @@ export function SignIn() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        {error && (error instanceof ApiError && error.code === 'wrong_login' ? <ErrorText lang={lang}>{t.wrongLogin}</ErrorText> : <ErrorText>{error.message}</ErrorText>)}
+        <ServerError error={error} />
         <button type="submit" className="primary" disabled={busy}>
-          {up ? 'Create account' : 'Sign in'}
+          {up ? p.createAccount : t.signIn}
         </button>
         {!setup && info?.signup && (
           <button type="button" className="link" onClick={() => setMode(up ? 'in' : 'up')}>
-            {up ? 'I have an account' : 'Create an account'}
+            {up ? p.haveAccount : t.signUp}
           </button>
         )}
-        <p className="muted small">
-          The simulator also runs on its own, without an account: <a href={at('sim/')}>open it</a>.
-        </p>
+        <a className="alone" href={at('sim/')}>
+          {p.openSim}
+        </a>
       </form>
     </main>
   );

@@ -9,10 +9,7 @@ import { WORK_STRINGS } from './work-strings';
 /** the product's name as the edition's html has it (vite.config.ts) */
 const PRODUCT = document.title;
 
-/** The signed-in pages, the sign-in and the shared program are written in English. */
-export const PAGE_LANG = 'en';
-
-/** The shell's words in the stored language, and the `lang` for the elements that carry them on a page in English. */
+/** The shell's words in the stored language, and that language for <html lang>. */
 export function words() {
   const { lang } = readSettings(browserStore());
   return { t: WORK_STRINGS[lang], lang: htmlLang(lang) };

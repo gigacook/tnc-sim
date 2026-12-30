@@ -9,12 +9,17 @@ import { newScheduler, tick, type Npc } from './game/scheduler';
 import { loadPack, packText, type Pack } from './pack/loader';
 import { BOSS, OFFICE_WORKER, specFromPack } from './scene/people';
 import { createWorkshop, type View, type Workshop } from './scene/workshop';
+import { Choice } from '../components/Choice';
+import { Help } from '../components/Help';
+import { Switch } from '../components/Switch';
+import { useKeys } from '../lib/keys';
 import { Compare } from './Compare';
 import { Pad } from './Pad';
 import { Panel } from './Panel';
 import { SECRETS, type SecretId } from './secrets';
 import type { Key, T } from './strings';
 import { envLabel } from './env-strings';
+import { TOUCH_STRINGS } from './touch-strings';
 import { at } from '../lib/base';
 import { followPlan } from '../kit-tnc/follow-plan';
 
@@ -470,12 +475,17 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
     return () => window.removeEventListener('keydown', key);
   }, [npc, endNpc]);
   let caption: { who: string; text: string } | null = null;
+  let sceneLines: string[] = [];
   if (npc) {
     if (npc.who === 'pack') {
       const c = pack.current?.completion;
       const l = c?.lines[npc.line];
+      sceneLines = c?.lines.map((x) => packText(x, settings.lang)) ?? [];
       if (c && l) caption = { who: c.figures[l.who].name, text: packText(l, settings.lang) };
-    } else caption = { who: t(`n.${npc.who}`), text: t(`n.${npc.who}.${npc.line}` as Key) };
+    } else {
+      sceneLines = Array.from({ length: NPC_LINES }, (_, i) => t(`n.${npc.who}.${i}` as Key));
+      caption = { who: t(`n.${npc.who}`), text: sceneLines[npc.line] };
+    }
   }
 
   /* ---------- save and load from the computer ---------- */
@@ -514,17 +524,9 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
   const prompt = target && mode === 'floor' && !panel && !npc ? actionsFor(target, game)[0] : null;
   const label = (a: Action) => (a.id === 'rackTake' ? `${t('a.rackTake')} ${rackTool(a.arg ?? '')?.name ?? ''}` : a.id === 'pick' ? `${t('a.pick')}: ${t(`t.${a.arg}` as Key)}` : t(`a.${a.id}` as Key));
   const show = mode === 'machine' ? 'full' : liveCompare ? 'compare' : 'no';
-  const seg = <K extends string>(name: Key, value: K, options: readonly K[], text: (k: K) => string, set: (k: K) => void) => (
-    <fieldset className="seg">
-      <legend>{t(name)}</legend>
-      {options.map((k) => (
-        <button key={k} type="button" aria-pressed={value === k} onClick={() => set(k)}>
-          {text(k)}
-        </button>
-      ))}
-    </fieldset>
-  );
-  const onOff = (name: Key, value: boolean, set: (v: boolean) => void) => seg(name, value ? 'on' : 'off', ['on', 'off'] as const, (k) => t(`c.${k}`), (k) => set(k === 'on'));
+  // on a touch screen the introduction and the hints speak of the thumb pad, not of keys and a mouse
+  const keys = useKeys();
+  const hint = (k: Key) => (!keys && TOUCH_STRINGS[settings.lang][k as 'o.1']) || t(k);
 
   return (
     <main className="shop" data-mode={mode} data-env={settings.env}>
@@ -569,16 +571,6 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
           >
             {t('hud.help')}
           </button>
-          <button type="button" className="hud-btn" aria-pressed={!settings.sound} onClick={() => setting({ sound: !settings.sound })}>
-            {settings.sound ? t('hud.mute') : t('hud.unmute')}
-          </button>
-          <fieldset className="hud-lang" aria-label={t('c.lang')}>
-            {LANGS.map((l) => (
-              <button key={l} type="button" className="hud-btn" aria-pressed={settings.lang === l} aria-label={LANG_NAMES[l]} title={LANG_NAMES[l]} onClick={() => setting({ lang: l })} lang={htmlLang(l)}>
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </fieldset>
         </nav>
 
         <section className="hud hud-status" aria-label="Status">
@@ -608,25 +600,38 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
           </p>
           {prompt && target && (
             <button type="button" className="hud-prompt" onClick={() => act(target, prompt)}>
-              <kbd>{t('hud.interact')}</kbd>
+              <kbd data-keyhint="">{t('hud.interact')}</kbd>
               <span>
                 {label(prompt)} <small>{t(`t.${target}`)}</small>
               </span>
             </button>
           )}
-          {!prompt && !npc && !panel && <p className="hud-hint">{locked ? t('hud.esc') : t('hud.click')}</p>}
+          {!prompt && !npc && !panel && locked && (
+            <p className="hud-hint" data-keyhint="">
+              {t('hud.esc')}
+            </p>
+          )}
         </div>
 
         {npc && caption && (
           <section className={npc.who === 'pack' ? 'npc npc-person' : 'npc'} aria-live="polite" aria-label={caption.who}>
             <b>{caption.who}</b>
-            <p>{prefs.captions ? caption.text : t('n.capOff')}</p>
+            {/* the box is as large as its longest line from the first one on: the others lie under the shown one, unseen */}
+            <div className="steady">
+              <p>{prefs.captions ? caption.text : t('n.capOff')}</p>
+              {prefs.captions &&
+                sceneLines.map((l) => (
+                  <span key={l} className="steady-size" aria-hidden="true">
+                    {l}
+                  </span>
+                ))}
+            </div>
             <div className="npc-btns">
               <button ref={npcNext} type="button" className="hud-btn hud-primary" onClick={() => (npc.line + 1 < lines ? setNpc({ ...npc, line: npc.line + 1 }) : endNpc())}>
                 {t('n.next')}
               </button>
               <button type="button" className="hud-btn" onClick={endNpc}>
-                {t('n.skip')} <kbd>Esc</kbd>
+                {t('n.skip')} <kbd data-keyhint="">Esc</kbd>
               </button>
               {npc.who !== 'pack' && (
                 <button
@@ -659,7 +664,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
                       {!s.power && ` · ${t('hud.powerOff')}`}
                     </p>
                   )}
-                  <div className="st-acts">
+                  <div className="st-acts acts">
                     {actionsFor(id, game).map((a) => (
                       <button
                         key={a.id + (a.arg ?? '')}
@@ -714,7 +719,7 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
         <Panel title={t('c.title')} closeLabel={t('hud.close')} onClose={() => setPanel(null)} className="pc">
           <section>
             <h3>{t('c.save')}</h3>
-            <div className="st-acts">
+            <div className="st-acts acts">
               <button type="button" className="hud-btn" onClick={() => say(storeSave(store, toSave(gameRef.current, secrets, sched.current)) ? t('i.saved') : t('i.noSave'))}>
                 {t('c.saveNow')}
               </button>
@@ -727,11 +732,6 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
               <button type="button" className="hud-btn" onClick={() => fileIn.current?.click()}>
                 {t('c.import')}
               </button>
-              <input ref={fileIn} type="file" accept="application/json,.json" hidden onChange={(e) => {
-                  void importSave(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
               <button
                 type="button"
                 className="hud-btn"
@@ -743,18 +743,23 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
                 {t('c.reset')}
               </button>
             </div>
+            <input ref={fileIn} type="file" accept="application/json,.json" hidden onChange={(e) => {
+                void importSave(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
           </section>
           <section>
             <h3>{t('c.settings')}</h3>
             <div className="pc-grid">
-              {seg('c.lang', settings.lang, LANGS, (k) => LANG_NAMES[k], (lang) => setting({ lang }))}
-              {seg('c.quality', settings.quality, ['low', 'medium', 'high'] as const, (k) => t(`c.q.${k}`), (quality) => setting({ quality }))}
-              {seg('c.motion', settings.motion, ['full', 'reduced'] as const, (k) => t(`c.m.${k}`), (motion) => setting({ motion }))}
-              {seg('c.env', settings.env, ['cold-steel', 'workshop-night', 'black'] as const, (k) => envLabel(settings.lang, k), (env) => setting({ env }))}
-              {onOff('c.sound', settings.sound, (sound) => setting({ sound }))}
-              {onOff('c.captions', prefs.captions, (captions) => updatePrefs({ captions }))}
-              {onOff('c.boss', prefs.npc.boss, (boss) => updatePrefs({ npc: { ...prefs.npc, boss } }))}
-              {onOff('c.office', prefs.npc.office, (office) => updatePrefs({ npc: { ...prefs.npc, office } }))}
+              <Choice label={t('c.lang')} options={LANGS.map((l) => ({ id: l, text: LANG_NAMES[l], lang: htmlLang(l) }))} value={settings.lang} onChange={(lang) => setting({ lang })} />
+              <Choice label={t('c.quality')} options={(['low', 'medium', 'high'] as const).map((k) => ({ id: k, text: t(`c.q.${k}`) }))} value={settings.quality} onChange={(quality) => setting({ quality })} />
+              <Choice label={t('c.motion')} options={(['full', 'reduced'] as const).map((k) => ({ id: k, text: t(`c.m.${k}`) }))} value={settings.motion} onChange={(motion) => setting({ motion })} />
+              <Choice label={t('c.env')} options={(['cold-steel', 'workshop-night', 'black'] as const).map((k) => ({ id: k, text: envLabel(settings.lang, k) }))} value={settings.env} onChange={(env) => setting({ env })} />
+              <Switch label={t('c.sound')} on={settings.sound} onChange={(sound) => setting({ sound })} />
+              <Switch label={t('c.captions')} on={prefs.captions} onChange={(captions) => updatePrefs({ captions })} />
+              <Switch label={t('c.boss')} on={prefs.npc.boss} onChange={(boss) => updatePrefs({ npc: { ...prefs.npc, boss } })} />
+              <Switch label={t('c.office')} on={prefs.npc.office} onChange={(office) => updatePrefs({ npc: { ...prefs.npc, office } })} />
             </div>
             <button
               type="button"
@@ -776,8 +781,9 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
                   <li key={s.id} data-found={found}>
                     <span>
                       <b>{found ? t(s.title) : '? ? ?'}</b>
-                      <small>{found && s.program ? s.program.text.split('\n')[3].replace('; ', '') : t(s.hint)}</small>
+                      {found && s.program && <small>{s.program.text.split('\n')[3].replace('; ', '')}</small>}
                     </span>
+                    {!(found && s.program) && <Help about={found ? t(s.title) : t('c.secrets')}>{hint(s.hint)}</Help>}
                     {found ? (
                       <button type="button" className="hud-btn" onClick={() => openSecret(s.id)}>
                         {t('c.open')}
@@ -811,16 +817,25 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
               <li key={i} data-on={i === step_} />
             ))}
           </ol>
-          <h3>
-            {step_ + 1}/3 · {t(`o.${step_ + 1}h` as Key)}
-          </h3>
-          <p>{t(`o.${step_ + 1}` as Key)}</p>
-          <div className="st-acts">
-            {step_ > 0 && (
-              <button type="button" className="hud-btn" onClick={() => setStep(step_ - 1)}>
-                {t('o.back')}
-              </button>
-            )}
+          {/* one size for the three steps: the largest text decides, and Back has its place from the first one on */}
+          <div className="steady">
+            <div>
+              <h3>
+                {step_ + 1}/3 · {t(`o.${step_ + 1}h` as Key)}
+              </h3>
+              <p>{hint(`o.${step_ + 1}` as Key)}</p>
+            </div>
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="steady-size" aria-hidden="true">
+                <b>{t(`o.${n}h` as Key)}</b>
+                <span>{hint(`o.${n}` as Key)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="ob-acts">
+            <button type="button" className="hud-btn" style={step_ ? undefined : { visibility: 'hidden' }} onClick={() => setStep(step_ - 1)}>
+              {t('o.back')}
+            </button>
             <button
               type="button"
               className="hud-btn hud-primary"

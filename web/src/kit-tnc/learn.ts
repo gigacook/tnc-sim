@@ -9,6 +9,8 @@ import type { CalcId, Field, OutDef } from './calc.ts';
 import { CYCLE_GROUP, CYCLE_TEXT, GROUP_NAME, WORDS, wordProgram } from './learn-words.ts';
 import type { Lang, Word } from './learn-words.ts';
 import { esc } from '../kit/seo/meta.ts';
+import { choiceWidth } from '../lib/choice.ts';
+import { helpHtml } from '../lib/help.ts';
 
 export interface Material {
   id: string; label: string; iso: string; kc11: number; mc: number | null; source: string;
@@ -21,6 +23,8 @@ export interface Facts { materials: Material[]; sources: Record<string, string>;
 /** One page for pages.ts to wrap: `route` is the folder under the language root (no slashes at the ends). */
 export interface LearnPage {
   route: string; lang: Lang; title: string; description: string; h1: string; body: string;
+  /** what the page is and where its content comes from: behind the "?" beside the h1 */
+  about?: string;
   parent?: { name: string; route: string }; scripts?: string[]; css?: string;
   ld?: { type: 'LearningResource'; teaches: string[]; kind: string };
 }
@@ -33,11 +37,8 @@ export const SECTIONS = {
   calc: { en: 'Calculators', sv: 'Kalkylatorer' },
 } as const;
 
-const TM: Record<Lang, string> = {
-  en: 'HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.',
-  sv: 'HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.',
-};
-const tm = (lang: Lang) => `<p class="gc-help gc-tm">${esc(TM[lang])}</p>`;
+/** A heading with its explanation behind a "?". */
+const h2help = (lang: Lang, id: string, title: string, text: string) => `<div class="with-help"><h2>${esc(title)}</h2>${helpHtml(lang, id, title, esc(text))}</div>`;
 
 /** A description of 50 to 160 characters: the text cut at a word, with an ellipsis, when it is longer. */
 export function clip(s: string, max = 155): string {
@@ -104,10 +105,10 @@ function materialPage(m: Material, lang: Lang, srcs: Record<string, string>): Le
       `<p>Den här raden saknar mc, så kraftmodellen har inget svar: den säger <b>okänt</b> och gissar inte. Ett källbelagt mc skulle avgöra saken.</p>`)
     : T(lang, `<p>The model: kc = kc1.1 × hm<sup>−mc</sup> × (1 − rake/100). With hm = 0.1 mm and no rake: kc = ${g(m.kc11, lang, 0)} × 0.1<sup>−${g(m.mc, lang, 2)}</sup> = <b>${g(k!.kc, lang, 1)} N/mm²</b>. This is the formula worked from the two numbers above, not a measurement.</p>`,
       `<p>Modellen: kc = kc1.1 × hm<sup>−mc</sup> × (1 − spånvinkel/100). Med hm = 0,1 mm och ingen spånvinkel: kc = ${g(m.kc11, lang, 0)} × 0,1<sup>−${g(m.mc, lang, 2)}</sup> = <b>${g(k!.kc, lang, 1)} N/mm²</b>. Det är formeln räknad på de två talen ovan, inte en mätning.</p>`);
-  const body = `<p class="lead">${T(lang,
-    `The simulator's cutting-force table has one row for ${esc(name)}. These are its numbers and where each one comes from.`,
-    `Simulatorns tabell över skärkrafter har en rad för ${esc(name)}. Här är dess tal och var vart och ett kommer från.`)}</p>
-<h2>${T(lang, 'The row', 'Raden')}</h2>
+  const about = T(lang,
+    `The simulator's cutting-force table has one row for ${name}. These are its numbers and where each one comes from.`,
+    `Simulatorns tabell över skärkrafter har en rad för ${name}. Här är dess tal och var vart och ett kommer från.`);
+  const body = `<h2>${T(lang, 'The row', 'Raden')}</h2>
 <table class="gc-table learn-table learn-kv"><tbody>
 ${rows.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('\n')}
 </tbody></table>
@@ -121,14 +122,13 @@ ${agree}
 ${worked}
 <p class="go"><a href="${rel(`material/${m.id}`, 'calc/power')}?m=${esc(m.id)}">${T(lang, 'Open the power and force calculator with this material', 'Öppna effekt- och kraftkalkylatorn med det här materialet')}</a></p>
 <h2>${T(lang, 'Sources of the table', 'Tabellens källor')}</h2>
-<ul class="go">${Object.values(srcs).map((v) => { const u = /,\s*(https?:\/\/\S+)$/.exec(v); return `<li>${u ? `<a href="${esc(u[1]!)}" rel="noopener">${esc(v.slice(0, u.index))}</a>` : esc(v)}</li>`; }).join('')}</ul>
-${tm(lang)}`;
+<ul class="go">${Object.values(srcs).map((v) => { const u = /,\s*(https?:\/\/\S+)$/.exec(v); return `<li>${u ? `<a href="${esc(u[1]!)}" rel="noopener">${esc(v.slice(0, u.index))}</a>` : esc(v)}</li>`; }).join('')}</ul>`;
   return {
     route: `material/${m.id}`, lang, parent: { name: SECTIONS.material[lang], route: 'material' },
     title: T(lang, `${name}: kc1.1 and mc · ${SITE}`, `${name}: kc1.1 och mc · ${SITE}`),
     description: clip(T(lang, `${name} in the simulator's cutting-force table: kc1.1 ${g(m.kc11, lang, 0)} N/mm², mc ${m.mc === null ? 'unknown' : g(m.mc, lang, 2)}, with the source of each number.`,
       `${name} i simulatorns tabell över skärkrafter: kc1.1 ${g(m.kc11, lang, 0)} N/mm², mc ${m.mc === null ? 'okänt' : g(m.mc, lang, 2)}, med källan till varje tal.`)),
-    h1: name, body,
+    h1: name, body, about,
   };
 }
 
@@ -136,15 +136,13 @@ ${tm(lang)}`;
 function wordPage(w: Word, lang: Lang): LearnPage {
   const t = w[lang];
   const h1 = `${w.name}: ${w.short[lang]}`;
-  const body = `<p class="lead">${esc(t.lead)}</p>
+  const body = `<p class="lead" data-lead>${esc(t.lead)}</p>
 <h2>${T(lang, 'The words in the block', 'Orden i blocket')}</h2>
 <dl class="learn-parts">${t.parts.map(([c, e]) => `<div><dt><code>${esc(c)}</code></dt><dd>${esc(e)}</dd></div>`).join('')}</dl>
 ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}
-<h2>${T(lang, 'Example', 'Exempel')}</h2>
-<p>${T(lang, 'A whole program. The simulator\'s engine runs it with no error.', 'Ett helt program. Simulatorns motor kör det utan fel.')}</p>
+${h2help(lang, 'about-example', T(lang, 'Example', 'Exempel'), T(lang, 'A whole program. The simulator\'s engine runs it with no error.', 'Ett helt program. Simulatorns motor kör det utan fel.'))}
 <pre class="gc-code" data-example="${esc(w.id)}"><code>${esc(wordProgram(w))}</code></pre>
-<p class="go"><a href="${sim(lang, `klartext/${w.id}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>
-${tm(lang)}`;
+<p class="go"><a href="${sim(lang, `klartext/${w.id}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>`;
   return {
     route: `klartext/${w.id}`, lang, parent: { name: SECTIONS.klartext[lang], route: 'klartext' },
     title: `${w.name}: ${w.short[lang]} · Klartext · ${SITE}`.length <= 60 ? `${w.name}: ${w.short[lang]} · Klartext · ${SITE}` : `${w.name} · ${T(lang, 'Klartext word', 'Klartext-ord')} · ${SITE}`,
@@ -159,20 +157,17 @@ function cyclePage(c: CycleFact, lang: Lang): LearnPage {
   const lead = T(lang, en, sv);
   const h1 = `CYCL DEF ${c.num} ${c.name}`;
   const group = CYCLE_GROUP[c.group]?.[lang] ?? c.groupName;
-  const params = c.params.length ? `<h2>${T(lang, 'Parameters in the example', 'Parametrar i exemplet')}</h2>
-<p>${T(lang, "The names are the control's own labels, as the simulator's dialog shows them. The values are the example's.", 'Namnen är styrningens egna beteckningar, så som simulatorns dialog visar dem. Värdena är exemplets.')}</p>
+  const params = c.params.length ? `${h2help(lang, 'about-params', T(lang, 'Parameters in the example', 'Parametrar i exemplet'), T(lang, "The names are the control's own labels, as the simulator's dialog shows them. The values are the example's.", 'Namnen är styrningens egna beteckningar, så som simulatorns dialog visar dem. Värdena är exemplets.'))}
 <table class="gc-table learn-table"><thead><tr><th scope="col">Q</th><th scope="col">${T(lang, 'Label', 'Beteckning')}</th><th scope="col" class="num">${T(lang, 'Example value', 'Värde i exemplet')}</th></tr></thead><tbody>
 ${c.params.map((p) => `<tr><th scope="row">Q${p.q}</th><td>${esc(p.label)}</td><td class="num">${esc(p.value)}</td></tr>`).join('\n')}
 </tbody></table>` : `<h2>${T(lang, 'How it is written', 'Så skrivs den')}</h2>
-<p>${T(lang, 'This cycle is written as numbered sub-blocks, CYCL DEF with a decimal number for each value; the example shows them.', 'Cykeln skrivs som numrerade delblock, CYCL DEF med ett decimalnummer för varje värde; exemplet visar dem.')}</p>`;
-  const body = `<p class="lead">${esc(lead)}</p>
+<p data-lead>${T(lang, 'This cycle is written as numbered sub-blocks, CYCL DEF with a decimal number for each value; the example shows them.', 'Cykeln skrivs som numrerade delblock, CYCL DEF med ett decimalnummer för varje värde; exemplet visar dem.')}</p>`;
+  const body = `<p class="lead" data-lead>${esc(lead)}</p>
 <p><span class="gc-tag">${esc(group)}</span></p>
 ${params}
-<h2>${T(lang, 'Example', 'Exempel')}</h2>
-<p>${T(lang, 'A whole program with the cycle defined from the example values. The simulator\'s engine runs it with no error.', 'Ett helt program där cykeln definieras med exemplets värden. Simulatorns motor kör det utan fel.')}</p>
+${h2help(lang, 'about-example', T(lang, 'Example', 'Exempel'), T(lang, 'A whole program with the cycle defined from the example values. The simulator\'s engine runs it with no error.', 'Ett helt program där cykeln definieras med exemplets värden. Simulatorns motor kör det utan fel.'))}
 <pre class="gc-code" data-example="${esc(cycId(c))}"><code>${esc(c.program)}</code></pre>
-<p class="go"><a href="${sim(lang, `klartext/${cycId(c)}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>
-${tm(lang)}`;
+<p class="go"><a href="${sim(lang, `klartext/${cycId(c)}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>`;
   const title = T(lang, `Cycle ${c.num} ${c.name} · Klartext · ${SITE}`, `Cykel ${c.num} ${c.name} · Klartext · ${SITE}`);
   return {
     route: `klartext/${cycId(c)}`, lang, parent: { name: SECTIONS.klartext[lang], route: 'klartext' },
@@ -224,8 +219,9 @@ function fieldHtml(c: CalcId, f: Field, lang: Lang): string {
   const id = `${c}-${f.name}`;
   const label = `${f[lang]}${f.unit ? ` (${f.unit})` : ''}`;
   if (f.name === 'engage') {
-    return `<div class="gc-field"><label class="gc-label" for="${id}">${esc(f[lang])}</label>
-  <select class="gc-select" id="${id}" name="engage"><option value="0" selected>${T(lang, 'On one side of the cut (end mill)', 'Vid ena sidan av snittet (skaftfräs)')}</option><option value="1">${T(lang, 'Centred on the cut (face mill)', 'Centrerad över snittet (planfräs)')}</option></select></div>`;
+    const tiles = [T(lang, 'On one side (end mill)', 'Vid ena sidan (skaftfräs)'), T(lang, 'Centred (face mill)', 'Centrerad (planfräs)')];
+    return `<fieldset class="choice" aria-labelledby="${id}" style="--choice-width:${choiceWidth(tiles)}"><span class="with-help"><span class="choice-label" id="${id}">${esc(f[lang])}</span></span>
+  <div class="choice-row">${tiles.map((x, n) => `<label class="choice-b"><input type="radio" name="engage" value="${n}"${n ? '' : ' checked'}>${esc(x)}</label>`).join('')}</div></fieldset>`;
   }
   return `<div class="gc-field"><label class="gc-label" for="${id}">${esc(label)}</label>
   <input class="gc-input" id="${id}" name="${f.name}" type="text" inputmode="decimal" autocomplete="off" value="${fmt(f.value, 4, lang).replace(/(\.|,)?0+$/, '')}"></div>`;
@@ -281,25 +277,24 @@ function worked(c: CalcId, lang: Lang, mats: Material[]): string {
     case 'fz': return T(lang, `vf = ${d(v.vf!)} mm/min, z = ${d(v.z!)}, n = ${d(v.n!)} rpm: fz = ${d(v.vf!)} / (${d(v.z!)} × ${d(v.n!)}) = ${fmt(o.fz!, 4, lang)} mm.`, `vf = ${d(v.vf!)} mm/min, z = ${d(v.z!)}, n = ${d(v.n!)} varv/min: fz = ${d(v.vf!)} / (${d(v.z!)} × ${d(v.n!)}) = ${fmt(o.fz!, 4, lang)} mm.`);
     case 'chip': return T(lang, `fz = ${d(v.fz!)} mm with the cut as wide as the cutter (ae = D = ${d(v.d!)} mm) and kr = ${d(v.kr!)}°: hm = ${fmt(o.hm!, 4, lang)} mm. This is the check in Machinery's Handbook: 0.108 mm for fz 0.17 mm when ae/D = 1.`,
       `fz = ${d(v.fz!)} mm med snittet lika brett som fräsen (ae = D = ${d(v.d!)} mm) och kr = ${d(v.kr!)}°: hm = ${fmt(o.hm!, 4, lang)} mm. Det är kontrollen i Machinery's Handbook: 0,108 mm för fz 0,17 mm när ae/D = 1.`);
-    case 'power': return T(lang, `Aluminium (kc1.1 ${d(v.kc11!)}, mc ${d(v.mc!)}), hm = ${d(v.hm!)} mm, ap = ${d(v.ap!)} mm, ae = ${d(v.ae!)} mm, vf = ${d(v.vf!)} mm/min, n = ${d(v.n!)} rpm: kc = ${fmt(o.kc!, 1, lang)} N/mm², F = ${fmt(o.force!, 1, lang)} N, Pc = ${fmt(o.power!, 3, lang)} kW, Mc = ${fmt(o.torque!, 2, lang)} Nm. The table's two sources disagree about aluminium, so the true values lie in a band (below).`,
-      `Aluminium (kc1.1 ${d(v.kc11!)}, mc ${d(v.mc!)}), hm = ${d(v.hm!)} mm, ap = ${d(v.ap!)} mm, ae = ${d(v.ae!)} mm, vf = ${d(v.vf!)} mm/min, n = ${d(v.n!)} varv/min: kc = ${fmt(o.kc!, 1, lang)} N/mm², F = ${fmt(o.force!, 1, lang)} N, Pc = ${fmt(o.power!, 3, lang)} kW, Mc = ${fmt(o.torque!, 2, lang)} Nm. Tabellens två källor är oeniga om aluminium, så de sanna värdena ligger i ett intervall (nedan).`);
+    case 'power': return T(lang, `Aluminium (kc1.1 ${d(v.kc11!)}, mc ${d(v.mc!)}), hm = ${d(v.hm!)} mm, ap = ${d(v.ap!)} mm, ae = ${d(v.ae!)} mm, vf = ${d(v.vf!)} mm/min, n = ${d(v.n!)} rpm: kc = ${fmt(o.kc!, 1, lang)} N/mm², F = ${fmt(o.force!, 1, lang)} N, Pc = ${fmt(o.power!, 3, lang)} kW, Mc = ${fmt(o.torque!, 2, lang)} Nm. The table's two sources disagree about aluminium, so the true values lie in a band, as the form shows.`,
+      `Aluminium (kc1.1 ${d(v.kc11!)}, mc ${d(v.mc!)}), hm = ${d(v.hm!)} mm, ap = ${d(v.ap!)} mm, ae = ${d(v.ae!)} mm, vf = ${d(v.vf!)} mm/min, n = ${d(v.n!)} varv/min: kc = ${fmt(o.kc!, 1, lang)} N/mm², F = ${fmt(o.force!, 1, lang)} N, Pc = ${fmt(o.power!, 3, lang)} kW, Mc = ${fmt(o.torque!, 2, lang)} Nm. Tabellens två källor är oeniga om aluminium, så de sanna värdena ligger i ett intervall, som formuläret visar.`);
   }
 }
 
 function calcPage(p: CalcPage, lang: Lang, mats: Material[]): LearnPage {
   const t = p[lang];
-  const body = `<p class="lead">${esc(t.lead)}</p>
+  const body = `${p.forms.map((c) => calcForm(c, lang, mats)).join('\n')}
+<h2>${T(lang, 'How it is worked out', 'Så räknas det')}</h2>
 <p>${esc(t.why)}</p>
-${p.forms.map((c) => calcForm(c, lang, mats)).join('\n')}
 <h2>${T(lang, 'A worked example', 'Ett räknat exempel')}</h2>
 ${p.forms.map((c) => `<p>${esc(worked(c, lang, mats))}</p>`).join('\n')}
 <h2>${T(lang, 'Where the formulas come from', 'Varifrån formlerna kommer')}</h2>
 <ul class="go">${calcSrc(p).map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>
-<p>${T(lang, 'These are textbook starting points for a simulator and for learning. For a real job take the speeds, feeds and limits from your tool maker and your machine.', 'Det här är lärobokens utgångspunkter för en simulator och för att lära sig. För ett verkligt jobb: hämta hastigheter, matningar och gränser från verktygstillverkaren och maskinen.')}</p>
-${tm(lang)}`;
+<p>${T(lang, 'These are textbook starting points for a simulator and for learning. For a real job take the speeds, feeds and limits from your tool maker and your machine.', 'Det här är lärobokens utgångspunkter för en simulator och för att lära sig. För ett verkligt jobb: hämta hastigheter, matningar och gränser från verktygstillverkaren och maskinen.')}</p>`;
   return {
     route: `calc/${p.id}`, lang, parent: { name: SECTIONS.calc[lang], route: 'calc' }, title: t.title,
-    description: clip(t.lead), h1: t.h1, body, scripts: ['calc.js'], css: CALC_CSS,
+    description: clip(t.lead), h1: t.h1, about: t.lead, body, scripts: ['calc.js'], css: CALC_CSS,
     ld: { type: 'LearningResource', teaches: [t.h1], kind: 'calculator' },
   };
 }
@@ -329,7 +324,6 @@ export const LEARN_CSS = `
 .learn-parts > div { display: grid; gap: var(--gc-space-1); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
 .learn-parts dd { margin: 0; color: var(--gc-ink-2); }
 pre.gc-code { max-width: 100%; }
-.gc-tm { color: var(--gc-muted); }
 .gc-sales__src { text-decoration: underline; }
 .gc-cert__kv { display: grid; gap: var(--gc-space-3); margin: 0; }
 .gc-cert__kv > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gc-space-3); border-top: 1px solid var(--gc-line); padding-top: var(--gc-space-2); }
@@ -347,9 +341,8 @@ function indexPages(f: Facts, lang: Lang): LearnPage[] {
     route: 'material', lang, title: T(lang, `Materials in the force table · ${SITE}`, `Material i kraftabellen · ${SITE}`),
     description: T(lang, 'The materials in the simulator\'s cutting-force table, each with its kc1.1, mc and the source of every number.', 'Materialen i simulatorns tabell över skärkrafter, var och en med kc1.1, mc och källan till varje tal.'),
     h1: SECTIONS.material[lang],
-    body: `<p class="lead">${T(lang, 'One page for each material the simulator\'s force table has. Where the table has no value the page says unknown.', 'En sida för varje material som simulatorns kraftabell har. Där tabellen saknar värde står det okänt.')}</p>
-${list(f.materials.map((m) => ({ href: `${m.id}/`, text: matName(m, lang), sub: `kc1.1 ${g(m.kc11, lang, 0)} N/mm², mc ${m.mc === null ? T(lang, 'unknown', 'okänt') : g(m.mc, lang, 2)}` })))}
-${tm(lang)}`,
+    about: T(lang, 'One page for each material the simulator\'s force table has. Where the table has no value the page says unknown.', 'En sida för varje material som simulatorns kraftabell har. Där tabellen saknar värde står det okänt.'),
+    body: `${list(f.materials.map((m) => ({ href: `${m.id}/`, text: matName(m, lang), sub: `kc1.1 ${g(m.kc11, lang, 0)} N/mm², mc ${m.mc === null ? T(lang, 'unknown', 'okänt') : g(m.mc, lang, 2)}` })))}`,
   });
   const byGroup = new Map<string, { href: string; text: string; sub?: string }[]>();
   const add = (grp: string, item: { href: string; text: string; sub?: string }) => { if (!byGroup.has(grp)) byGroup.set(grp, []); byGroup.get(grp)!.push(item); };
@@ -359,17 +352,15 @@ ${tm(lang)}`,
     route: 'klartext', lang, title: T(lang, `Klartext words and cycles · ${SITE}`, `Klartext-ord och cykler · ${SITE}`),
     description: T(lang, 'Every Klartext word and cycle the simulator runs, each with one small program that the engine accepts.', 'Varje Klartext-ord och varje cykel som simulatorn kör, var och en med ett litet program som motorn godtar.'),
     h1: SECTIONS.klartext[lang],
-    body: `<p class="lead">${T(lang, 'The block and cycle words the simulator\'s engine really runs. Each page has one whole program that the engine runs with no error.', 'De block- och cykelord som simulatorns motor verkligen kör. Varje sida har ett helt program som motorn kör utan fel.')}</p>
-${[...byGroup].map(([name, items]) => `<h2>${esc(name)}</h2>\n${list(items)}`).join('\n')}
-${tm(lang)}`,
+    about: T(lang, 'The block and cycle words the simulator\'s engine really runs. Each page has one whole program that the engine runs with no error.', 'De block- och cykelord som simulatorns motor verkligen kör. Varje sida har ett helt program som motorn kör utan fel.'),
+    body: `${[...byGroup].map(([name, items]) => `<h2>${esc(name)}</h2>\n${list(items)}`).join('\n')}`,
   });
   out.push({
     route: 'calc', lang, title: T(lang, `Calculators for milling · ${SITE}`, `Kalkylatorer för fräsning · ${SITE}`),
     description: T(lang, 'Calculators for cutting speed, feed, chip thickness, force, power and torque, with the same formulas as the simulator.', 'Kalkylatorer för skärhastighet, matning, spåntjocklek, kraft, effekt och moment, med samma formler som simulatorn.'),
     h1: SECTIONS.calc[lang],
-    body: `<p class="lead">${T(lang, 'Four calculators. The chip and force ones use the same formulas as the simulator; each page shows a worked example.', 'Fyra kalkylatorer. Spån- och kraftkalkylatorerna använder samma formler som simulatorn; varje sida visar ett räknat exempel.')}</p>
-${list(CALC_PAGES.map((p) => ({ href: `${p.id}/`, text: p[lang].h1 })))}
-${tm(lang)}`,
+    about: T(lang, 'Four calculators. The chip and force ones use the same formulas as the simulator; each page shows a worked example.', 'Fyra kalkylatorer. Spån- och kraftkalkylatorerna använder samma formler som simulatorn; varje sida visar ett räknat exempel.'),
+    body: `${list(CALC_PAGES.map((p) => ({ href: `${p.id}/`, text: p[lang].h1 })))}`,
   });
   return out;
 }
