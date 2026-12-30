@@ -212,12 +212,13 @@ if (section('skip')) for (const [width, height] of [[1440, 900], [390, 844]]) {
   const { ctx, page, errors } = await sim({ width, height });
   const load = async () => { await upload(page, 'TWOPART.H'); if (width < 900) { await page.click('#mt-pgm'); await page.evaluate(() => document.activeElement.blur()); } await frames(page); };   // a phone shows one pane: the listing. Space must not press its tab again
   await upload(page, 'shop-tools.t'); await load();
-  const look = () => page.evaluate(() => { const S = TNC_UI.state, B = S.res.blocks, ran = new Set(S.res.exec), rows = [...document.querySelectorAll('#plist .blk')], key = [...document.querySelectorAll('.sk[data-a=skip]')].find((e) => e.offsetParent);
+  const read = () => page.evaluate(() => { const S = TNC_UI.state, B = S.res.blocks, ran = new Set(S.res.exec), rows = [...document.querySelectorAll('#plist .blk')], key = [...document.querySelectorAll('.sk[data-a=skip]')].find((e) => e.offsetParent);
     const slash = B.map((b, i) => (/^\s*\//.test(b.raw) ? i : -1)).filter((i) => i >= 0);
     return { key: key ? key.textContent.replace(/\s+/g, ' ') + ' ' + key.getAttribute('aria-pressed') : null, slash: slash.length, ran: slash.filter((i) => ran.has(i)).length, others: B.filter((_, i) => !ran.has(i)).length,
       dim: slash.filter((i) => rows[i].classList.contains('leftout')).length, dimAll: rows.filter((r) => r.classList.contains('leftout')).length, wrong: rows.filter((r, i) => r.classList.contains('leftout') && ran.has(i)).length, t: S.t, cur: S.cursor, sr: rows.filter((r) => /\(skipped\)/.test(r.textContent)).length,
       shown: rows.length > 1 && slash.every((i) => { const a = rows[i].getBoundingClientRect(), b = rows[i - 1].getBoundingClientRect(); return a.height > 8 && a.top >= b.bottom - 2; }),
       sb: document.getElementById('sb-skip')?.textContent, ovl: document.getElementById('ovl-r').textContent, live: document.getElementById('sr-live').textContent, toast: document.getElementById('toast').textContent, focus: document.activeElement?.dataset?.a }; });
+  const look = async () => { await page.waitForTimeout(450); return read(); };   // a change is spoken 350 ms and a frame after it
   let s = await look();
   ok(s.slash === 7 && s.ran === 7 && s.dimAll === 0 && /OFF.* false$/.test(s.key || ''), 'OFF at first: the blocks marked "/" run, the soft key says OFF', JSON.stringify(s));
   if (width > 900) for (const [m, name] of [['2', 'TEST'], ['3', 'SINGLE-BLOCK'], ['4', 'FULL-RUN']]) { await page.keyboard.press(m); ok((await look()).key !== null, `the soft key is in the ${name} row`); }
