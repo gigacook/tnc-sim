@@ -221,7 +221,11 @@ if (section('skip')) for (const [width, height] of [[1440, 900], [390, 844]]) {
   let s = await look();
   ok(s.slash === 7 && s.ran === 7 && s.dimAll === 0 && /OFF.* false$/.test(s.key || ''), 'OFF at first: the blocks marked "/" run, the soft key says OFF', JSON.stringify(s));
   if (width > 900) for (const [m, name] of [['2', 'TEST'], ['3', 'SINGLE-BLOCK'], ['4', 'FULL-RUN']]) { await page.keyboard.press(m); ok((await look()).key !== null, `the soft key is in the ${name} row`); }
-  await page.keyboard.press('/'); await page.waitForTimeout(350); s = await look();
+  // everything spoken from here on is kept: on a slow machine the checks' own message follows and replaces the text
+  await page.evaluate(() => { const el = document.getElementById('sr-live'); window.__said = []; new MutationObserver(() => window.__said.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true }); });
+  await page.keyboard.press('/'); await page.waitForTimeout(350);
+  await page.waitForFunction(() => /Block skip: ON/.test(document.getElementById('ovl-r').textContent), null, { timeout: 15000 }).catch(() => {});
+  s = await look(); s.live = (await page.evaluate(() => window.__said.join(' | '))) + ' | ' + s.live;
   ok(s.ran === 0 && s.dim === 7 && s.shown && s.wrong === 0 && s.sr === s.dimAll && /ON.* true$/.test(s.key || ''), 'key "/": ON, the marked blocks do not run and are dimmed, also for a screen reader', JSON.stringify(s));
   ok(/Block skip: ON/.test(s.live) && /BLOCK SKIP: ON/i.test(s.toast) && (/Block skip: ON/.test(s.sb || '') && /Block skip: ON/.test(s.ovl)) && s.cur === 0 && s.t === 0, 'announced, in the status bar and in the view; the program is back at its start', JSON.stringify(s));
   await shot(page, `run-skip-${width}.png`);
@@ -320,7 +324,7 @@ if (section('q')) {
     const N = await engineList(page), both = []; await paint();
     for (let k = 0; k < N.exec.length; k++) { await page.evaluate(() => TNC_UI.exec('step')); await paint(); c = await counts(page); const t = c.reps.map((r) => r[1]).join(' '); if (both[both.length - 1] !== t) both.push(t); }
     ok(both.join(', ') === '2/2 Q3, 2/1 Q3, 2/0 Q3, 2/0 1/1, 2/2 1/0, 2/1 1/0, 2/0 1/0', 'a loop in a loop: the inner count starts again; a count given as a Q reads as its number', both.join(', '));
-    ok(c.q.map((e) => e.q).join() === '108,109,114,1,3,7,9' && c.q[5].v === '--', 'only the program\'s own parameters are listed; one that is read and never assigned stays "--"', JSON.stringify(c.q));
+    ok(c.q.map((e) => e.q).join() === '108,109,114,1,3,7,9,200,201,202,203,204,206,210,211' && c.q[5].v === '--', 'only the program\'s own parameters are listed, the cycle\'s Q200... among them (manual 8.1); one that is read and never assigned stays "--"', JSON.stringify(c.q));
 
     /* many: two rows, the rest scrolls inside, with the keyboard too */
     await page.evaluate(() => { TNC_UI.open('MANY.H', 'BEGIN PGM MANY MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+100 Z+0\nTOOL CALL 1 Z S2000\nL Z+50 R0 FMAX M3\n' + Array.from({ length: 70 }, (_, i) => `Q${i + 1} = ${i % 3 ? -99999.9999 + i : i / 7}`).join('\n') + '\nL X+5 R0 F500\nL Z+100 R0 FMAX M2\nEND PGM MANY MM'); TNC_UI.exec('reset'); }); await paint();

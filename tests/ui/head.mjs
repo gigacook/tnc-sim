@@ -178,7 +178,9 @@ for (const [a, b] of [[0, 0], [-90, 0], [0, -90], [-90, -90], [-180, -89], [-180
 const cost = await page.evaluate(() => { const U = TNC_UI, r = U.renderer, head = U.scene.getObjectByName('head'), n = () => { r.info.reset(); r.render(U.scene, U.camera); return { calls: r.info.render.calls, tris: r.info.render.triangles }; };
   const auto = r.info.autoReset; r.info.autoReset = false; head.visible = false; const without = n(); head.visible = true; head.traverse((o) => { o.frustumCulled = false; }); const withHead = n(); r.info.autoReset = auto; return { without, withHead }; });
 ok(cost.withHead.calls - cost.without.calls <= 4, 'the whole head in view is four draw calls', JSON.stringify(cost));
-ok(!s.errors.length && !s.requests.length, 'no page errors, nothing fetched', s.errors.concat(s.requests).join(' | '));
+// on a failure, say which object holds a position that is not a number (seen once on CI's renderer, never here)
+const nan = s.errors.length ? await page.evaluate(() => { const out = []; TNC_UI.scene.traverse((o) => { const p = o.geometry?.attributes?.position; if (p && Array.prototype.some.call(p.array, (v) => Number.isNaN(v))) out.push((o.name || o.type) + ' < ' + (o.parent?.name || o.parent?.type) + ' < ' + (o.parent?.parent?.name || '')); }); return out.join('; '); }) : '';
+ok(!s.errors.length && !s.requests.length, 'no page errors, nothing fetched', s.errors.concat(s.requests).join(' | ') + (nan ? ' :: NaN positions in: ' + nan : ''));
 await s.ctx.close();
 
 console.log('TNC 426, and a phone');
