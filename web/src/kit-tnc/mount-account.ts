@@ -5,6 +5,7 @@
 import { defineAccountElements } from '../kit/accounts/ui/elements.ts';
 import type { Kit } from '../kit/accounts/ports.ts';
 import type { KitMode } from './accounts.ts';
+import { foldHelp } from '../lib/help.ts';
 
 type El = HTMLElement & { kit?: Kit; refresh?: () => Promise<void> };
 
@@ -40,7 +41,9 @@ export async function mountAccount(host: HTMLElement, kit: Kit, mode: KitMode, l
   host.addEventListener('gc-account-open', onOpen);
   host.addEventListener('gc-account-change', onChange);
   await show();
+  const unfold = foldHelp(host, lang); // the kit writes its explanations under the fields
   return () => {
+    unfold();
     host.removeEventListener('gc-account-open', onOpen);
     host.removeEventListener('gc-account-change', onChange);
   };

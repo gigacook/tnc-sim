@@ -71,10 +71,8 @@ const help: Record<Lang, Text> = {
     body: `<h2>Kom igång</h2>
 <p>Simulatorn är en HEIDENHAIN TNC 426/430 i webbläsaren. Öppna den, skriv ett Klartext-program och tryck Start. Den fungerar också som en enda HTML-fil utan nät och utan konto.</p>
 <h2>Konto</h2>
-<p>Du behöver inget konto för att köra simulatorn. Ett konto behövs bara för att spara jobb och prov. På den här sidan bor kontot i din webbläsare: exportera din sparfil om du byter dator eller rensar webbläsaren. På en egen TNC-server är kontot serverns.</p>
+<p>Du behöver inget konto för att köra simulatorn, bara för att spara jobb och prov. Frågor om kontot och sparfilen har svar på kontosidan.</p>
 <p class="go"><a href="../account/">Öppna kontot</a></p>
-<h2>Sparfil</h2>
-<p>Sparfilen är en JSON-fil, låst med ett lösenord du väljer. Den läses in i ett annat konto utan att något skrivs över.</p>
 <h2 id="contact">Kontakt</h2>
 <p>Synpunkter och frågor går till projektets ärendelista på GitHub, som är öppen för alla att läsa: <a href="${ISSUES_URL}">skriv ett ärende</a>. Skriv inga personuppgifter där.</p>`,
   },
@@ -85,10 +83,8 @@ const help: Record<Lang, Text> = {
     body: `<h2>Getting started</h2>
 <p>The simulator is a HEIDENHAIN TNC 426/430 in the browser. Open it, write a Klartext program and press Start. It also works as one HTML file with no network and no account.</p>
 <h2>Account</h2>
-<p>You need no account to run the simulator. An account is only for keeping jobs and exams. On this site the account lives in your browser: export your save file before you change computers or clear the browser. On your own TNC server the account is the server's.</p>
+<p>You need no account to run the simulator, only to keep jobs and exams. Questions about the account and the save file are answered on the account page.</p>
 <p class="go"><a href="../account/">Open the account</a></p>
-<h2>Save file</h2>
-<p>The save file is a JSON file, locked with a password you choose. It reads into another account without overwriting anything.</p>
 <h2 id="contact">Contact</h2>
 <p>Feedback and questions go to the project's issue list on GitHub, which anyone can read: <a href="${ISSUES_URL}">open an issue</a>. Do not put personal details there.</p>`,
   },
@@ -99,19 +95,23 @@ const terms: Record<Lang, Text> = {
     title: 'Villkor · TNC 426/430-simulatorn',
     description: 'Villkoren för TNC 426/430-simulatorn: en simulator för utbildning, som den är, utan garanti.',
     h1: 'Villkor',
-    body: `<p>Simulatorn är gjord för utbildning. Den är inte knuten till HEIDENHAIN.</p>
+    body: `<p>Simulatorn är gjord för utbildning.</p>
 <p>Den ges som den är, utan garanti. Ett program som körs utan fel här kan ändå skada en riktig maskin: kontrollera alltid vid maskinen, enligt maskinens manual och verkstadens regler.</p>
 <p>Källkoden ligger öppet på <a href="${REPO_URL}">GitHub</a> under den licens som står där.</p>
-<p>Betalda planer finns ännu inte att köpa; när de gör det står priset och villkoren här innan du betalar.</p>`,
+<p>Betalda planer finns ännu inte att köpa; när de gör det står priset och villkoren här innan du betalar.</p>
+<h2 id="trademarks">Varumärken</h2>
+<p>HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>`,
   },
   en: {
     title: 'Terms · the TNC 426/430 simulator',
     description: 'The terms of the TNC 426/430 simulator: a training simulator, as it is, with no warranty.',
     h1: 'Terms',
-    body: `<p>The simulator is made for training. It is not affiliated with HEIDENHAIN.</p>
+    body: `<p>The simulator is made for training.</p>
 <p>It comes as it is, with no warranty. A program that runs without errors here can still harm a real machine: always check at the machine, by its manual and the shop's rules.</p>
 <p>The source code is open on <a href="${REPO_URL}">GitHub</a> under the licence stated there.</p>
-<p>Paid plans cannot be bought yet; when they can, the price and the terms stand here before you pay.</p>`,
+<p>Paid plans cannot be bought yet; when they can, the price and the terms stand here before you pay.</p>
+<h2 id="trademarks">Trademarks</h2>
+<p>HEIDENHAIN and TNC are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This is an independent simulator: it is not made, checked or endorsed by them, and the names are used only to say which control it imitates.</p>`,
   },
 };
 

@@ -1,0 +1,75 @@
+/* The controls every surface shares (docs/UI-STANDARD.md, rules 3 to 6): the "?", the tiles for one of a few, the switch, the
+   tabs and the rows of buttons. The web app and Play import it, the static pages link it (docs/kit/controls.css). Tokens only. */
+
+/* what gets the focus is scrolled in with room for its ring */
+:where(a, button, input, select, textarea, summary) { scroll-margin: 8px; }
+
+/* a "?" beside a label: 20 px to see, 28 px for a mouse, 44 px for a finger */
+.with-help { display: inline-flex; align-items: center; gap: var(--gc-space-1); min-width: 0; max-width: 100%; }
+.with-help > :is(h1, h2, h3) { margin: 0; }
+.help { display: inline-flex; flex: none; }
+.help > button { position: relative; display: inline-grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; min-width: 28px; min-height: 28px; margin: -4px 0; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--gc-ink-2); font: 600 var(--gc-text-xs)/1 var(--gc-font-sans); cursor: help; }
+.help > button::before { content: ''; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; box-sizing: border-box; border: 1px solid var(--gc-line-strong); border-radius: 50%; }
+.help > button:is(:hover, [aria-expanded='true']) { color: var(--gc-accent); }
+.help > button:is(:hover, [aria-expanded='true'])::before { border-color: var(--gc-accent); }
+.help-tip { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: max-content; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: var(--gc-space-3); border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-md);
+  background: var(--gc-elevated); color: var(--gc-ink); box-shadow: var(--gc-shadow-2); font: 400 var(--gc-text-sm)/var(--gc-leading-sm) var(--gc-font-sans); letter-spacing: 0; text-align: left; text-transform: none; white-space: normal; }
+/* a page's own rule for its spans must not bring a closed text out */
+.help .help-tip:not(:popover-open) { display: none; }
+@media (max-width: 40rem), (pointer: coarse) {
+  .help > button { width: 44px; height: 44px; margin: -12px 0; }
+  .choice > .with-help:has(.help) { margin-bottom: 10px; } /* the tiles do not lie over the 44 px of the "?" */
+}
+
+/* one of a few */
+.choice { width: 100%; max-width: var(--choice-width, 24rem); min-width: 0; margin: 0; padding: 0; border: 0; container-type: inline-size; }
+.choice > .with-help { min-height: 24px; margin-bottom: var(--gc-space-1); }
+.choice-label { color: var(--gc-ink-2); font: 400 var(--gc-text-sm)/var(--gc-leading-sm) var(--gc-font-sans); }
+.choice-row { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); }
+.choice .choice-b { flex: 1 1 calc((var(--choice-width, 24rem) * 0.86 - 100%) * 999); position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; min-height: 40px; margin: 0; padding: var(--gc-space-1) 18px;
+  border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-btn); background: transparent; color: var(--gc-ink); font: 500 var(--gc-text-sm)/var(--gc-leading-sm) var(--gc-font-sans); letter-spacing: 0; text-align: center; white-space: normal; cursor: pointer; }
+/* four: two and two before they stand in one row */
+.choice-row[data-n='4'] { display: grid; grid-template-columns: 1fr 1fr; }
+@container (min-width: 30rem) { .choice-row[data-n='4'] { grid-template-columns: repeat(4, 1fr); } }
+.choice .choice-b:hover { background: var(--gc-hover); }
+.choice .choice-b:is([aria-pressed='true'], :has(:checked)) { border-color: var(--gc-accent); box-shadow: inset 0 0 0 1px var(--gc-accent); background: var(--gc-accent-soft); }
+.choice .choice-b:is([aria-pressed='true'], :has(:checked))::before { content: ''; position: absolute; left: 7px; top: 50%; width: 4px; height: 9px; margin-top: -7px; border: solid var(--gc-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.choice .choice-b > input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.choice .choice-b:has(:focus-visible) { outline: 2px solid var(--gc-focus); outline-offset: 2px; }
+
+/* on and off */
+.switch { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-3); box-sizing: border-box; width: 100%; min-height: 40px; margin: 0; padding: 0; border: 0; border-radius: var(--gc-radius-btn); background: none; color: var(--gc-ink); font: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.switch > i { flex: none; position: relative; box-sizing: border-box; width: 40px; height: 22px; border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-pill); background: transparent; }
+.switch > i::before { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--gc-line-strong); }
+.switch[aria-checked='true'] > i { border-color: var(--gc-accent); background: var(--gc-accent-fill); }
+.switch[aria-checked='true'] > i::before { left: 21px; background: var(--gc-on-accent); }
+
+/* tabs: one row that moves sideways */
+.tabs { display: flex; flex: none; min-width: 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--gc-line); }
+.tabs [role='tab'] { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 40px; margin: 0; padding: 0 var(--gc-space-3); border: solid transparent; border-width: 0 0 2px; border-radius: 0; background: none; color: var(--gc-ink-2); font: 500 var(--gc-text-sm)/1 var(--gc-font-sans); white-space: nowrap; cursor: pointer; }
+.tabs [role='tab']:hover { color: var(--gc-ink); }
+.tabs [role='tab'][aria-selected='true'] { border-bottom-color: var(--gc-accent); color: var(--gc-ink); }
+.tabs [role='tab']:focus-visible { outline-offset: -4px; } /* inside the line under the chosen tab, which has the same colour */
+
+/* the buttons of one thing: beside each other; on a narrow screen two and two of one size, and one that is left takes the row */
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gc-space-2); min-width: 0; }
+@media (max-width: 700px) {
+  .acts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .acts > * { min-width: 0; justify-content: center; text-align: center; white-space: normal; }
+  .acts > .with-help > .button { flex: 1; }
+  .acts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .choice .choice-b, .switch, .tabs [role='tab'] { min-height: 44px; }
+}
+@media (max-width: 374px) {
+  .choice .choice-b { flex-basis: calc((var(--choice-width, 24rem) * 0.78 - 100%) * 999); padding-inline: 16px 6px; } /* three words stay in one row on the smallest phone */
+}
+html:not([data-keys]) [data-keyhint] { display: none; }
+@media (forced-colors: active) {
+  .choice .choice-b:is([aria-pressed='true'], :has(:checked)) { outline: 2px solid Highlight; outline-offset: -3px; }
+  .tabs [role='tab'][aria-selected='true'] { text-decoration: underline 2px; text-underline-offset: 4px; }
+  .switch[aria-checked='true'] > i { background: Highlight; }
+}

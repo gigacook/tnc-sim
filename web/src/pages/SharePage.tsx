@@ -4,9 +4,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { when } from '../lib/format';
-import { PAGE_LANG, useArrival, useHtmlLang, usePageName, words } from '../lib/page';
+import { useArrival, useHtmlLang, usePageName, words } from '../lib/page';
+import { pageWords } from '../lib/page-strings';
 import { Editor } from '../components/Editor';
-import { ErrorText } from '../components/ErrorText';
+import { ServerError } from '../components/ErrorText';
+import { Help } from '../components/Help';
 import { ReportPanel } from '../components/ReportPanel';
 
 /** /s/:token — a program someone shared. Readable without an account. */
@@ -17,17 +19,19 @@ export function SharePage() {
   const share = useQuery({ queryKey: ['share', token], queryFn: () => api.publicShare(token), retry: false });
   const [jump, setJump] = useState<{ line: number; n: number } | null>(null);
   const copy = useMutation({ mutationFn: () => api.copyShare(token), onSuccess: (p) => nav(`/programs/${p.id}`) });
-  useHtmlLang(PAGE_LANG);
+  const { t } = words();
+  const { p, lang } = pageWords();
+  useHtmlLang(lang);
   useArrival(`/s/${token}`);
-  usePageName(share.data?.name ?? (share.error ? words().t.shareGone : ''));
+  usePageName(share.data?.name ?? (share.error ? t.shareGone : ''));
 
-  if (share.isLoading) return <div className="panel-empty">Loading…</div>;
+  if (share.isLoading) return <div className="panel-empty">{p.loading}</div>;
   if (share.error)
     return (
       <main className="center-page">
         <div className="card">
-          <h1>Link not available</h1>
-          <p className="muted">It was revoked, it expired, or the program was deleted.</p>
+          <h1>{t.shareGone}</h1>
+          <p className="muted">{p.goneWhy}</p>
           <Link to="/library">TNC Library</Link>
         </div>
       </main>
@@ -41,7 +45,7 @@ export function SharePage() {
           <span>TNC Library</span>
         </Link>
         <div className="topbar-right">
-          <span className="muted">shared by {s.owner_name}</span>
+          <span className="muted">{p.sharedBy(s.owner_name)}</span>
         </div>
       </header>
       <main className="content">
@@ -52,28 +56,31 @@ export function SharePage() {
               <span className="badge muted">TNC {s.machine}</span>
               <span className="muted small">
                 v{s.version}
-                {s.version !== s.latest_version && ` (newest is v${s.latest_version})`} · {when(s.updated_at)}
+                {s.version !== s.latest_version && ` (${p.newestIs(s.latest_version)})`} · {when(s.updated_at)}
               </span>
             </div>
-            <div className="row gap-s">
-              <a className="button" href={api.publicDownloadUrl(token)}>
-                Download
-              </a>
-              <a className="button ghost" href={api.publicDownloadUrl(token, 'cp1252')}>
-                For the control (cp1252)
-              </a>
+            <div className="acts">
               {user ? (
                 <button className="primary" onClick={() => copy.mutate()} disabled={copy.isPending}>
-                  Copy to my library
+                  {p.copyToLibrary}
                 </button>
               ) : (
                 <Link className="button primary" to="/library">
-                  Sign in to copy
+                  {p.signInToCopy}
                 </Link>
               )}
+              <a className="button" href={api.publicDownloadUrl(token)}>
+                {p.download}
+              </a>
+              <span className="with-help">
+                <a className="button" href={api.publicDownloadUrl(token, 'cp1252')}>
+                  {p.forControl}
+                </a>
+                <Help about={p.forControl}>{p.forControlWhy}</Help>
+              </span>
             </div>
           </div>
-          {copy.error && <ErrorText>{copy.error.message}</ErrorText>}
+          <ServerError error={copy.error} />
           <div className="ws-body view-code">
             <div className="ws-editor">
               <Editor value={s.content} readOnly report={s.report} jump={jump} />

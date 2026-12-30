@@ -5,28 +5,20 @@ import { api, ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ago, bytes, duration, when } from '../lib/format';
 import { usePageName, words } from '../lib/page';
+import { pageWords } from '../lib/page-strings';
+import { useKeys } from '../lib/keys';
 import { Choice } from '../components/Choice';
 import { Editor } from '../components/Editor';
-import { ErrorText } from '../components/ErrorText';
+import { ServerError } from '../components/ErrorText';
+import { Help } from '../components/Help';
 import { ReportPanel, StatusBadge } from '../components/ReportPanel';
 import { SimFrame, type SimMessage } from '../components/SimFrame';
+import { Switch } from '../components/Switch';
 import { tabId, Tabs } from '../components/Tabs';
 import type { ProgramDetail, Report } from '../lib/types';
 
 type View = 'code' | 'split' | 'sim';
 type Tab = 'check' | 'versions' | 'share' | 'details';
-
-const VIEWS: { id: View; text: string }[] = [
-  { id: 'code', text: 'Editor' },
-  { id: 'split', text: 'Split' },
-  { id: 'sim', text: 'Simulator' },
-];
-const TABS: { id: Tab; text: string }[] = [
-  { id: 'check', text: 'Check' },
-  { id: 'versions', text: 'Versions' },
-  { id: 'share', text: 'Share' },
-  { id: 'details', text: 'Details' },
-];
 
 /** The simulator names programs NAME.H, upper case; so does the server. */
 const simName = (n: string) => String(n).toUpperCase().replace(/\.[HI]$/, '').replace(/[^A-Z0-9_]/g, '_').slice(0, 16) + '.H';
@@ -35,18 +27,17 @@ export function Program() {
   const { id = '' } = useParams();
   const qc = useQueryClient();
   const detail = useQuery({ queryKey: ['program', id], queryFn: () => api.program(id) });
-  const { t, lang } = words();
+  const { t } = words();
+  const { p } = pageWords();
   usePageName(detail.data?.name ?? (detail.error ? t.library : ''));
 
-  if (detail.isLoading) return <div className="panel-empty">Loading…</div>;
+  if (detail.isLoading) return <div className="panel-empty">{p.loading}</div>;
   if (detail.error)
     return (
       <div className="panel-empty">
-        <h1 className="sr-only" lang={lang}>
-          {t.library}
-        </h1>
-        <ErrorText>{detail.error.message}</ErrorText>
-        <Link to="/library">Back to the library</Link>
+        <h1 className="sr-only">{t.library}</h1>
+        <ServerError error={detail.error} />
+        <Link to="/library">{p.back}</Link>
       </div>
     );
   // remount the workspace per program so drafts never leak between programs
@@ -55,7 +46,9 @@ export function Program() {
 
 function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: ProgramDetail) => void }) {
   const qc = useQueryClient();
-  const { t, lang } = words();
+  const { t } = words();
+  const { p } = pageWords();
+  const keys = useKeys();
   const [draft, setDraft] = useState(program.content);
   const [base, setBase] = useState(program.version);
   const [saved, setSaved] = useState(program.content);
@@ -148,37 +141,45 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
       <div className="ws-head">
         <div className="ws-title">
           <Link to="/library" className="muted">
-            Programs
+            {t.library}
           </Link>
           <span className="muted">/</span>
           <h1>{program.name}</h1>
-          <span className="badge muted">TNC {program.machine}</span>
           <span className="muted small">
-            v{base}
-            {dirty && ' · unsaved changes'}
+            TNC {program.machine} · v{base}
+            {dirty && ` · ${p.unsaved}`}
           </span>
         </div>
-        <div className="row gap-s">
-          <Choice label={t.view} labelLang={lang} options={VIEWS} value={view} onChange={setView} />
-          <input className="msg" aria-label={t.message} lang={lang} placeholder="What changed? (optional)" value={message} onChange={(e) => setMessage(e.target.value)} />
-          <button className="primary" disabled={!dirty || save.isPending} onClick={doSave} title="Ctrl/⌘ S">
-            {save.isPending ? 'Saving…' : 'Save'}
-          </button>
-        </div>
+        <button type="button" className="primary" disabled={!dirty || save.isPending} onClick={doSave} title={keys ? 'Ctrl/⌘ S' : undefined}>
+          {save.isPending ? p.saving : p.save}
+        </button>
+        <Choice
+          label={t.view}
+          quiet
+          options={[
+            { id: 'code', text: p.editor },
+            { id: 'split', text: p.split },
+            { id: 'sim', text: p.sim },
+          ]}
+          value={view}
+          onChange={setView}
+        />
       </div>
 
       {conflict && (
         <div className="card notice warn" role="alert">
-          <b>Changed elsewhere.</b> {conflict}
-          <div className="row gap-s">
-            <button onClick={reload}>Load theirs (drop mine)</button>
-            <button className="danger" onClick={() => save.mutate(true)}>
-              Save mine as the newest version
+          <b>{p.elsewhere}</b> <span lang="en">{conflict}</span>
+          <div className="acts">
+            <button type="button" onClick={reload}>
+              {p.loadTheirs}
+            </button>
+            <button type="button" className="danger" onClick={() => save.mutate(true)}>
+              {p.saveMine}
             </button>
           </div>
         </div>
       )}
-      {save.error && !conflict && <ErrorText>{save.error.message}</ErrorText>}
+      {!conflict && <ServerError error={save.error} />}
 
       <div className={'ws-body view-' + view}>
         {view !== 'sim' && (
@@ -196,12 +197,25 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
         )}
         {view === 'code' && (
           <aside className="ws-side">
-            <Tabs className="tabs" label={t.panels} labelLang={lang} tabs={TABS} value={tab} onChange={setTab} panel="program-panel" />
+            <Tabs
+              label={t.panels}
+              tabs={[
+                { id: 'check', text: p.check },
+                { id: 'versions', text: p.versions },
+                { id: 'share', text: p.share },
+                { id: 'details', text: p.details },
+              ]}
+              value={tab}
+              onChange={setTab}
+              panel="program-panel"
+            />
             <div className="tab-body" id="program-panel" role="tabpanel" aria-labelledby={tabId('program-panel', tab)}>
               {tab === 'check' && <ReportPanel report={report} checking={checking} onLine={(line) => setJump({ line, n: Date.now() })} />}
               {tab === 'versions' && (
                 <Versions
                   program={program}
+                  message={message}
+                  onMessage={setMessage}
                   current={base}
                   dirty={dirty}
                   onRestored={adopt}
@@ -220,18 +234,24 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
 
 function Versions({
   program,
+  message,
+  onMessage,
   current,
   dirty,
   onRestored,
   onPreview,
 }: {
   program: ProgramDetail;
+  /** the note the next save carries */
+  message: string;
+  onMessage: (text: string) => void;
   current: number;
   dirty: boolean;
   onRestored: (p: ProgramDetail) => void;
   onPreview: (text: string) => void;
 }) {
   const qc = useQueryClient();
+  const { p: w } = pageWords();
   const versions = useQuery({ queryKey: ['versions', program.id, current], queryFn: () => api.versions(program.id) });
   const restore = useMutation({
     mutationFn: (v: number) => api.restore(program.id, v),
@@ -242,14 +262,18 @@ function Versions({
     },
   });
   const load = async (v: number) => {
-    if (dirty && !confirm('Replace your unsaved changes with version ' + v + '?')) return;
+    if (dirty && !confirm(w.replaceDraft(v))) return;
     const d = await api.version(program.id, v);
     onPreview(d.content);
   };
-  if (versions.isLoading) return <div className="panel-empty">Loading…</div>;
+  if (versions.isLoading) return <div className="panel-empty">{w.loading}</div>;
   return (
     <div>
-      {restore.error && <ErrorText>{restore.error.message}</ErrorText>}
+      <label>
+        {w.note}
+        <input className="msg" value={message} onChange={(e) => onMessage(e.target.value)} />
+      </label>
+      <ServerError error={restore.error} />
       <ul className="versions">
         {versions.data?.map((v) => (
           <li key={v.version} className={v.version === current ? 'current' : ''}>
@@ -263,15 +287,15 @@ function Versions({
             </div>
             {v.message && <div className="small">{v.message}</div>}
             {v.version !== current && (
-              <div className="row gap-s">
-                <button className="small" onClick={() => load(v.version)} title="Put this text in the editor; saving makes it the newest version">
-                  Open in editor
+              <div className="acts">
+                <button type="button" className="small" onClick={() => load(v.version)}>
+                  {w.toEditor}
                 </button>
-                <button className="small" onClick={() => restore.mutate(v.version)} disabled={restore.isPending}>
-                  Restore
+                <button type="button" className="small" onClick={() => restore.mutate(v.version)} disabled={restore.isPending}>
+                  {w.restore}
                 </button>
-                <a className="button small ghost" href={api.downloadUrl(program.id, { version: v.version })}>
-                  Download
+                <a className="button small" href={api.downloadUrl(program.id, { version: v.version })}>
+                  {w.download}
                 </a>
               </div>
             )}
@@ -283,7 +307,9 @@ function Versions({
 }
 
 function Shares({ programId, version }: { programId: string; version: number }) {
+  const { t } = words();
   const qc = useQueryClient();
+  const { p } = pageWords();
   const shares = useQuery({ queryKey: ['shares', programId], queryFn: () => api.shares(programId) });
   const [pin, setPin] = useState(false);
   const [days, setDays] = useState(0);
@@ -293,31 +319,27 @@ function Shares({ programId, version }: { programId: string; version: number }) 
     onSuccess: () => qc.invalidateQueries({ queryKey: ['shares', programId] }),
   });
   const revoke = useMutation({
-    mutationFn: (t: string) => api.revokeShare(t),
+    mutationFn: (token: string) => api.revokeShare(token),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['shares', programId] }),
   });
   const copy = (url: string) => navigator.clipboard?.writeText(url).then(() => setCopied(url));
   return (
     <div className="shares">
-      <p className="muted small">A read-only link: anyone with it sees the program and its check, and can download it. Signed-in users can copy it into their library.</p>
       <div className="stack">
-        <label className="check">
-          <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} /> Pin to v{version} (else always the newest)
-        </label>
-        <label>
-          Expires
-          <select value={days} onChange={(e) => setDays(+e.target.value)}>
-            <option value={0}>never</option>
-            <option value={1}>in 1 day</option>
-            <option value={7}>in 7 days</option>
-            <option value={30}>in 30 days</option>
-          </select>
-        </label>
-        <button className="primary" onClick={() => create.mutate()} disabled={create.isPending}>
-          Create link
+        <div className="with-help">
+          <h2>{p.link}</h2>
+          <Help about={p.link}>{p.linkWhy}</Help>
+        </div>
+        <div className="switch-row">
+          <Switch label={p.pin(version)} on={pin} onChange={setPin} />
+          <Help about={p.pin(version)}>{p.pinWhy}</Help>
+        </div>
+        <Choice label={p.expires} options={['0', '1', '7', '30'].map((d) => ({ id: d, text: d === '0' ? p.never : p.days(+d) }))} value={String(days)} onChange={(d) => setDays(+d)} />
+        <button type="button" className="primary" onClick={() => create.mutate()} disabled={create.isPending}>
+          {p.makeLink}
         </button>
       </div>
-      {create.error && <ErrorText>{create.error.message}</ErrorText>}
+      <ServerError error={create.error} />
       <ul className="versions">
         {shares.data?.map((s) => {
           const live = !s.revoked_at && !(s.expires_at && s.expires_at < new Date().toISOString());
@@ -327,20 +349,20 @@ function Shares({ programId, version }: { programId: string; version: number }) 
                 <code className="small ellipsis">{s.url}</code>
               </div>
               <div className="muted small">
-                {s.version ? `v${s.version}` : 'newest'} · made {ago(s.created_at)}
-                {s.expires_at && ` · expires ${when(s.expires_at)}`}
-                {s.revoked_at && ' · revoked'}
+                {s.version ? `v${s.version}` : p.newest} · {p.made} {ago(s.created_at)}
+                {s.expires_at && ` · ${p.until} ${when(s.expires_at)}`}
+                {s.revoked_at && ` · ${p.revoked}`}
               </div>
               {live && (
-                <div className="row gap-s">
-                  <button className="small" onClick={() => copy(s.url)}>
-                    {copied === s.url ? 'Copied' : 'Copy'}
+                <div className="acts">
+                  <button type="button" className="small" onClick={() => copy(s.url)}>
+                    {copied === s.url ? p.copied : p.copy}
                   </button>
-                  <a className="button small ghost" href={s.url} target="_blank" rel="noreferrer">
-                    Open
+                  <a className="button small" href={s.url} target="_blank" rel="noreferrer">
+                    {t.open}
                   </a>
-                  <button className="small danger" onClick={() => revoke.mutate(s.token)}>
-                    Revoke
+                  <button type="button" className="small danger" onClick={() => revoke.mutate(s.token)}>
+                    {p.revoke}
                   </button>
                 </div>
               )}
@@ -377,56 +399,56 @@ function Details({ program, version }: { program: ProgramDetail; version: number
       nav('/');
     },
   });
+  const { p } = pageWords();
   return (
     <div className="stack">
       <label>
-        Name
+        {p.name}
         <input value={name} maxLength={16} onChange={(e) => setName(e.target.value.toUpperCase())} />
       </label>
+      <Choice label={p.mach} options={(info?.machines ?? ['426', '430']).map((m) => ({ id: m, text: `TNC ${m}` }))} value={machine} onChange={setMachine} />
       <label>
-        Machine
-        <select value={machine} onChange={(e) => setMachine(e.target.value)}>
-          {(info?.machines ?? ['426', '430']).map((m) => (
-            <option key={m} value={m}>
-              TNC {m}
+        {p.project}
+        {/* a list, however few there are today: projects grow */}
+        <select data-many="" value={project} onChange={(e) => setProject(e.target.value)}>
+          <option value="">{p.none}</option>
+          {projects.data?.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
             </option>
           ))}
         </select>
       </label>
-      <label>
-        Project
-        <select value={project} onChange={(e) => setProject(e.target.value)}>
-          <option value="">— none —</option>
-          {projects.data?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button onClick={() => update.mutate()} disabled={update.isPending}>
-        Apply
+      <button type="button" onClick={() => update.mutate()} disabled={update.isPending}>
+        {p.apply}
       </button>
-      {update.error && <ErrorText>{update.error.message}</ErrorText>}
+      <ServerError error={update.error} />
       <div className="muted small" role="status">
-        {update.isSuccess && <>Saved as {nameRef.current}.</>}
+        {update.isSuccess && p.savedAs(nameRef.current)}
       </div>
 
       <hr />
-      <div className="row gap-s wrap">
+      <div className="with-help">
+        <h2>{p.download}</h2>
+        <Help about={p.forControl}>{p.forControlWhy}</Help>
+      </div>
+      <div className="acts">
         <a className="button" href={api.downloadUrl(program.id, { version })}>
-          Download {program.name}
+          {program.name}
         </a>
-        <a className="button ghost" href={api.downloadUrl(program.id, { version, encoding: 'cp1252' })} title="Windows-1252, what the control's file transfer reads">
-          Download for the control (cp1252)
+        <a className="button" href={api.downloadUrl(program.id, { version, encoding: 'cp1252' })}>
+          {p.forControl}
         </a>
       </div>
-      <p className="muted small">
-        Created {when(program.created_at)} · last saved {when(program.updated_at)}
-      </p>
+      <dl className="stats small">
+        <dt>{p.created}</dt>
+        <dd>{when(program.created_at)}</dd>
+        <dt>{p.lastSaved}</dt>
+        <dd>{when(program.updated_at)}</dd>
+      </dl>
       <hr />
-      <button className="danger" onClick={() => confirm(`Move ${program.name} to the trash? Every version is kept.`) && remove.mutate()}>
-        Move to trash
+      <button type="button" className="danger" onClick={() => confirm(p.askTrash(program.name)) && remove.mutate()}>
+        {p.toTrash}
       </button>
     </div>
   );

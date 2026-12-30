@@ -3,9 +3,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { ago, bytes, duration } from '../lib/format';
-import { PAGE_LANG, usePageName, words } from '../lib/page';
-import { ErrorText } from '../components/ErrorText';
+import { ago, bytes, duration, when } from '../lib/format';
+import { useDisclosure } from '../lib/disclosure';
+import { usePageName, words } from '../lib/page';
+import { pageWords } from '../lib/page-strings';
+import { Choice } from '../components/Choice';
+import { ServerError } from '../components/ErrorText';
+import { Help } from '../components/Help';
 import { StatusBadge } from '../components/ReportPanel';
 import type { ImportReport, Machine } from '../lib/types';
 
@@ -18,7 +22,8 @@ export function Library() {
   const project = sp.get('project') ?? '';
   const machine = sp.get('machine') ?? '';
   const trash = sp.get('trash') === '1';
-  const { t, lang } = words();
+  const { t } = words();
+  const { p } = pageWords();
   usePageName(trash ? t.trash : t.library);
   const [q, setQ] = useState(sp.get('q') ?? '');
   const set = (k: string, v: string) => {
@@ -37,6 +42,12 @@ export function Library() {
     qc.invalidateQueries({ queryKey: ['programs'] });
     qc.invalidateQueries({ queryKey: ['projects'] });
   };
+
+  // one of the two cards behind the buttons over the list
+  const [card, setCard] = useState<'new' | 'import' | null>(null);
+  const toggleCard = (c: 'new' | 'import') => setCard((now) => (now === c ? null : c));
+  // phones: projects, filters and the trash fold behind a button
+  const { open: side, setOpen: setSide, toggle: sideButton } = useDisclosure();
 
   // new program
   const [newName, setNewName] = useState('');
@@ -69,6 +80,7 @@ export function Library() {
     mutationFn: (files: File[]) => api.importFiles(files, importMachine, project && project !== 'none' ? project : null),
     onSuccess: (r) => {
       setImported(r);
+      setCard(null);
       refresh();
       qc.invalidateQueries({ queryKey: ['tools'] });
     },
@@ -93,132 +105,131 @@ export function Library() {
         onFiles(e.dataTransfer.files);
       }}
     >
-      <h1 className="sr-only" lang={lang}>
-        {trash ? t.trash : t.library}
-      </h1>
-      <aside className="sidebar">
-        <h2>Projects</h2>
-        <ul className="navlist">
-          <li>
-            <button type="button" aria-current={!project && !trash ? 'true' : undefined} onClick={() => setSp({}, { replace: true })}>
-              All programs
-            </button>
-          </li>
-          <li>
-            <button type="button" aria-current={project === 'none' ? 'true' : undefined} onClick={() => set('project', 'none')}>
-              Not in a project
-            </button>
-          </li>
-          {projects.data?.map((p) => (
-            <li key={p.id}>
-              <button type="button" aria-current={project === p.id ? 'true' : undefined} onClick={() => set('project', p.id)}>
-                <span>{p.name}</span>
-                <span className="count">{p.program_count}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button
-          className="ghost small"
-          onClick={() => {
-            const n = prompt('New project name');
-            if (n) addProject.mutate(n);
-          }}
-        >
-          + New project
-        </button>
-        {project && project !== 'none' && (
-          <div className="row gap-s">
-            <button
-              className="ghost small"
-              onClick={() => {
-                const n = prompt('Rename project', projectName(project));
-                if (n) renameProject.mutate({ id: project, name: n });
-              }}
-            >
-              Rename
-            </button>
-            <button
-              className="ghost small danger"
-              onClick={() => confirm('Delete this project? Its programs stay in the library.') && dropProject.mutate(project)}
-            >
-              Delete
-            </button>
-          </div>
-        )}
-        <hr />
-        <ul className="navlist">
-          <li>
-            <button type="button" aria-pressed={trash} onClick={() => set('trash', trash ? '' : '1')}>
-              Trash
-            </button>
-          </li>
-        </ul>
-        <hr />
-        <a className="button ghost small" href={api.exportUrl()}>
-          Export everything (.zip)
-        </a>
-      </aside>
-
-      <section className="main-col">
-        <div className="toolbar">
+      <h1 className="sr-only">{trash ? t.trash : t.library}</h1>
+      <div className="toolbar">
+        <search>
           <form
-            className="row gap-s grow"
             onSubmit={(e) => {
               e.preventDefault();
               set('q', q.trim());
             }}
           >
-            <input className="grow" aria-label={t.search} lang={lang} placeholder="Search names and program text…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select aria-label={t.machine} lang={lang} value={machine} onChange={(e) => set('machine', e.target.value)}>
-              <option value="" lang={PAGE_LANG}>
-                All machines
-              </option>
-              {machines.map((m) => (
-                <option key={m} value={m}>
-                  TNC {m}
-                </option>
-              ))}
-            </select>
+            <input type="search" aria-label={t.search} placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
+        </search>
+        <div className="lib-acts">
+          <button type="button" className="primary" data-open="new" aria-expanded={card === 'new'} aria-controls="lib-card" onClick={() => toggleCard('new')}>
+            {p.newProgram}
+          </button>
+          <button type="button" data-open="import" aria-expanded={card === 'import'} aria-controls="lib-card" onClick={() => toggleCard('import')}>
+            {p.import}
+          </button>
+          <button ref={sideButton} type="button" className="side-toggle" aria-expanded={side} aria-controls="lib-side" onClick={() => setSide((o) => !o)}>
+            {p.projects}
+          </button>
         </div>
+      </div>
 
-        {!trash && (
-          <div className="card-row">
+      <aside className={side ? 'sidebar open' : 'sidebar'} id="lib-side">
+        <h2>{p.projects}</h2>
+        <ul className="navlist">
+          <li>
+            <button type="button" aria-current={!project && !trash ? 'true' : undefined} onClick={() => setSp({}, { replace: true })}>
+              {p.all}
+            </button>
+          </li>
+          <li>
+            <button type="button" aria-current={project === 'none' ? 'true' : undefined} onClick={() => set('project', 'none')}>
+              {p.noProject}
+            </button>
+          </li>
+          {projects.data?.map((x) => (
+            <li key={x.id}>
+              <button type="button" aria-current={project === x.id ? 'true' : undefined} onClick={() => set('project', x.id)}>
+                <span>{x.name}</span>
+                <span className="count">{x.program_count}</span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" aria-current={trash ? 'true' : undefined} onClick={() => set('trash', trash ? '' : '1')}>
+              {t.trash}
+            </button>
+          </li>
+        </ul>
+        <div className="acts">
+          <button
+            type="button"
+            className="small"
+            onClick={() => {
+              const n = prompt(p.askProject);
+              if (n) addProject.mutate(n);
+            }}
+          >
+            {p.newProject}
+          </button>
+          {project && project !== 'none' && (
+            <>
+              <button
+                type="button"
+                className="small"
+                onClick={() => {
+                  const n = prompt(p.askProject, projectName(project));
+                  if (n) renameProject.mutate({ id: project, name: n });
+                }}
+              >
+                {p.rename}
+              </button>
+              <button type="button" className="small danger" onClick={() => confirm(p.dropProject) && dropProject.mutate(project)}>
+                {p.del}
+              </button>
+            </>
+          )}
+        </div>
+        <Choice label={p.mach} options={[{ id: '', text: p.any }, ...machines.map((m) => ({ id: m as string, text: m }))]} value={machine} onChange={(m) => set('machine', m)} />
+        <a className="button small" href={api.exportUrl()}>
+          {p.exportAll}
+        </a>
+      </aside>
+
+      <section className="main-col">
+        <div id="lib-card" hidden={!card}>
+          {card === 'new' && (
             <form
-              className="card inline-form"
+              className="card stack narrow-card"
               onSubmit={(e: FormEvent) => {
                 e.preventDefault();
                 if (newName.trim()) create.mutate();
               }}
             >
-              <strong>New program</strong>
-              <input aria-label={t.programName} lang={lang} placeholder="NAME" value={newName} onChange={(e) => setNewName(e.target.value.toUpperCase())} maxLength={24} />
-              <select aria-label={t.newMachine} lang={lang} value={newMachine} onChange={(e) => setNewMachine(e.target.value)}>
-                {machines.map((m) => (
-                  <option key={m} value={m}>
-                    TNC {m}
-                  </option>
-                ))}
-              </select>
+              <h2>{p.newProgram}</h2>
+              <label>
+                {p.name}
+                <input className="mono" value={newName} onChange={(e) => setNewName(e.target.value.toUpperCase())} maxLength={24} />
+              </label>
+              <Choice label={p.mach} options={machines.map((m) => ({ id: m, text: `TNC ${m}` }))} value={newMachine} onChange={setNewMachine} />
               <button className="primary" disabled={create.isPending || !newName.trim()}>
-                Create
+                {p.create}
               </button>
-              {create.error && <ErrorText>{create.error.message}</ErrorText>}
+              <ServerError error={create.error} />
             </form>
-            <div className="card inline-form">
-              <strong>Import</strong>
-              <select aria-label={t.importMachine} lang={lang} value={importMachine} onChange={(e) => setImportMachine(e.target.value)} title="Machine for plain .H files">
-                {machines.map((m) => (
-                  <option key={m} value={m}>
-                    TNC {m}
-                  </option>
-                ))}
-              </select>
-              <button onClick={() => fileInput.current?.click()} disabled={doImport.isPending}>
-                {doImport.isPending ? 'Importing…' : 'Choose files'}
+          )}
+          {card === 'import' && (
+            <div className="card stack narrow-card">
+              <div className="with-help">
+                <h2>{p.import}</h2>
+                <Help about={p.files}>{p.filesWhy}</Help>
+              </div>
+              <Choice
+                label={p.plainMachine}
+                help={<Help about={p.plainMachine}>{p.plainMachineWhy}</Help>}
+                options={machines.map((m) => ({ id: m, text: `TNC ${m}` }))}
+                value={importMachine}
+                onChange={setImportMachine}
+              />
+              <button type="button" className="primary" onClick={() => fileInput.current?.click()} disabled={doImport.isPending}>
+                {doImport.isPending ? p.importing : p.choose}
               </button>
-              <span className="muted small">.H .I .T .zip, or a simulator profile .json — or drop them here</span>
               <input
                 ref={fileInput}
                 type="file"
@@ -231,58 +242,62 @@ export function Library() {
                 }}
               />
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {doImport.error && <ErrorText>{doImport.error.message}</ErrorText>}
+        <ServerError error={doImport.error} />
         {imported && <ImportSummary r={imported} onClose={() => setImported(null)} />}
 
         {programs.isLoading ? (
-          <div className="panel-empty">Loading…</div>
+          <div className="panel-empty">{p.loading}</div>
         ) : programs.error ? (
-          <ErrorText>{programs.error.message}</ErrorText>
+          <ServerError error={programs.error} />
         ) : programs.data!.length === 0 ? (
-          <div className="panel-empty">
-            {trash ? 'The trash is empty.' : sp.get('q') ? 'Nothing matches.' : 'No programs yet — create one or drop .H files here.'}
-          </div>
+          <div className="panel-empty">{trash ? p.trashEmpty : sp.get('q') ? p.noMatch : p.empty}</div>
         ) : (
+          // on a narrow screen the machine, the project and the version stand under the name (.meta), and their columns are gone (.wide)
           <table className="grid programs">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Machine</th>
-                <th>Project</th>
-                <th>Check</th>
-                <th>Cycle</th>
-                <th>Ver.</th>
-                <th>Size</th>
-                <th>{trash ? 'Deleted' : 'Changed'}</th>
+                <th>{p.name}</th>
+                <th className="wide">{p.mach}</th>
+                <th className="wide">{p.project}</th>
+                <th>{p.check}</th>
+                <th className="wide">{p.cycle}</th>
+                <th className="wide">{p.ver}</th>
+                <th className="wide">{p.size}</th>
+                <th>{trash ? p.deleted : p.changed}</th>
                 {trash && (
                   <th>
-                    <span className="sr-only" lang={lang}>
-                      {t.actions}
-                    </span>
+                    <span className="sr-only">{t.actions}</span>
                   </th>
                 )}
               </tr>
             </thead>
             <tbody>
-              {programs.data!.map((p) => (
-                <tr key={p.id}>
-                  <td>{trash ? <span>{p.name}</span> : <Link to={`/programs/${p.id}`}>{p.name}</Link>}</td>
-                  <td>TNC {p.machine}</td>
-                  <td className="muted">{projectName(p.project_id) ?? ''}</td>
+              {programs.data!.map((x) => (
+                <tr key={x.id}>
                   <td>
-                    <StatusBadge ok={p.ok} errors={p.error_count} />
+                    {trash ? <span>{x.name}</span> : <Link to={`/programs/${x.id}`}>{x.name}</Link>}
+                    <span className="meta">{[`TNC ${x.machine}`, `v${x.version}`, projectName(x.project_id)].filter(Boolean).join(' · ')}</span>
                   </td>
-                  <td>{duration(p.cycle_time)}</td>
-                  <td>v{p.version}</td>
-                  <td>{bytes(p.size)}</td>
-                  <td title={p.deleted_at ?? p.updated_at}>{ago(p.deleted_at ?? p.updated_at)}</td>
+                  <td className="wide">TNC {x.machine}</td>
+                  <td className="wide muted">{projectName(x.project_id) ?? ''}</td>
+                  <td>
+                    <StatusBadge ok={x.ok} errors={x.error_count} />
+                  </td>
+                  <td className="wide">{duration(x.cycle_time)}</td>
+                  <td className="wide">v{x.version}</td>
+                  <td className="wide">{bytes(x.size)}</td>
+                  <td>
+                    <time dateTime={x.deleted_at ?? x.updated_at} title={when(x.deleted_at ?? x.updated_at)}>
+                      {ago(x.deleted_at ?? x.updated_at)}
+                    </time>
+                  </td>
                   {trash && (
                     <td>
-                      <button className="small" onClick={() => restore.mutate(p.id)}>
-                        Restore
+                      <button type="button" className="small" onClick={() => restore.mutate(x.id)}>
+                        {p.restore}
                       </button>
                     </td>
                   )}
@@ -291,7 +306,7 @@ export function Library() {
             </tbody>
           </table>
         )}
-        {restore.error && <ErrorText>{restore.error.message}</ErrorText>}
+        <ServerError error={restore.error} />
       </section>
     </div>
   );
@@ -310,23 +325,24 @@ function ImportSummary({ r, onClose }: { r: ImportReport; onClose: () => void })
         ))}
       </div>
     );
-  const { t, lang } = words();
+  const { t } = words();
+  const { p } = pageWords();
   return (
     <div className="card notice" role="status">
-      <button type="button" className="ghost close" onClick={onClose} aria-label={t.close} lang={lang}>
+      <button type="button" className="ghost close" onClick={onClose} aria-label={t.close}>
         ×
       </button>
-      {line('New:', r.created)}
-      {line('Updated:', r.updated)}
-      {line('Unchanged:', r.unchanged)}
-      {r.tools_added > 0 && <div>{r.tools_added} missing tools added to the tool table.</div>}
+      {line(p.isNew, r.created)}
+      {line(p.isUpdated, r.updated)}
+      {line(p.isSame, r.unchanged)}
+      {r.tools_added > 0 && <div>{p.toolsAdded(r.tools_added)}</div>}
       {r.tool_tables.map((name) => (
-        <div key={name}>Tool table: {name}</div>
+        <div key={name}>{p.toolTable}: {name}</div>
       ))}
-      {r.projects > 0 && <div>{r.projects} projects created.</div>}
+      {r.projects > 0 && <div>{p.projectsMade(r.projects)}</div>}
       {r.skipped.map((s) => (
         <div key={s.name} className="error">
-          Skipped {s.name}: {s.reason}
+          {p.skipped(s.name)} <span lang="en">{s.reason}</span>
         </div>
       ))}
     </div>

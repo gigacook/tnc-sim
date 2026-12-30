@@ -108,7 +108,7 @@ export function salesBlock(d: SalesData, productId: string, o: SalesOptions, lan
   <section class="gc-sales__sec" aria-labelledby="gc-sales-compare"><h2 id="gc-sales-compare">${L.compare}</h2>
     <table class="gc-table gc-sales__compare"><thead><tr><th scope="col"><span class="gc-sales__sr">${L.what}</span></th>${PLANS.map((pl) => `<th scope="col">${PLAN_LABEL[lang][pl]}</th>`).join('')}</tr></thead><tbody>${content}${compare.join('\n')}</tbody></table></section>
   <section class="gc-sales__sec gc-sales__sources" aria-labelledby="gc-sales-src" data-sources><h2 id="gc-sales-src">${L.sources}</h2><ol class="go">${sources.join('\n')}</ol>
-    <p class="gc-help" id="gc-sales-note">${L.note(p.name)}</p></section>
+    <p class="note" id="gc-sales-note">${L.note(p.name)}</p></section>
 </div>`;
 }
 

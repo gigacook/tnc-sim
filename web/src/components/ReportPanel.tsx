@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Report } from '../lib/types';
 import { duration, mm } from '../lib/format';
+import { pageWords } from '../lib/page-strings';
 
 interface Props {
   report: Report | null | undefined;
@@ -10,18 +11,19 @@ interface Props {
 }
 
 export function StatusBadge({ ok, errors }: { ok: boolean | null | undefined; errors?: number | null }) {
-  if (ok == null) return <span className="badge muted" title="not checked (interpreter unavailable)">unchecked</span>;
-  if (ok) return <span className="badge ok">OK</span>;
-  return <span className="badge bad">{errors ? `${errors} error${errors === 1 ? '' : 's'}` : 'crash'}</span>;
+  const { p } = pageWords();
+  if (ok == null) return <span className="badge muted">{p.notChecked}</span>;
+  if (ok) return <span className="badge ok">{p.ok}</span>;
+  return <span className="badge bad">{errors ? p.errors(errors) : p.crash}</span>;
 }
 
-/** One fault: a button that goes to its line. */
+/** One fault: a button that goes to its line. The interpreter writes English. */
 function Fault({ line, kind, onLine, children }: { line: number; kind: 'err' | 'warn'; onLine: Props['onLine']; children: ReactNode }) {
   return (
     <li className={kind}>
       <button type="button" onClick={() => onLine(line)}>
         <span className="ln">{line}</span>
-        <span>{children}</span>
+        <span lang="en">{children}</span>
       </button>
     </li>
   );
@@ -29,14 +31,14 @@ function Fault({ line, kind, onLine, children }: { line: number; kind: 'err' | '
 
 /** The interpreter's verdict: errors, crashes/warnings from the simulation, and the run's numbers. */
 export function ReportPanel({ report, checking, onLine }: Props) {
-  if (!report) return <div className="panel-empty">{checking ? 'Checking…' : 'No check yet (the interpreter may be off on this server).'}</div>;
+  const { p } = pageWords();
+  if (!report) return <div className="panel-empty">{checking ? p.checking : p.noCheck}</div>;
   const s = report.stats;
   return (
     <div className="report">
       <div className="report-head">
         <StatusBadge ok={report.ok} errors={report.errors.length} />
-        {checking && <span className="muted small">re-checking…</span>}
-        <span className="muted small" title="interpreter build">{report.interpreter}</span>
+        {checking && <span className="muted small">{p.checking}</span>}
       </div>
 
       {report.errors.length > 0 && (
@@ -62,23 +64,23 @@ export function ReportPanel({ report, checking, onLine }: Props) {
       )}
 
       <dl className="stats">
-        <dt>Cycle time</dt>
+        <dt>{p.cycle}</dt>
         <dd>{duration(s.cycle_time)}</dd>
-        <dt>Blocks</dt>
+        <dt>{p.blocks}</dt>
         <dd>{report.blocks}</dd>
-        <dt>Moves</dt>
+        <dt>{p.moves}</dt>
         <dd>{s.move_count}</dd>
-        <dt>Feed path</dt>
+        <dt>{p.feedPath}</dt>
         <dd>{mm(s.path_feed)}</dd>
-        <dt>Rapid path</dt>
+        <dt>{p.rapidPath}</dt>
         <dd>{mm(s.path_rapid)}</dd>
-        <dt>Z range</dt>
+        <dt>{p.zRange}</dt>
         <dd>
           {mm(s.min_z)} … {mm(s.max_z)}
         </dd>
         {report.stock && (
           <>
-            <dt>Blank</dt>
+            <dt>{p.blank}</dt>
             <dd>
               {Math.round(report.stock.x1 - report.stock.x0)} × {Math.round(report.stock.y1 - report.stock.y0)} ×{' '}
               {Math.round(report.stock.z1 - report.stock.z0)} mm
@@ -87,7 +89,7 @@ export function ReportPanel({ report, checking, onLine }: Props) {
         )}
         {s.removed_volume > 0 && (
           <>
-            <dt>Removed</dt>
+            <dt>{p.removed}</dt>
             <dd>{(s.removed_volume / 1000).toFixed(1)} cm³</dd>
           </>
         )}
@@ -98,10 +100,10 @@ export function ReportPanel({ report, checking, onLine }: Props) {
           <thead>
             <tr>
               <th>T</th>
-              <th>Name</th>
+              <th>{p.name}</th>
               <th>R</th>
-              <th>Moves</th>
-              <th>Time</th>
+              <th>{p.moves}</th>
+              <th>{p.time}</th>
             </tr>
           </thead>
           <tbody>

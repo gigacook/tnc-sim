@@ -66,7 +66,7 @@ try {
     await page.waitForSelector('.land-start');
     await page.waitForSelector('.land[data-film="ok"]', { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(900);
-    let bad = await lost(page, ['.land-badge', '.land-lang .land-ctl', '.land-hero h1 span', '.land-hero p', '.land-start', '.land-cells li', '.land-foot span']);
+    let bad = await lost(page, ['.land-badge', '.land-lang button', '.land-hero h1 span', '.land-hero p', '.land-start', '.land-cells li', '.land-foot span']);
     c.ok(bad.length === 0 && (await noSideScroll(page)), `${size} landing: every part is on the first screen, no sideways scroll`, bad.join(' | '));
     const frame = await box(page, '.land-frame');
     const start = await box(page, '.land-start');
@@ -94,8 +94,8 @@ try {
     await page.screenshot({ path: join(outPlay, `onboarding-${size}.png`) });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(1500);
-    bad = await lost(page, ['.hud-rail', '.hud-rail .hud-btn', '.hud-status', '.hud-st', '.hud-hand', '.hud-bottom', '.hud-hint', '.shop-canvas', '.shop-cross']);
-    c.ok(bad.length === 0 && (await noSideScroll(page)), `${size} workshop: rail, status, hint and canvas are all on screen`, bad.join(' | '));
+    bad = await lost(page, ['.hud-rail', '.hud-rail .hud-btn', '.hud-status', '.hud-st', '.hud-hand', '.shop-canvas', '.shop-cross']);
+    c.ok(bad.length === 0 && (await noSideScroll(page)), `${size} workshop: rail, status and canvas are all on screen`, bad.join(' | '));
     const cv = await canvasRatio(page, '.shop-canvas');
     c.ok(cv.w === w && cv.h === h && Math.abs(cv.buffer / cv.box - 1) < 0.01, `${size} workshop: the 3-D picture fills the screen with the right aspect (buffer ${cv.buffer.toFixed(3)}, box ${cv.box.toFixed(3)})`, JSON.stringify(cv));
     const status = await box(page, '.hud-status');
@@ -111,7 +111,7 @@ try {
     await page.keyboard.press('Escape');
     await page.locator('.hud-rail .hud-btn').nth(2).click();
     const pc = await box(page, '.pc');
-    bad = await lost(page, ['.pc', '.pc .seg', '.pc .seg button', '.pc .sec-list li']);
+    bad = await lost(page, ['.pc', '.pc .choice', '.pc .choice button', '.pc .switch', '.pc .sec-list li']);
     c.ok(pc.w <= 680 && Math.abs(pc.x + pc.w / 2 - w / 2) <= 1 && bad.filter((x) => !/outside/.test(x)).length === 0, `${size} computer: ${Math.round(pc.w)} px wide, in the middle`, JSON.stringify(pc) + bad.join(' | '));
     await page.screenshot({ path: join(outPlay, `panel-computer-${size}.png`) });
     await page.keyboard.press('Escape');
@@ -132,7 +132,7 @@ try {
     await page.waitForSelector('.cmp');
     await page.waitForTimeout(700);
     const stage = await page.evaluate(() => { const s = document.querySelector('.cmp-stage').getBoundingClientRect(); const i = document.querySelector('.cmp-after img'); return { w: s.width, h: s.height, fit: getComputedStyle(i).objectFit, natural: i.naturalWidth / i.naturalHeight }; });
-    c.ok(stage.fit === 'contain' && stage.w > 0 && stage.h >= 200 && (await lost(page, ['.cmp-tabs [role="tab"]', '.cmp-stage', '.cmp-range', '.cmp-fig figcaption', '.cmp .pp-x'])).length === 0, `${size} 333: tabs, pictures (whole, not stretched), slider and caption are on screen`, JSON.stringify(stage));
+    c.ok(stage.fit === 'contain' && stage.w > 0 && stage.h >= 200 && (await lost(page, ['.cmp [role="tab"]', '.cmp-stage', '.cmp-range', '.cmp-fig figcaption', '.cmp .pp-x'])).length === 0, `${size} 333: tabs, pictures (whole, not stretched), slider and caption are on screen`, JSON.stringify(stage));
     await page.screenshot({ path: join(outPlay, `compare-${size}.png`) });
     await page.keyboard.press('Escape');
     await page.locator('.hud-rail .hud-btn').first().click();

@@ -120,7 +120,7 @@ const sr: typeof sv = {
   signUp: 'Novi nalog',
   wrongLogin: 'Pogrešna e-pošta ili lozinka.',
   actions: 'Radnje',
-  editor: 'NC program',
+  editor: 'Tekst NC programa',
   view: 'Prikaz',
   panels: 'Provera, verzije, deljenje i podaci',
   machine: 'Mašina',

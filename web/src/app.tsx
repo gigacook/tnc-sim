@@ -4,8 +4,12 @@ import { createBrowserRouter, Link, Navigate, RouterProvider, type RouteObject }
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiError } from './lib/api';
 import { AuthProvider, useAuth } from './lib/auth';
+import './tokens.css';
 import { Work } from './pages/Work';
 import './styles.css';
+import './controls.css';
+import { installHelp } from './lib/help';
+import { watchKeys } from './lib/keys';
 import { ROUTER_BASE } from './lib/base';
 import { browserStore, readSettings } from './lib/settings';
 import { WORK_STRINGS } from './lib/work-strings';
@@ -69,6 +73,8 @@ function AdminOnly() {
  * @param extra routes only this edition has (Play adds `/play`; Business adds nothing)
  */
 export function mount(home: string, extra: RouteObject[] = []) {
+  installHelp();
+  watchKeys();
   const router = createBrowserRouter([
     { path: '/', element: <Navigate to={home} replace /> },
     { path: '/work', element: <Work /> },

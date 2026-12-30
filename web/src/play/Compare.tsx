@@ -54,7 +54,7 @@ export function Compare({ t, onClose, onLive }: Props) {
 
   return (
     <Panel title={t('k.title')} closeLabel={t('hud.close')} onClose={onClose} place="full" className={live ? 'cmp cmp-live' : 'cmp'}>
-      <Tabs className="cmp-tabs" label={t('k.title')} tabs={SHOTS.map((x) => ({ id: x.id, text: t(x.tab) }))} value={shot} onChange={setShot} panel="cmp-panel" />
+      <Tabs label={t('k.title')} tabs={SHOTS.map((x) => ({ id: x.id, text: t(x.tab) }))} value={shot} onChange={setShot} panel="cmp-panel" />
       <div className="cmp-panel" id="cmp-panel" role="tabpanel" aria-labelledby={tabId('cmp-panel', shot)}>
         <figure className="cmp-fig">
           <div className="cmp-stage" style={{ ['--split' as string]: `${split}%` }}>

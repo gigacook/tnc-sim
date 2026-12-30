@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Machine, Tool } from '../lib/types';
 import { at } from '../lib/base';
+import { words } from '../lib/page';
+import { pageWords } from '../lib/page-strings';
 import { followPlan } from '../kit-tnc/follow-plan';
 import { useSimKeys } from '../lib/sim-keys';
 
@@ -59,11 +61,11 @@ export function SimFrame({ program, onMessage }: Props) {
 
   return (
     <div className="simframe">
-      {!ready && <div className="simframe-loading">Loading the simulator…</div>}
+      {!ready && <div className="simframe-loading">{pageWords().p.loading}</div>}
       <iframe
         ref={frame}
         src={at('sim/')}
-        title="TNC simulator"
+        title={words().t.frame}
         allow="fullscreen; clipboard-read; clipboard-write"
         onLoad={() => post({ type: 'tnc:get', id: 'hello' })}
       />

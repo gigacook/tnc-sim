@@ -1,15 +1,20 @@
+import { pageWords } from './page-strings';
+
+/** How long ago, in the person's language. */
 export function ago(iso: string | null | undefined): string {
   if (!iso) return '—';
+  const { p, lang } = pageWords();
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)} d ago`;
-  return new Date(iso).toLocaleDateString();
+  if (s < 60) return p.justNow;
+  const say = new Intl.RelativeTimeFormat(lang, { style: 'short' });
+  if (s < 3600) return say.format(-Math.floor(s / 60), 'minute');
+  if (s < 86400) return say.format(-Math.floor(s / 3600), 'hour');
+  if (s < 86400 * 7) return say.format(-Math.floor(s / 86400), 'day');
+  return new Date(iso).toLocaleDateString(lang);
 }
 
 export function when(iso: string | null | undefined): string {
-  return iso ? new Date(iso).toLocaleString() : '—';
+  return iso ? new Date(iso).toLocaleString(pageWords().lang, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 }
 
 /** Cycle time as the control shows it: h:mm:ss or m:ss. */

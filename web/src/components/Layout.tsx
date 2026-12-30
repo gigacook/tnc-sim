@@ -2,18 +2,22 @@ import { useEffect, useReducer } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth';
 import { useDisclosure } from '../lib/disclosure';
-import { PAGE_LANG, PageName, useArrival, useHtmlLang, words } from '../lib/page';
+import { PageName, useArrival, useHtmlLang, words } from '../lib/page';
+import { pageWords } from '../lib/page-strings';
+import { Help } from './Help';
 
 type Named = { name: string; times: number };
 
 export function Layout() {
-  const { user, info, signOut } = useAuth();
+  const { user, info } = useAuth();
   // phones: the page links fold behind a Menu button (disclosure); wide screens show them inline
   const { open, setOpen, toggle } = useDisclosure();
   const { pathname } = useLocation();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page is the trigger; the path is not read here
   useEffect(() => setOpen(false), [pathname, setOpen]);
-  useHtmlLang(PAGE_LANG);
+  const { t } = words();
+  const { p, lang } = pageWords();
+  useHtmlLang(lang);
   const { main, inside } = useArrival(pathname);
   // the first name after a load is the document's title, which the browser says itself; every later one is said here
   const [page, name] = useReducer((p: Named, to: string): Named => (to === p.name ? p : { name: to, times: p.times + 1 }), { name: '', times: 0 });
@@ -21,7 +25,7 @@ export function Layout() {
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
-        Skip to content
+        {p.skip}
       </a>
       <header className="topbar">
         <NavLink to="/library" className="brand">
@@ -36,37 +40,30 @@ export function Layout() {
           aria-controls="site-nav"
           onClick={() => setOpen((o) => !o)}
         >
-          <span aria-hidden="true">☰</span> Menu
+          <span aria-hidden="true">{open ? '×' : '☰'}</span> {p.menu}
         </button>
-        <nav id="site-nav" aria-label="Pages" className={open ? 'open' : undefined}>
+        <nav id="site-nav" aria-label={p.pages} className={open ? 'open' : undefined}>
           <NavLink to="/library" end>
-            Programs
+            {t.library}
           </NavLink>
-          <NavLink to="/work">Machine</NavLink>
-          <NavLink to="/tools">Tool tables</NavLink>
-          <NavLink to="/account">Account</NavLink>
-          {__TNC_ADMIN__ && user?.role === 'admin' &&<NavLink to="/admin">Users</NavLink>}
+          <NavLink to="/work">{p.machine}</NavLink>
+          <NavLink to="/tools">{t.tools}</NavLink>
+          <NavLink to="/account">{t.account}</NavLink>
+          {__TNC_ADMIN__ && user?.role === 'admin' && <NavLink to="/admin">{t.users}</NavLink>}
         </nav>
-        <div className="topbar-right">
-          {info && !info.interpreter && (
-            <span className="badge warn" title="Programs are stored but not checked">
-              interpreter off
-            </span>
-          )}
-          <span className="muted">{user?.name}</span>
-          {!info?.local && (
-            <button type="button" className="ghost" onClick={signOut}>
-              Sign out
-            </button>
-          )}
-        </div>
+        {info && !info.interpreter && (
+          <div className="topbar-right with-help">
+            <span className="badge warn">{p.unchecked}</span>
+            <Help about={p.checkOff}>{p.checkOffWhy}</Help>
+          </div>
+        )}
       </header>
       <main className="content" id="main" tabIndex={-1} ref={main}>
         <PageName value={name}>
           <Outlet />
         </PageName>
       </main>
-      <p className="sr-only" role="status" lang={words().lang}>
+      <p className="sr-only" role="status">
         {inside || page.times > 1 ? page.name : ''}
       </p>
     </div>

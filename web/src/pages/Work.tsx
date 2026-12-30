@@ -135,7 +135,7 @@ export function Work() {
             title={t.menu}
             onClick={() => setOpen((o) => !o)}
           >
-            <span aria-hidden="true">☰</span>
+            <span aria-hidden="true">{open ? '×' : '☰'}</span>
           </button>
           {open && (
             <nav id="work-menu" className="work-menu-list" aria-label={t.menu}>

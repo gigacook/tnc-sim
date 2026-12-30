@@ -6,6 +6,7 @@ import { defineVerify } from '../kit/cert/verify-page.ts';
 import type { VerifyElement } from '../kit/cert/verify-page.ts';
 import { SCHEME } from './site.ts';
 import { defineVerifySv } from './verify-sv.ts';
+import { foldHelp, installHelp } from '../lib/help.ts';
 
 const options = {
   scheme: SCHEME,
@@ -18,3 +19,5 @@ else {
   defineVerify();
   document.querySelector<VerifyElement>('gc-cert-verify')?.configure(options);
 }
+installHelp();
+foldHelp(document.body, document.documentElement.lang === 'sv' ? 'sv' : 'en');

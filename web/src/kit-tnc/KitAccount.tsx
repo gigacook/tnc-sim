@@ -10,6 +10,7 @@ import { tncFooter } from './pages';
 import { KIT_STRINGS } from './strings';
 import { SITE_URL } from './site';
 import { FOOTER_CSS } from '../kit/footer/footer';
+import { Help } from '../components/Help';
 import { htmlLang } from '../lib/bridge';
 import { useArrival, useHtmlLang, usePageName } from '../lib/page';
 import { browserStore, readSettings } from '../lib/settings';
@@ -60,8 +61,10 @@ export function KitAccount() {
         <p>
           <Link className="gc-btn gc-btn--plain" to="/work">{t.back}</Link>
         </p>
-        <h1>{t.account}</h1>
-        {t.note && <p>{t.note}</p>}
+        <div className="with-help">
+          <h1>{t.account}</h1>
+          {t.note && <Help about={t.account}>{t.note}</Help>}
+        </div>
         {state === 'wait' && <p role="status">{t.loading}</p>}
         {state === 'error' && <p role="alert">{t.noJs}</p>}
         <div ref={host} lang={kitLang} />

@@ -52,7 +52,7 @@ export function Panel({ title, closeLabel, onClose, children, className, place =
   return (
     // a click on the dimmed backdrop closes, as Esc and the close button do; the backdrop itself is not a control
     // biome-ignore lint/a11y/noStaticElementInteractions: pointer convenience only, the keyboard path is Esc and the close button
-    <div className={`pp-scrim pp-${place}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`pp-scrim pp-${place}`} data-scrim="" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={box} className={`pp ${className ?? ''}`} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
         <header className="pp-head">
           <h2 id={id}>{title}</h2>

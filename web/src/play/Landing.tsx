@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { htmlLang, LANG_NAMES, LANGS, type Lang } from '../lib/bridge';
+import { Choice } from '../components/Choice';
 import type { T } from './strings';
 import { at, FILM } from '../lib/base';
 
@@ -111,15 +112,7 @@ export function Landing({ t, lang, setLang, reduced, onStart }: Props) {
                 <span aria-hidden="true">{paused ? '▶' : '❚❚'}</span>
               </button>
             )}
-            <fieldset className="land-lang" aria-label={t('land.lang')}>
-              {LANGS.map((l) => (
-                // the full name where there is room, the code on a phone: one of the two is shown (play.css)
-                <button key={l} type="button" className="land-ctl" aria-pressed={lang === l} onClick={() => setLang(l)} lang={htmlLang(l)} title={LANG_NAMES[l]}>
-                  <span className="land-lang-name">{LANG_NAMES[l]}</span>
-                  <span className="land-lang-code">{l.toUpperCase()}</span>
-                </button>
-              ))}
-            </fieldset>
+            <Choice className="land-lang" quiet label={t('land.lang')} options={LANGS.map((l) => ({ id: l, text: l.toUpperCase(), name: LANG_NAMES[l], lang: htmlLang(l) }))} value={lang} onChange={setLang} />
           </div>
         </header>
 
@@ -135,7 +128,7 @@ export function Landing({ t, lang, setLang, reduced, onStart }: Props) {
         <div className="land-go">
           <button ref={start} type="button" className="land-start" onClick={onStart}>
             <span>{t('land.start')}</span>
-            <kbd>{t('land.startHint')} ↵</kbd>
+            <kbd data-keyhint="">{t('land.startHint')} ↵</kbd>
           </button>
         </div>
 
