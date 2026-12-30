@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { at } from '../lib/base';
+import { PAGE_LANG, useArrival, useHtmlLang, usePageName, words } from '../lib/page';
+import { ErrorText } from '../components/ErrorText';
 
 /** Sign in; or, on a new server, create the first (admin) account. */
 export function SignIn() {
@@ -11,20 +13,24 @@ export function SignIn() {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Error | null>(null);
   const [busy, setBusy] = useState(false);
   const up = setup || mode === 'up';
+  const { t, lang } = words();
+  useHtmlLang(PAGE_LANG);
+  usePageName(up ? t.signUp : t.signIn);
+  const { main } = useArrival('sign-in');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError('');
+    setError(null);
     try {
       if (up) await api.signup(email, name, password);
       else await api.login(email, password);
       await refresh();
     } catch (err) {
-      setError((err as Error).message);
+      setError(err as Error);
     } finally {
       setBusy(false);
     }
@@ -32,13 +38,16 @@ export function SignIn() {
 
   if (info?.local)
     return (
-      <div className="panel-empty" role="alert">
-        The desktop app signs you in when it starts. Close the app and open it again.
-      </div>
+      <main className="panel-empty" ref={main} tabIndex={-1}>
+        <h1 className="sr-only" lang={lang}>
+          {t.signIn}
+        </h1>
+        <p role="alert">The desktop app signs you in when it starts. Close the app and open it again.</p>
+      </main>
     );
 
   return (
-    <div className="center-page">
+    <main className="center-page" ref={main} tabIndex={-1}>
       <form className="card auth" onSubmit={submit}>
         <h1>
           <img src="/favicon.svg" alt="" width={28} height={28} /> TNC Library
@@ -69,7 +78,7 @@ export function SignIn() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        {error && <div className="error">{error}</div>}
+        {error && (error instanceof ApiError && error.code === 'wrong_login' ? <ErrorText lang={lang}>{t.wrongLogin}</ErrorText> : <ErrorText>{error.message}</ErrorText>)}
         <button type="submit" className="primary" disabled={busy}>
           {up ? 'Create account' : 'Sign in'}
         </button>
@@ -82,6 +91,6 @@ export function SignIn() {
           The simulator also runs on its own, without an account: <a href={at('sim/')}>open it</a>.
         </p>
       </form>
-    </div>
+    </main>
   );
 }

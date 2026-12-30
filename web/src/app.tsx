@@ -45,7 +45,7 @@ function Private() {
   if (loading) return <div className="panel-empty" lang={htmlLang(lang)} role="status">{t.connecting}</div>;
   if (!info)
     return (
-      <div className="panel-empty error" lang={htmlLang(lang)}>
+      <main className="panel-empty error" lang={htmlLang(lang)}>
         <h1>{t.noServer}</h1>
         <p>{t.noServerWhy}</p>
         <p>
@@ -53,7 +53,7 @@ function Private() {
             {t.noServerGo}
           </Link>
         </p>
-      </div>
+      </main>
     );
   return <Suspense fallback={wait}>{user ? <Layout /> : <SignIn />}</Suspense>;
 }

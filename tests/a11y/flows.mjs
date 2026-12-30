@@ -2,6 +2,7 @@
  * A flow = {id, app, title, look?, browsers?, run(page, x)}: run returns rows of faults ({rule, wcag, impact, target, msg}); none = passed. */
 import { settle } from './env.mjs';
 import { PROGRAMS, visit } from './surfaces.mjs';
+import { WORK_STRINGS } from '../../web/src/lib/work-strings.ts';
 
 const both = ['chromium', 'webkit'];
 const bad = (rule, wcag, impact, target, msg, html = '') => ({ rule, wcag, impact, target, html, msg });
@@ -12,6 +13,11 @@ const openText = (page, name, text) => page.evaluate(([n, t]) => TNC_UI.open(n, 
 const press = async (page, ...ks) => { for (const k of ks) { await page.keyboard.press(k); await settle(page, 50); } };
 const heard = (page) => page.evaluate(() => window.__a11y.live);
 const deaf = (page) => page.evaluate(() => { window.__a11y.live.length = 0; });
+/** Tab on until the control with this text has the focus */
+async function tabToText(page, text, max = 60) {
+  for (let i = 0; i < max; i++) { await page.keyboard.press('Tab'); if (await page.evaluate((t) => document.activeElement !== document.body && !!document.activeElement?.innerText?.includes(t) && document.activeElement.matches('a,button'), text)) return true; }
+  return false;
+}
 /** Tab from the top of the page until the control has the focus */
 async function tabTo(page, sel, max = 160) {
   for (let i = 0; i < max; i++) { if (await page.evaluate((s) => !!document.activeElement?.matches(s), sel)) return true; await page.keyboard.press('Tab'); }
@@ -301,11 +307,14 @@ const appForms = {
     const inputs = page.locator('form.auth input'); await inputs.nth(0).fill('op@shop.test'); await inputs.nth(1).fill('wrong password here'); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.querySelector('.error,[role=alert]'), null, { timeout: 12000 }).catch(() => {});
     const e = await errorOf(page, 'form.auth input'); if (e.shown && !/password|e-?mail|wrong|incorrect/i.test(e.html.replace(/<[^>]*>/g, ''))) rows.push(bad('error-misleading', '3.3.1 / 3.3.3', 'moderate', e.sel, `after a wrong password the page says "${e.html.replace(/<[^>]*>/g, '')}": not what is wrong or what to do`, e.html));
     if (!e.shown) rows.push(bad('error-missing', '3.3.1', 'serious', 'form.auth', 'a wrong password shows no error text')); else if (!e.role) rows.push(bad('error-silent', '4.1.3', 'serious', e.sel, 'the error appears but is not spoken (no role=alert)', e.html));
+    // the reason comes from the server as a code: the page says it in the person's own language, and marks which one that is
+    for (const lang of ['sv', 'sr']) { const p = await x.open({ lang }, { base: x.server.base }); try { await p.goto(x.server.base + '/library'); await p.waitForSelector('form.auth'); const i = p.locator('form.auth input'); await i.nth(0).fill('op@shop.test'); await i.nth(1).fill('wrong password here'); await p.keyboard.press('Enter'); await p.waitForSelector('[role=alert]', { timeout: 12000 }).catch(() => {});
+      const g = await p.evaluate(() => { const e = document.querySelector('[role=alert]'); return { text: e?.innerText ?? '', lang: e?.closest('[lang]').lang ?? '' }; }); if (g.text !== WORK_STRINGS[lang].wrongLogin || !g.lang.startsWith(lang)) rows.push(bad('error-language', '3.3.1 / 3.1.2', 'moderate', '[role=alert]', `with the language set to ${lang} the page says "${g.text}" marked lang="${g.lang}"`)); } finally { await p.context().close(); } }
     return rows;
   },
 };
 const appKeys = {
-  id: 'flow.app-editor-trap', app: 'app', title: 'the program editor: Tab can leave it, and a way out is told', browsers: both,
+  id: 'flow.app-editor-trap', app: 'app', title: 'the program editor: Tab leaves it and changes nothing', browsers: both,
   async run(page, x) {
     const rows = []; await page.goto(`${x.server.base}/programs/${x.server.program}`); await page.waitForSelector('.cm-content'); await page.focus('.cm-content');
     const inEd = () => page.evaluate(() => !!document.activeElement?.closest('.cm-editor')); const before = await page.locator('.cm-content').innerText();
@@ -313,6 +322,7 @@ const appKeys = {
     const told = await page.evaluate(() => { const c = document.querySelector('.cm-content'); const d = (c.getAttribute('aria-describedby') || '').split(/\s+/).map((i) => document.getElementById(i)?.textContent || '').join(' ') + (c.getAttribute('aria-label') || ''); return /esc/i.test(d); });
     if (trapped && !out) rows.push(bad('editor-trap', '2.1.2', 'critical', '.cm-content', 'Tab types a tab in the editor and Esc then Tab does not leave it either'));
     else if (trapped && !told) rows.push(bad('editor-exit-untold', '2.1.2', 'serious', '.cm-content', `Tab stays in the editor${(await page.locator('.cm-content').innerText()) !== before ? ' and changes the program' : ''}; Esc then Tab leaves it, but nothing on the page says so`));
+    if ((await page.locator('.cm-content').innerText()) !== before) rows.push(bad('editor-tab-types', '3.2.1', 'moderate', '.cm-content', 'going through the page with Tab changes the program'));
     return rows;
   },
 };
@@ -322,6 +332,16 @@ const appTasks = {
     const rows = []; await page.goto(x.server.base + '/library'); await page.waitForSelector('table.programs');
     const li = page.locator('aside li, .sidebar li, nav li').filter({ hasText: 'Fixtures' }).first();
     if (await li.count()) { const ok = await li.evaluate((e) => e.matches('a,button,[tabindex]') || !!e.querySelector('a,button:not([aria-label*=elete]),[tabindex]')); if (!ok) rows.push(bad('project-mouse-only', '2.1.1', 'critical', 'li (project filter)', 'filtering the library by project works only with a mouse', await li.evaluate((e) => window.__a11y.snip(e)))); }
+    // the same as a person does it: Tab to the filter, Enter, and the list is another one; the way back out of the trash is there too
+    const names = () => page.locator('table.programs tbody td:first-child').allInnerTexts(), fresh = async () => { await page.goto(x.server.base + '/library'); await page.waitForSelector('table.programs'); };
+    const choose = async (text, want) => {
+      if (!(await tabToText(page, text))) { rows.push(bad('filter-not-reached', '2.1.1', 'critical', 'aside', `Tab does not reach "${text}"`)); return; }
+      await page.keyboard.press('Enter'); await settle(page, 900); const now = await names();
+      if (now.join() !== want) rows.push(bad('filter-does-nothing', '2.1.1', 'critical', 'aside', `Enter on "${text}" shows ${now.join(', ') || 'nothing'} and not ${want}`));
+    };
+    await choose('Fixtures', 'A11Y.H'); await fresh(); await choose('Trash', 'GONE.H');
+    if (!(await tabToText(page, 'Restore'))) rows.push(bad('restore-not-reached', '2.1.1', 'critical', 'table.programs', 'a program in the trash cannot be brought back with the keyboard'));
+    await fresh();
     const open = page.locator('table.programs a').first(); if (!(await open.count())) rows.push(bad('open-mouse-only', '2.1.1', 'critical', 'table.programs', 'a program cannot be opened with the keyboard')); else { await open.focus(); await page.keyboard.press('Enter'); await page.waitForURL(/programs\//, { timeout: 8000 }).catch(() => rows.push(bad('open-fails', '2.1.1', 'critical', 'table.programs a', 'Enter on a program does not open it')));
       await page.waitForSelector('.cm-content'); const f = await page.evaluate(() => document.activeElement === document.body || !document.activeElement); const title = await page.title(); if (!/A11Y|BROKEN/.test(title)) rows.push(bad('page-title', '2.4.2', 'moderate', 'title', `the program page is titled "${title}": it does not name the program`));
       if (f) rows.push(bad('route-focus', '2.4.3', 'moderate', 'body', 'after going to another page of the app the focus is on nothing and the change is not spoken')); }
@@ -341,6 +361,31 @@ const appNarrow = {
 const appTitles = {
   id: 'flow.app-titles', app: 'app', title: 'each page of the app has its own title',
   async run(page, x) { const seen = new Map(), rows = []; for (const p of ['/work', '/library', '/tools', '/account', '/admin', `/programs/${x.server.program}`]) { await page.goto(x.server.base + p); await settle(page, 900); const t = await page.title(); if (seen.has(t)) rows.push(bad('same-title', '2.4.2', 'moderate', 'title', `${p} has the same title as ${seen.get(t)}: "${t}"`)); else seen.set(t, p); } return rows; },
+};
+const appRoutes = {
+  id: 'flow.app-routes', app: 'app', title: 'going from page to page inside the app: the focus arrives, the new page is spoken, its words are in the chosen language', browsers: both,
+  async run(page, x) {
+    const rows = [];
+    for (const lang of ['en', 'sv', 'sr']) {
+      const p = await x.open({ lang }, { base: x.server.base, cookie: x.server.cookie }), t = WORK_STRINGS[lang];
+      try {
+        await p.goto(x.server.base + '/library'); await p.waitForSelector('table.programs');
+        for (const [href, name] of [['/tools', t.tools], ['/account', t.account], ['/admin', t.users], ['/library', t.library]]) {
+          await deaf(p); await p.focus(`#site-nav a[href="${href}"]`); await p.keyboard.press('Enter'); await p.waitForURL('**' + href); await settle(p, 600);
+          const [title, focus, live] = [await p.title(), await p.evaluate(() => !!document.activeElement?.closest('main')), await heard(p)];
+          if (!title.startsWith(name + ' ')) rows.push(bad('route-title', '2.4.2', 'moderate', 'title', `${href} in ${lang} is titled "${title}"`));
+          if (!focus) rows.push(bad('route-focus', '2.4.3', 'moderate', 'main', `after going to ${href} the focus is not in the new page`));
+          if (!live.some((l) => l.text === name)) rows.push(bad('route-silent', '4.1.3', 'moderate', '[role=status]', `going to ${href} in ${lang} is not spoken (heard: ${live.map((l) => l.text).join(' | ') || 'nothing'})`));
+          // the names only a screen reader gets are in the chosen language, and say so; what stands on the screen is English
+          const alien = await p.evaluate((lang) => [...document.querySelectorAll('main [aria-label], main .sr-only')].filter((e) => window.__a11y.vis(e) && !e.closest('[lang]').lang.startsWith(lang)).map((e) => e.getAttribute('aria-label') ?? e.textContent), lang);
+          if (alien.length) rows.push(bad('hidden-words-language', '3.1.2', 'minor', 'main', `${href} in ${lang}: not marked as ${lang}: ${[...new Set(alien)].slice(0, 5).join(', ')}`));
+        }
+        await p.focus('#site-nav a[href="/work"]'); await p.keyboard.press('Enter'); await p.waitForSelector('.work'); await settle(p, 600);
+        if (!(await p.evaluate(() => !!document.activeElement?.closest('main')))) rows.push(bad('route-focus', '2.4.3', 'moderate', 'main', 'after going to /work the focus is not in the new page'));
+      } finally { await p.context().close(); }
+    }
+    return rows;
+  },
 };
 
 /* ---------- the Play workshop ---------- */
@@ -375,4 +420,4 @@ const playMotion = {
   },
 };
 
-export const FLOWS = [keysOnly, tabOnly, camera, patterns, lists, speech, canvas, shortcuts, motion, flashes, time, colour, phoneSwipe, mouseReturn, simForms, appForms, appKeys, appTasks, appNarrow, appTitles, playKeys, playSpeech, playMotion];
+export const FLOWS = [keysOnly, tabOnly, camera, patterns, lists, speech, canvas, shortcuts, motion, flashes, time, colour, phoneSwipe, mouseReturn, simForms, appForms, appKeys, appTasks, appNarrow, appTitles, appRoutes, playKeys, playSpeech, playMotion];

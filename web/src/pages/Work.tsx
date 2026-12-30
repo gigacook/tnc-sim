@@ -11,8 +11,9 @@ import { WORK_STRINGS } from '../lib/work-strings';
 import '../tokens.css';
 import '../work.css';
 import { at } from '../lib/base';
-import { KIT_STRINGS, pageLang } from '../kit-tnc/strings';
+import { KIT_STRINGS } from '../kit-tnc/strings';
 import { followPlan } from '../kit-tnc/follow-plan';
+import { useArrival, useHtmlLang, usePageName } from '../lib/page';
 
 /**
  * Business: the machine, full-bleed, at once. No landing, no account needed, no server needed.
@@ -65,9 +66,9 @@ export function Work() {
       bridge.current = null;
     };
   }, []);
-  useEffect(() => {
-    document.documentElement.lang = htmlLang(lang);
-  }, [lang]);
+  useHtmlLang(htmlLang(lang));
+  usePageName(t.frame);
+  const { main } = useArrival('/work');
   // the machine workspace is dark; the brand tokens follow the page's theme, so say so while it is open
   useEffect(() => {
     const root = document.documentElement;
@@ -110,7 +111,8 @@ export function Work() {
   }
 
   return (
-    <main className="work">
+    <main className="work" ref={main} tabIndex={-1} aria-label={t.frame}>
+      <h1 className="sr-only">{t.frame}</h1>
       <iframe
         ref={frame}
         src={at('sim/?edition=business')}
@@ -152,7 +154,7 @@ export function Work() {
                 <>
                   <Link to="/library">{t.signIn}</Link>
                   {/* no server account signed in: the kit's account (local on a static host) */}
-                  <Link to="/konto">{KIT_STRINGS[pageLang()].account}</Link>
+                  <Link to="/konto">{KIT_STRINGS[lang].account}</Link>
                 </>
               )}
               <p className={status?.ok === false ? 'error' : undefined} role="status">

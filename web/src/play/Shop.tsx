@@ -527,7 +527,8 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
   const onOff = (name: Key, value: boolean, set: (v: boolean) => void) => seg(name, value ? 'on' : 'off', ['on', 'off'] as const, (k) => t(`c.${k}`), (k) => set(k === 'on'));
 
   return (
-    <div className="shop" data-mode={mode} data-env={settings.env}>
+    <main className="shop" data-mode={mode} data-env={settings.env}>
+      <h1 className="sr-only">{t('land.kicker')}</h1>
       <div className="shop-sim" data-show={show} inert={show === 'no'} style={show === 'compare' && liveBox ? liveBox : undefined}>
         <iframe ref={frame} src={at('sim/?edition=play')} title={t('hud.simTitle')} allow="fullscreen; clipboard-read; clipboard-write" onLoad={() => bridge.current?.hello()} />
         {mode === 'machine' && !simOwnsExit && (
@@ -847,6 +848,6 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
       )}
 
       {panel === 'compare' && <Compare t={t} onClose={() => setPanel(null)} onLive={setLiveBox} />}
-    </div>
+    </main>
   );
 }

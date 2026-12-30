@@ -1,16 +1,30 @@
+import type { ReactNode } from 'react';
 import type { Report } from '../lib/types';
 import { duration, mm } from '../lib/format';
 
 interface Props {
   report: Report | null | undefined;
   checking?: boolean;
-  onLine?: (line: number) => void;
+  /** a fault was chosen: show its line in the editor */
+  onLine: (line: number) => void;
 }
 
 export function StatusBadge({ ok, errors }: { ok: boolean | null | undefined; errors?: number | null }) {
   if (ok == null) return <span className="badge muted" title="not checked (interpreter unavailable)">unchecked</span>;
   if (ok) return <span className="badge ok">OK</span>;
   return <span className="badge bad">{errors ? `${errors} error${errors === 1 ? '' : 's'}` : 'crash'}</span>;
+}
+
+/** One fault: a button that goes to its line. */
+function Fault({ line, kind, onLine, children }: { line: number; kind: 'err' | 'warn'; onLine: Props['onLine']; children: ReactNode }) {
+  return (
+    <li className={kind}>
+      <button type="button" onClick={() => onLine(line)}>
+        <span className="ln">{line}</span>
+        <span>{children}</span>
+      </button>
+    </li>
+  );
 }
 
 /** The interpreter's verdict: errors, crashes/warnings from the simulation, and the run's numbers. */
@@ -28,25 +42,21 @@ export function ReportPanel({ report, checking, onLine }: Props) {
       {report.errors.length > 0 && (
         <ul className="diag">
           {report.errors.map((e, i) => (
-            <li key={'e' + i} className="err" onClick={() => onLine?.(e.line)}>
-              <span className="ln">{e.line}</span>
-              <span>
-                {e.msg}
-                <code>{e.raw}</code>
-              </span>
-            </li>
+            // biome-ignore lint/suspicious/noArrayIndexKey: two faults can be the same in every word; the list is replaced as a whole
+            <Fault key={'e' + i} line={e.line} kind="err" onLine={onLine}>
+              {e.msg}
+              <code>{e.raw}</code>
+            </Fault>
           ))}
         </ul>
       )}
       {report.events.length > 0 && (
         <ul className="diag">
           {report.events.map((e, i) => (
-            <li key={'v' + i} className={e.sev === 'crash' ? 'err' : 'warn'} onClick={() => onLine?.(e.line)}>
-              <span className="ln">{e.line}</span>
-              <span>
-                <b>{e.sev.toUpperCase()}</b> {e.msg}
-              </span>
-            </li>
+            // biome-ignore lint/suspicious/noArrayIndexKey: as above
+            <Fault key={'v' + i} line={e.line} kind={e.sev === 'crash' ? 'err' : 'warn'} onLine={onLine}>
+              <b>{e.sev.toUpperCase()}</b> {e.msg}
+            </Fault>
           ))}
         </ul>
       )}

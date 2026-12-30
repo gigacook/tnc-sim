@@ -145,7 +145,9 @@ export async function keyboard(page, S, V, R, lab, seen, max = 260) {
           await page.evaluate(() => { window.__a11yFocus = document.activeElement; document.activeElement.blur(); }); await wait();
           const off = await photo(page, clip);
           await page.evaluate(([x, y]) => { const e = window.__a11yFocus; if (e?.isConnected) e.focus({ preventScroll: true }); scrollTo(x, y); }, pos); await wait();
-          const d = await lab.evaluate(readRing, [on, off]), w = clip.width - 2 * pad, h = clip.height - 2 * pad, need = Math.max(8, 4 * (w + h) - 16);
+          const d = await lab.evaluate(readRing, [on, off]), w = clip.width - 2 * pad, h = clip.height - 2 * pad,
+            // a link that wraps has a ring round each piece of it: the box round all pieces is mostly other words, and its ring is not what a person expects to see
+            need = f.lines.length > 1 ? f.lines.reduce((n, [w, h]) => n + Math.max(8, 4 * (w + h) - 16), 0) : Math.max(8, 4 * (w + h) - 16);
           if (d.any < 6) add(f, 'focus-invisible', '2.4.7', 'serious', 'nothing changes on the screen when it gets the focus', f.ring);
           else if (d.strong < need * 0.6) add(f, 'focus-weak', '2.4.13 / 1.4.11', 'moderate', `the focus mark is ${d.strong} px² at 3:1 or more, a 2 px ring here is ${Math.round(need)} px² (best ${d.best.toFixed(1)}:1)`, f.ring);   // the same style on the same kind of control is one fault
         }
