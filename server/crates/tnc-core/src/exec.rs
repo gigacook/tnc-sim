@@ -52,12 +52,20 @@ impl<T: Clone> J<T> {
 
 /// Q parameters: a JS object keyed by the parameter number.
 #[derive(Default, Clone)]
-pub struct QMap(HashMap<u64, f64>);
+pub struct QMap(HashMap<u64, f64>, pub QLog);
+/// Every change of a Q parameter in the order it happened, for the status display: (execution step, parameter, new value).
+/// The step is the index into `exec`; -1 = preassigned before the first block.
+#[derive(Default, Clone)]
+pub struct QLog { pub at: i64, pub rows: Vec<(i64, f64, f64)> }
+const LOG_MAX: usize = 400000;
 impl QMap {
     fn k(q: f64) -> u64 { if q == 0.0 { 0f64.to_bits() } else { q.to_bits() } }
     /// NaN when the parameter was never written (reads treat non-finite as 0)
     pub fn get(&self, q: f64) -> f64 { *self.0.get(&Self::k(q)).unwrap_or(&f64::NAN) }
-    pub fn set(&mut self, q: f64, v: f64) { self.0.insert(Self::k(q), v); }
+    pub fn set(&mut self, q: f64, v: f64) {
+        let old = self.0.insert(Self::k(q), v);
+        if old.map(|o| o.to_bits()) != Some(v.to_bits()) && self.1.rows.len() < LOG_MAX { self.1.rows.push((self.1.at, q, v)); }
+    }
 }
 
 pub fn resolve(v: Option<NQ>, q: &QMap) -> Option<f64> {
@@ -125,6 +133,9 @@ struct Arc { cx: f64, cy: f64, ccw: bool, sweep: Option<f64> }
 
 #[derive(Clone, Debug, Default)]
 struct Xf { on: bool, px: f64, py: f64, pz: f64, dx: f64, dy: f64, dz: f64, mx: bool, my: bool, mz: bool, rot: f64, s: f64, flip: bool, tilt: Option<[f64; 9]>,
+    /// DL of the TOOL CALL: the control positions as if the tool were this much longer, so the real tip stands DL further
+    /// out along the tool axis (p. 100-101: "Compensation value = L + DL TOOL CALL + DL TAB")
+    dl: f64,
     /// cycle 26: factors X Y Z and the centre X Y Z (None = all factors 1)
     asc: Option<[f64; 6]> }
 
@@ -160,6 +171,8 @@ pub struct ToolStat { pub t: f64, pub name: J<String>, pub r: f64, pub l: f64, p
 
 #[derive(Clone, Debug)]
 struct Tool { t: f64, name: J<String>, r: f64, l: f64, dr: f64 }
+/// the radius the control computes with: R + DR of the TOOL CALL (p. 101)
+fn act_r(st: &St) -> f64 { st.tool.r + js::or(st.tool.dr, 0.0) }
 
 pub struct St<'a> {
     blocks: &'a mut Vec<Block>,
@@ -180,6 +193,10 @@ pub struct St<'a> {
     programs: HashMap<String, String>, pgm_depth: usize,
     /// OPTIONAL BLOCK SKIP (p. 415): leave out the blocks that begin with "/"
     block_skip: bool,
+    /// a TOOL CALL has named the spindle axis (it stays until another one names it)
+    tool_axis: bool,
+    /// CALL LBL .. REP: (execution step, block, repeats left, repeats programmed) each time the block is reached
+    reps: Vec<(usize, usize, f64, f64)>,
 }
 
 fn fail(st: &mut St, bi: usize, msg: &str) {
@@ -195,6 +212,7 @@ fn to_m(st: &St, p: P3) -> P3 {
     let mut x = if f.mx { -p.x } else { p.x }; let mut y = if f.my { -p.y } else { p.y }; let mut z = if f.mz { -p.z } else { p.z };
     if let Some(a) = f.asc { x = a[3] + (x - a[3]) * a[0]; y = a[4] + (y - a[4]) * a[1]; z = a[5] + (z - a[5]) * a[2]; }
     x *= f.s; y *= f.s; z *= f.s;
+    z += f.dl;
     let c = js::cos(f.rot * PI / 180.0); let sn = js::sin(f.rot * PI / 180.0);
     let mut xx = x * c - y * sn; let mut yy = x * sn + y * c;
     if let Some(t) = f.tilt { let x2 = t[0] * xx + t[1] * yy + t[2] * z; let y2 = t[3] * xx + t[4] * yy + t[5] * z; let z2 = t[6] * xx + t[7] * yy + t[8] * z; xx = x2; yy = y2; z = z2; }
@@ -207,12 +225,13 @@ fn from_xf(f: &Xf, p: P3) -> P3 {
     if let Some(t) = f.tilt { let x2 = t[0] * x + t[3] * y + t[6] * z; let y2 = t[1] * x + t[4] * y + t[7] * z; let z2 = t[2] * x + t[5] * y + t[8] * z; x = x2; y = y2; z = z2; }
     let c = js::cos(f.rot * PI / 180.0); let sn = js::sin(f.rot * PI / 180.0);
     let mut xr = x * c + y * sn; let mut yr = -x * sn + y * c;
+    z -= f.dl;
     xr /= f.s; yr /= f.s; z /= f.s;
     if let Some(a) = f.asc { xr = a[3] + (xr - a[3]) / a[0]; yr = a[4] + (yr - a[4]) / a[1]; z = a[5] + (z - a[5]) / a[2]; }
     p3(if f.mx { -xr } else { xr }, if f.my { -yr } else { yr }, if f.mz { -z } else { z })
 }
 fn xf_on(f: &Xf) -> bool {
-    js::truthy(f.px) || js::truthy(f.py) || js::truthy(f.pz) || js::truthy(f.dx) || js::truthy(f.dy) || js::truthy(f.dz) || f.mx || f.my || f.mz || js::truthy(f.rot) || f.s != 1.0 || f.tilt.is_some() || f.asc.is_some()
+    js::truthy(f.px) || js::truthy(f.py) || js::truthy(f.pz) || js::truthy(f.dx) || js::truthy(f.dy) || js::truthy(f.dz) || f.mx || f.my || f.mz || js::truthy(f.rot) || f.s != 1.0 || f.tilt.is_some() || f.asc.is_some() || js::truthy(f.dl)
 }
 fn flip_rc(st: &St, rc: Option<&str>) -> Option<String> {
     match rc { Some("RL") if st.xf.flip => Some("RR".into()), Some("RR") if st.xf.flip => Some("RL".into()), r => r.map(|s| s.to_string()) }
@@ -266,7 +285,10 @@ fn apply_transform(st: &mut St, cy: &Cycle, bi: usize) {
         }
         if !any || (!js::truthy(ang[0]) && !js::truthy(ang[1]) && !js::truthy(ang[2])) { st.xf.tilt = None; }
         else {
-            let a = ang[0] * PI / 180.0; let b = -ang[1] * PI / 180.0;
+            // Ry(B)·Rx(A): B (outer, about Y) carries A (inner, about X), both right-handed, so A0 B-90 points the tool to X+ and
+            // A-90 B0 to Y-: the operator's drawing of his head. His earlier written answer had B the other way round
+            // (placeholder HB1: the drawing is newer and labels the poses, so it is followed).
+            let a = ang[0] * PI / 180.0; let b = ang[1] * PI / 180.0;
             let (ca, sa, cb, sb) = (js::cos(a), js::sin(a), js::cos(b), js::sin(b));
             st.xf.tilt = Some([cb, sb * sa, sb * ca, 0.0, ca, -sa, -sb, cb * sa, cb * ca]);
         }
@@ -440,6 +462,7 @@ fn gather_cycle(st: &St, def: usize) -> Cycle {
         let p = &st.blocks[j];
         if p.kind == Kind::Blank || p.kind == Kind::Comment { continue; }
         if p.kind != Kind::CyclParm { break; }
+        if st.block_skip && p.args.truthy("skip") { continue; } // 11.6: a skipped line of the definition is left out of it
         let q = p.args.num("q").unwrap_or(f64::NAN);
         if p.args.truthy("dot") {
             cy.dot = true;
@@ -519,7 +542,7 @@ fn cycle_pocket(st: &mut St, cy: &Cycle, bi: usize) {
     if !(feed > 0.0) { feed = st.feed; }
     let lab = cy.label.clone();
     if sx <= EPS || sy <= EPS || dep.abs() <= EPS { fail(st, bi, "CYCL DEF INCOMPLETE"); return; }
-    let r = st.tool.r;
+    let r = act_r(st);
     let mut hx = sx / 2.0 - r; let mut hy = sy / 2.0 - r;
     if hx < -EPS || hy < -EPS { fail(st, bi, "TOOL TOO LARGE"); return; }
     hx = js::max(hx, 0.0); hy = js::max(hy, 0.0);
@@ -561,7 +584,7 @@ fn cycle_slot3(st: &mut St, cy: &Cycle, bi: usize) {
     let fpl = js::or(sub(cy, 3.0, 1, st.feed), st.feed); let len = sub(cy, 4.0, 0, 0.0); let w = sub(cy, 5.0, 0, 0.0).abs(); let f = js::or(sub(cy, 6.0, 0, st.feed), st.feed);
     if dep <= EPS { return; } // p. 270: DEPTH = 0, the cycle is not executed
     if len.abs() <= EPS || w <= EPS { fail(st, bi, "CYCL DEF INCOMPLETE"); return; }
-    let r = st.tool.r; let lab = cy.label.clone();
+    let r = act_r(st); let lab = cy.label.clone();
     if 2.0 * r > w + EPS { fail(st, bi, "TOOL TOO LARGE"); return; }
     if 2.0 * r < w / 2.0 - EPS { fail(st, bi, "SLOT WIDTH TOO LARGE"); return; } // placeholder C3a: message not in the manual (taken from 210)
     let along_y = body(cy, 4.0).map(|b| b.trim_start().starts_with('Y')).unwrap_or(false);
@@ -592,7 +615,7 @@ fn cycle_circ5(st: &mut St, cy: &Cycle, bi: usize) {
     let fpl = js::or(sub(cy, 3.0, 1, st.feed), st.feed); let rad = sub(cy, 4.0, 0, 0.0).abs(); let f = js::or(sub(cy, 5.0, 0, st.feed), st.feed);
     if dep <= EPS { return; } // p. 264: DEPTH = 0, the cycle is not executed
     if rad <= EPS { fail(st, bi, "CYCL DEF INCOMPLETE"); return; }
-    let r = st.tool.r; let lab = cy.label.clone();
+    let r = act_r(st); let lab = cy.label.clone();
     if r > rad + EPS { fail(st, bi, "TOOL TOO LARGE"); return; }
     let (x0, y0, z0) = (st.pos.x, st.pos.y, st.pos.z); let surf = z0 - clr; let ccw = cy.dr != "-";
     let mut so = js::or(st.mach.pocket_k, 0.7) * r; if !(so > EPS) { so = 1.0; }
@@ -717,7 +740,7 @@ fn cycle_tap(st: &mut St, cy: &Cycle, bi: usize, kind: f64) {
 fn cycle_bore_mill(st: &mut St, cy: &Cycle, bi: usize) {
     let clr = qp(cy, 200.0, 2.0); let dep = qp(cy, 201.0, 0.0).abs(); let f = js::or(qp(cy, 206.0, st.feed), st.feed); let pitch = qp(cy, 334.0, 0.25).abs();
     let surf = qp(cy, 203.0, 0.0); let clr2 = qp(cy, 204.0, clr); let dia = qp(cy, 335.0, 0.0).abs(); let (x, y) = (st.pos.x, st.pos.y); let lab = cy.label.as_str();
-    let r = dia / 2.0 - st.tool.r;
+    let r = dia / 2.0 - act_r(st);
     if dep <= EPS || dia <= EPS { fail(st, bi, "CYCL DEF INCOMPLETE"); return; }
     if r < -EPS { fail(st, bi, "TOOL RADIUS TOO LARGE"); return; }
     emit(st, MK::Rapid, p3(x, y, surf + clr), RAPID_RATE, bi, Some(lab), None);
@@ -866,7 +889,7 @@ fn to_clear(st: &mut St, x: f64, y: f64, clr_z: f64, _clr2_z: f64, bi: usize, la
 
 fn cycle_finish(st: &mut St, cy: &Cycle, bi: usize, at: Option<(f64, f64)>) {
     let n = cy.num; let clr = qp(cy, 200.0, 2.0); let total = qp(cy, 201.0, 0.0).abs(); let fpl = js::or(qp(cy, 206.0, st.feed), st.feed); let peck = qp(cy, 202.0, 0.0).abs();
-    let fm = js::or(qp(cy, 207.0, st.feed), st.feed); let surf = qp(cy, 203.0, 0.0); let clr2 = qp(cy, 204.0, clr); let lab = cy.label.clone(); let r = st.tool.r;
+    let fm = js::or(qp(cy, 207.0, st.feed), st.feed); let surf = qp(cy, 203.0, 0.0); let clr2 = qp(cy, 204.0, clr); let lab = cy.label.clone(); let r = act_r(st);
     let cx = match at { Some(a) => a.0, None => qp(cy, 216.0, st.pos.x) }; let cyy = match at { Some(a) => a.1, None => qp(cy, 217.0, st.pos.y) };
     let pocket = n == 212.0 || n == 214.0; let round = n == 214.0 || n == 215.0;
     let (hx, hy, rc);
@@ -902,7 +925,7 @@ fn cycle_finish(st: &mut St, cy: &Cycle, bi: usize, at: Option<(f64, f64)>) {
 
 fn cycle_slot(st: &mut St, cy: &Cycle, bi: usize, at: Option<(f64, f64)>) {
     let clr = qp(cy, 200.0, 2.0); let total = qp(cy, 201.0, 0.0).abs(); let fm = js::or(qp(cy, 207.0, st.feed), st.feed); let peck = qp(cy, 202.0, 0.0).abs();
-    let op = js::round(qp(cy, 215.0, 0.0)); let surf = qp(cy, 203.0, 0.0); let clr2 = qp(cy, 204.0, clr); let lab = cy.label.clone(); let r = st.tool.r;
+    let op = js::round(qp(cy, 215.0, 0.0)); let surf = qp(cy, 203.0, 0.0); let clr2 = qp(cy, 204.0, clr); let lab = cy.label.clone(); let r = act_r(st);
     let cx = match at { Some(a) => a.0, None => qp(cy, 216.0, st.pos.x) }; let cyy = match at { Some(a) => a.1, None => qp(cy, 217.0, st.pos.y) };
     let w = qp(cy, 219.0, 0.0).abs(); let mut rs = w / 2.0 - r;
     if total <= EPS || w <= EPS { fail(st, bi, "CYCL DEF INCOMPLETE"); return; }
@@ -1558,7 +1581,10 @@ fn do_tool_call(st: &mut St, bi: usize) {
     let a = st.blocks[bi].args.clone();
     let t = match a.get("t") { None | Some(V::Null) => Some(st.tool.t), Some(v) => resolve(v.as_nq(), &st.q) };
     let t = match t { None => 0.0, Some(t) => js::round(t) };
-    if !a.truthy("axis") { fail(st, bi, "TOOL AXIS MISSING"); }
+    // p. 99: the tool number and the spindle axis may be left out (NO ENT) to change only the speed, and the operator's
+    // programs call a tool without the axis ("TOOL CALL 6 S1100"): the axis named last stays. With no axis named yet the
+    // call is refused (placeholder TA1: where the control itself reports the missing axis is not in the manual).
+    if a.truthy("axis") { st.tool_axis = true; } else if !st.tool_axis { fail(st, bi, "TOOL AXIS MISSING"); }
     // p. 205: infeed is in the TOOL CALL axis. The engine, the height-field stock and the 3-D view are built for Z only
     // (all 3,564 TOOL CALLs in the corpus are Z), so X / Y stops the run instead of milling as if it were Z.
     if let Some(ax) = a.str("axis") { if !ax.eq_ignore_ascii_case("Z") { fail(st, bi, &format!("TOOL AXIS {} NOT SIMULATED", ax.to_uppercase())); st.abort = true; return; } }
@@ -1566,7 +1592,11 @@ fn do_tool_call(st: &mut St, bi: usize) {
     if let Some(s) = a.get("s") { if !matches!(s, V::Null) { if let Some(s) = resolve(s.as_nq(), &st.q) { st.s_rpm = s.abs(); } } }
     st.spindle = st.s_rpm * st.spin_dir;
     if let Some(f) = a.get("f") { if !matches!(f, V::Null) { if let Some(tf) = resolve(f.as_nq(), &st.q) { if tf > 0.0 { st.auto_feed = tf; } } } }
-    let dr = js::or(a.num("dr").unwrap_or(0.0), 0.0);
+    // p. 100: delta values are numbers or Q parameters (DR+Q1)
+    let dr = js::or(resolve(a.nq("dr"), &st.q).unwrap_or(0.0), 0.0);
+    let dl = js::or(resolve(a.nq("dl"), &st.q).unwrap_or(0.0), 0.0);
+    // the machine does not move in a TOOL CALL: the programmed position follows the new length oversize
+    if dl != js::or(st.xf.dl, 0.0) { st.xf.dl = dl; st.xf.on = xf_on(&st.xf); st.pos = from_m(st, st.mpos); }
     if t == 0.0 { st.tool = Tool { t: 0.0, name: J::Val(String::new()), r: 0.0, l: 0.0, dr }; return; }
     let key = js::num_str(t);
     let mut e = st.tool_defs.get(&key).cloned().or_else(|| st.tool_table.iter().find(|x| x.t == t).cloned());
@@ -1625,7 +1655,7 @@ fn call_pgm(st: &mut St, bi: usize, raw: &str) {
     let mut blocks = p.blocks;
     let mut labels = HashMap::new();
     for (i, b) in blocks.iter().enumerate() { if b.kind == Kind::Lbl { labels.entry(Lbl::from_v(b.args.get("lbl").unwrap_or(&V::Null)).key()).or_insert(i); } }
-    let (n_mv, n_ex, n_err) = (st.moves.len(), st.exec.len(), st.errors.len());
+    let (n_mv, n_ex, n_err) = (st.moves.len(), st.exec.len(), st.errors.len()); let n_rep = st.reps.len();
     for (_, m) in &p.errors { st.errors.push((bi, m.clone())); }
     std::mem::swap(&mut *st.blocks, &mut blocks); std::mem::swap(&mut st.labels, &mut labels);
     st.pgm_depth += 1;
@@ -1635,6 +1665,7 @@ fn call_pgm(st: &mut St, bi: usize, raw: &str) {
     std::mem::swap(&mut *st.blocks, &mut blocks); std::mem::swap(&mut st.labels, &mut labels);
     for m in st.moves[n_mv..].iter_mut() { match m { Item::M(m) => m.block = bi as f64, Item::K(k) => k.block = bi as f64 } }
     for e in st.exec[n_ex..].iter_mut() { *e = bi; }
+    st.reps.truncate(n_rep);
     let errs: Vec<(usize, String)> = st.errors.drain(n_err..).collect();
     for (b, m) in errs { let n = blocks.get(b).and_then(|x| x.n).map(|n| format!(" {}", js::num_str(n))).unwrap_or_default(); fail(st, bi, &format!("{name}{n}: {m}")); }
 }
@@ -1655,8 +1686,15 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32, scope: Scope) {
         if st.steps > MAX_STEPS { st.abort = true; fail(st, iu, "EXCESSIVE SUBPROGRAM NESTING"); return; }
         let kind = st.blocks[iu].kind;
         // 11.6 (p. 415): with OPTIONAL BLOCK SKIP on, a block that begins with "/" is passed over; TOOL DEF still runs
-        if st.block_skip && kind != Kind::ToolDef && st.blocks[iu].args.truthy("skip") { i += 1; continue; }
-        if !(kind == Kind::CyclParm && !st.blocks[iu].args.truthy("dot")) && st.exec.len() < 400000 { st.seq = st.exec.len() as f64; st.exec.push(iu); }
+        if st.block_skip && kind != Kind::ToolDef && st.blocks[iu].args.truthy("skip") {
+            // a skipped CYCL DEF / TCH PROBE takes its own lines along: they are one definition and cannot stand alone
+            // (placeholder BS2: the manual does not say what the control does with a slash on the first line only)
+            if kind == Kind::CyclDef || kind == Kind::TchProbe { while ((i + 1) as usize) < st.blocks.len() && st.blocks[(i + 1) as usize].kind == Kind::CyclParm { i += 1; } }
+            i += 1; continue;
+        }
+        // ... and a slash on a later line of a definition leaves that line out of it (gather_cycle reads the rest)
+        // (the contour subprograms an SL cycle reads are geometry, not a run: no steps of their own)
+        if !st.cap && !(kind == Kind::CyclParm && !st.blocks[iu].args.truthy("dot")) && st.exec.len() < 400000 { st.seq = st.exec.len() as f64; st.exec.push(iu); st.q.1.at = st.seq as i64; }
         if kind == Kind::Blank || kind == Kind::Comment { i += 1; continue; }
         if st.blocks[iu].error.as_deref().map(|e| !e.is_empty()).unwrap_or(false) { i += 1; continue; }
         let m = ms(st, iu);
@@ -1704,12 +1742,18 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32, scope: Scope) {
                     if cn == 20.0 { st.sl_data = Some(c); i += 1; continue; }
                     // placeholder O13: the angle only takes effect on M19/M20 (spindle angle not modelled), so cycle 13 is accepted and keeps the active machining cycle
                     if cn == 13.0 { i += 1; continue; }
+                    // p. 204: the coordinate transformations, 9 DWELL TIME and 32 TOLERANCE "become effective automatically as
+                    // soon as they are defined ... cannot and must not be called": a CYCL CALL after one of them still runs the
+                    // machining cycle defined last (drill cycle, datum shift, CYCL CALL: the operator's programs do this).
+                    if nomotion(cn) {
+                        if cn == 247.0 { activate_preset(st, &c); }
+                        if cn == 7.0 || cn == 8.0 || cn == 10.0 || cn == 11.0 || cn == 19.0 || cn == 26.0 { apply_transform(st, &c, iu); }
+                        i += 1; continue;
+                    }
                     st.cycle = Some(c);
                     // placeholder CS1: 27/28 need a rotary table the builder prepared (p. 297, 299); no profile has one (the 430's A/B is the swivel head), so they are refused; the message is ours
                     if cn == 27.0 || cn == 28.0 { fail(st, iu, &format!("CYCLE {} NEEDS A ROTARY TABLE", js::num_str(cn))); i += 1; continue; }
                     if !implemented(cn) && !nomotion(cn) { fail(st, iu, &format!("CYCLE {} {}", js::num_str(cn), if in_manual(cn) { "NOT IMPLEMENTED IN SIMULATOR" } else { "NOT ON TNC 426/430" })); }
-                    if cn == 247.0 { let c = st.cycle.clone().unwrap(); activate_preset(st, &c); }
-                    if cn == 7.0 || cn == 8.0 || cn == 10.0 || cn == 11.0 || cn == 19.0 || cn == 26.0 { let c = st.cycle.clone().unwrap(); apply_transform(st, &c, iu); st.cycle = None; }
                 }
             }
             Kind::CyclParm => {}
@@ -1728,8 +1772,17 @@ fn exec_range(st: &mut St, from: usize, to: isize, depth: i32, scope: Scope) {
                 if rep_prog && rep < 0.0 { fail(st, iu, "ARITHMETICAL ERROR"); i += 1; continue; }
                 if !rep_prog { rep = 1.0; }
                 if rep_prog && target < iu {
-                    let mut k = 0.0;
-                    while k < rep && !st.abort && !st.done { exec_range(st, target + 1, iu as isize - 1, depth + 1, Scope::Rep); k += 1.0; }
+                    // p. 344: the section runs once more for each repeat. The control comes back to this block after every
+                    // pass and shows what is left ("REP 5/4" ... "REP 5/0"), then goes on behind it.
+                    let mut left = rep;
+                    loop {
+                        if st.reps.len() < LOG_MAX { st.reps.push((st.seq as usize, iu, left, rep)); }
+                        if !(left > 0.0) || st.abort || st.done { break; }
+                        exec_range(st, target + 1, iu as isize - 1, depth + 1, Scope::Rep);
+                        left -= 1.0;
+                        if st.abort || st.done { break; }
+                        if st.exec.len() < 400000 { st.seq = st.exec.len() as f64; st.exec.push(iu); st.q.1.at = st.seq as i64; }
+                    }
                 } else {
                     let mut end = st.blocks.len() as isize - 1;
                     for j in target + 1..st.blocks.len() { if st.blocks[j].kind == Kind::LblEnd { end = j as isize; break; } }
@@ -1986,7 +2039,7 @@ fn resolve_corners(st: &mut St) {
         let n_a = move_from(&p, &tpl_move(&a), Extra { rc: Some(a.rc.clone()), rc_act: Some(a.rc_act), ..Default::default() });
         let n_b = move_from(&q, &tpl_move(&b), Extra { rc: Some(b.rc.clone()), rc_act: Some(b.rc_act), ..Default::default() });
         let lit = Tpl { kind: if a.kind == MK::Rapid && b.kind == MK::Rapid { "rapid" } else { "feed" }, feed, tool: a.tool, tool_r: a.tool_r, tool_dr: a.tool_dr,
-            tool_l: J::Absent, stick: J::Absent, tool_name: a.tool_name.clone(), spindle: a.spindle, coolant: a.coolant, block: m.block, cycle: None, rot0: None, rot1: None, seq: J::Absent };
+            tool_l: a.tool_l.clone(), stick: a.stick.clone(), tool_name: a.tool_name.clone(), spindle: a.spindle, coolant: a.coolant, block: m.block, cycle: None, rot0: None, rot1: None, seq: J::Val(m.seq) };
         let n_i = move_from(&ins, &lit, Extra { rc: Some(b.rc.clone()), ..Default::default() });
         st.moves.splice(ku - 1..ku + 2, [Item::M(n_a), Item::M(n_i), Item::M(n_b)]);
         k += 1;
@@ -2206,7 +2259,9 @@ fn contour_pass(st: &mut St) {
 re!(re_comment_tool, &format!(r"(?i)^T(\d+){ws}+D={ws}*([+-]?\d+\.?\d*)", ws = js::WS));
 
 pub struct Stats { pub block_count: f64, pub move_count: f64, pub path_feed: f64, pub path_rapid: f64, pub cycle_time: f64, pub min_z: f64, pub max_z: f64, pub tools_used: Vec<ToolStat>, pub removed: f64 }
-pub struct Compiled { pub moves: Vec<Move>, pub stock: Stock, pub stats: Stats, pub errors: Vec<(usize, String)>, pub exec: Vec<usize> }
+pub struct Compiled { pub moves: Vec<Move>, pub stock: Stock, pub stats: Stats, pub errors: Vec<(usize, String)>, pub exec: Vec<usize>,
+    /// Q parameter changes (execution step or -1, parameter, value) and CALL LBL REP counts (step, block, left, programmed)
+    pub qlog: Vec<(i64, f64, f64)>, pub reps: Vec<(usize, usize, f64, f64)> }
 
 pub fn compile(blocks: &mut Vec<Block>, opts: &Opts) -> Compiled {
     for b in blocks.iter_mut() { b.error = b.perr.clone(); }
@@ -2220,8 +2275,9 @@ pub fn compile(blocks: &mut Vec<Block>, opts: &Opts) -> Compiled {
         tool_table: opts.tools.clone().unwrap_or(builtin), mach: opts.mach.clone(), arc_tol: js::or(opts.mach.arc_tol, ARC_TOL), holder: opts.holder_a, auto_tools: opts.auto_tools,
         labels: HashMap::new(), comment_tools: HashMap::new(), auto_feed: f64::NAN,
         cap: false, sl_labels: None, sl_data: None, cap_xf: Xf { s: 1.0, ..Default::default() }, programs: opts.programs.clone(), pgm_depth: 0,
-        block_skip: opts.block_skip,
+        block_skip: opts.block_skip, tool_axis: false, reps: vec![],
     };
+    st.q.1.at = -1;
     // 10.10 preassigned before any TOOL CALL / M: no tool axis, no spindle status, coolant off, MP 7430 overlap
     st.q.set(109.0, -1.0); st.q.set(110.0, -1.0); st.q.set(111.0, 0.0); st.q.set(112.0, js::or(st.mach.pocket_k, 0.7));
     for i in 0..st.blocks.len() {
@@ -2272,6 +2328,6 @@ pub fn compile(blocks: &mut Vec<Block>, opts: &Opts) -> Compiled {
     for t in &st.tool_order { if let Some(e) = st.tool_stat.get(&js::num_str(*t)) { if e.t != 0.0 { tools_used.push(e.clone()); } } }
     Compiled {
         stats: Stats { block_count: st.blocks.len() as f64, move_count: moves.len() as f64, path_feed, path_rapid, cycle_time, min_z, max_z, tools_used, removed },
-        moves, stock, errors: st.errors, exec: st.exec,
+        moves, stock, errors: st.errors, exec: st.exec, qlog: std::mem::take(&mut st.q.1.rows), reps: st.reps,
     }
 }

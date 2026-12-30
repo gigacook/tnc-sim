@@ -22,7 +22,7 @@
   if (!JOBS) return;
 
   const FACE = 'CYCL DEF 19.1 A+0 B-30 C+0\n; ----------';                       // the face section's tilt (the first one)
-  const HOLES = 'CYCL DEF 7.2 Y+40\nCYCL DEF 7.3 Z-20\nCYCL DEF 19.0 WORKING PLANE\nCYCL DEF 19.1 A+0 B-30 C+0\nL X-20';   // the drilling section's datum
+  const HOLES = 'CYCL DEF 7.2 Y+40\nCYCL DEF 7.3 Z-20\nCYCL DEF 19.0 WORKING PLANE\nCYCL DEF 19.1 A+0 B-30 C+0\nL X+20';   // the drilling section's datum
 
   const job = {
     id: 'job15', n: 15, free: false,
@@ -39,11 +39,11 @@
     drawing: {
       blank: { x: 100, y: 80, z: 40 },
       /* the face is cut in a plane tilted about Y, so these are the judge's box round what each tool cut, in machine X Y Z:
-         the face cutter's reach on the top (x0) and its lowest point; the holes' far edge in X, their edges in Y, their lowest point */
+         the face cutter's reach on the top (x1) and its lowest point; the holes' outer edge in X, their edges in Y, their lowest point */
       dims: [
-        { id: 'D1', tool: 15, group: 'face', what: 'x0', nominal: 62.56, tol: 0.06 },
+        { id: 'D1', tool: 15, group: 'face', what: 'x1', nominal: 37.44, tol: 0.06 },
         { id: 'D2', tool: 15, group: 'face', what: 'depth', nominal: 21, tol: 0.04 },
-        { id: 'D3', tool: 2, group: 'holes', what: 'x1', nominal: 87.93, tol: 0.06 },
+        { id: 'D3', tool: 2, group: 'holes', what: 'x0', nominal: 12.07, tol: 0.06 },
         { id: 'D4', tool: 2, group: 'holes', what: 'y0', nominal: 15.75, tol: 0.06 },
         { id: 'D5', tool: 2, group: 'holes', what: 'y1', nominal: 64.25, tol: 0.06 },
         { id: 'D6', tool: 2, group: 'holes', what: 'depth', nominal: 20.39, tol: 0.04 }
@@ -93,7 +93,7 @@
         role: 'You are the machinist on the TNC 430 with the swivel head. The order is yours from the first blank to the bill.',
         customer: 'An instrument maker: 16 angle brackets in 7075, a sensor bolted square to the sloped face.',
         material: 'Aluminium 7075-T6, blank 100 × 80 × 40 mm.',
-        drawing: 'The X+100 end cut away at 30 degrees: a sloped face from the top down to Z-20 at the end, milled with the Ø16 in the plane tilted B-30. Two holes Ø8.5 square to that face, 12 deep along their axis, at Y20 and Y60. Measured in the machine\'s axes: the face cutter\'s reach on the top X62.56 and its lowest point 21; the holes\' far edge X87.93, their edges Y15.75 and Y64.25, their lowest point 20.39. Positions ±0.06, depths ±0.04.',
+        drawing: 'The X0 end cut away at 30 degrees: a sloped face from the top down to Z-20 at the end, milled with the Ø16 in the plane tilted B-30. Two holes Ø8.5 square to that face, 12 deep along their axis, at Y20 and Y60. Measured in the machine\'s axes: the face cutter\'s reach on the top X37.44 and its lowest point 21; the holes\' outer edge X12.07, their edges Y15.75 and Y64.25, their lowest point 20.39. Positions ±0.06, depths ±0.04.',
         due: 'The courier comes when the machine has run 1.5 hours. Changing a part takes 45 s, so one part may take 292 s at most.',
         costs: 'Machine 1 400 kr an hour. A blank 260 kr: a scrapped part costs its blank and the machine time of its run. A Ø16 cutter 450 kr. The customer pays 780 kr a bracket.',
         budget: 'One spare Ø16 cutter (450 kr), 2 machine hours (2 800 kr), four scrapped blanks (1 040 kr).',
@@ -130,7 +130,7 @@
         role: 'Du kör TNC 430 med svänghuvudet. Ordern är din från första ämnet till räkningen.',
         customer: 'En instrumenttillverkare: 16 vinkelkonsoler i 7075, en givare skruvad vinkelrätt mot den lutande ytan.',
         material: 'Aluminium 7075-T6, ämne 100 × 80 × 40 mm.',
-        drawing: 'X+100-änden bortfräst i 30 grader: en lutande yta från ovansidan ner till Z-20 vid änden, fräst med Ø16 i planet lutat B-30. Två hål Ø8,5 vinkelräta mot ytan, 12 djupa längs sin axel, vid Y20 och Y60. Mätt i maskinens axlar: planfräsens räckvidd på ovansidan X62,56 och dess lägsta punkt 21; hålens bortre kant X87,93, deras kanter Y15,75 och Y64,25, deras lägsta punkt 20,39. Lägen ±0,06, djup ±0,04.',
+        drawing: 'X0-änden bortfräst i 30 grader: en lutande yta från ovansidan ner till Z-20 vid änden, fräst med Ø16 i planet lutat B-30. Två hål Ø8,5 vinkelräta mot ytan, 12 djupa längs sin axel, vid Y20 och Y60. Mätt i maskinens axlar: planfräsens räckvidd på ovansidan X37,44 och dess lägsta punkt 21; hålens yttre kant X12,07, deras kanter Y15,75 och Y64,25, deras lägsta punkt 20,39. Lägen ±0,06, djup ±0,04.',
         due: 'Budet kommer när maskinen har gått 1,5 timmar. Ett detaljbyte tar 45 s, så en detalj får ta högst 292 s.',
         costs: 'Maskinen 1 400 kr i timmen. Ett ämne 260 kr: en kasserad detalj kostar sitt ämne och körningens maskintid. En Ø16-fräs 450 kr. Kunden betalar 780 kr per konsol.',
         budget: 'En reservfräs Ø16 (450 kr), 2 maskintimmar (2 800 kr), fyra kasserade ämnen (1 040 kr).',

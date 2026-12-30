@@ -45,7 +45,8 @@ var TNC_ENGINE = (function () {
       block_skip: !!opts.blockSkip      // OPTIONAL BLOCK SKIP soft key (p. 415): leave out the "/" blocks
     };
     var r = call('tnc_run', [String(text === undefined || text === null ? '' : text), JSON.stringify(o)]);
-    var res = { blocks: hideParseErrors(r.blocks), moves: r.moves, stock: r.stock, stats: r.stats, machine: opts.machine || {}, exec: r.exec, errors: r.errors };
+    var res = { blocks: hideParseErrors(r.blocks), moves: r.moves, stock: r.stock, stats: r.stats, machine: opts.machine || {}, exec: r.exec, errors: r.errors,
+      qlog: r.qlog || [], reps: r.reps || [] };   // status display: Q changes [step, Q, value], CALL LBL REP counts [step, block, left, programmed]
     Object.defineProperty(res, '__h', { value: r.h, enumerable: false });   // the engine keeps the last runs: expand / analyse use this
     return res;
   }

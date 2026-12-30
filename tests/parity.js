@@ -8,7 +8,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { programs } = require('./golden/programs.js'), { snapshot, canon, compact, diff } = require('./golden/snapshot.js');
-const FILE = path.join(__dirname, 'golden', 'golden.jsonl.gz');
+const FILE = path.join(__dirname, 'golden', 'golden.jsonl.br');   // brotli with a 16 MB window: the programs repeat each other far apart, gzip's 32 KB window made the file five times bigger
 const arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1] || true; };
 const engine = () => require('./golden/engine-rust.js')();
 
@@ -26,15 +26,16 @@ function compare(lines) {
 if (!isMainThread) parentPort.postMessage(compare(workerData));
 else (async () => {
   if (arg('--record')) {
-    const E = engine(), P = programs(), gz = zlib.createGzip({ level: 9 }), ws = fs.createWriteStream(FILE);
-    gz.pipe(ws);
-    for (const p of P) gz.write(JSON.stringify({ id: p.id, src: p.src, out: compact(canon(snapshot(E, p.src))) }) + '\n');
-    gz.end(); await new Promise((r) => ws.on('finish', r));
+    const E = engine(), P = programs(), K = zlib.constants, ws = fs.createWriteStream(FILE);
+    const br = zlib.createBrotliCompress({ params: { [K.BROTLI_PARAM_QUALITY]: 9, [K.BROTLI_PARAM_LGWIN]: 24 } });
+    br.pipe(ws);
+    for (const p of P) br.write(JSON.stringify({ id: p.id, src: p.src, out: compact(canon(snapshot(E, p.src))) }) + '\n');
+    br.end(); await new Promise((r) => ws.on('finish', r));
     console.log('recorded ' + P.length + ' programs -> ' + path.relative(process.cwd(), FILE) + ' (' + (fs.statSync(FILE).size / 1e6).toFixed(1) + ' MB)');
     return;
   }
   const only = arg('--only'), t0 = Date.now(), cores = os.availableParallelism();
-  const lines = [...zlib.gunzipSync(fs.readFileSync(FILE)).toString('utf8').trim().split('\n').entries()].filter(([, l]) => !only || JSON.parse(l).id.includes(only));
+  const lines = [...zlib.brotliDecompressSync(fs.readFileSync(FILE)).toString('utf8').trim().split('\n').entries()].filter(([, l]) => !only || JSON.parse(l).id.includes(only));
   const diffs = (await Promise.all(Array.from({ length: cores }, (_, k) => new Promise((done, fail) => {   // a worker that dies fails the run
     let got;
     new Worker(__filename, { workerData: lines.filter((_, i) => i % cores === k) }).on('message', (m) => { got = m; }).on('error', fail)

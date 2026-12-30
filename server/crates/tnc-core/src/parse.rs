@@ -241,7 +241,8 @@ re!(re_tooldef_l, &format!(r"(?:^|\s)L\s*({NUM})"));
 re!(re_tooldef_r, &format!(r"(?:^|\s)R\s*({NUM})"));
 re!(re_toolcall, r"^TOOL\s+CALL\s*(.*)$");
 re!(re_xyz1, r"^[XYZ]$");
-re!(re_dlr, &format!(r"^D([LR])({NUM})$"));
+// p. 100: "In a TOOL CALL block, you can also assign the values to Q parameters" (DL+Q5, DR-Q1)
+re!(re_dlr, &format!(r"^D([LR])([+-]?Q\d+|{NUM})$"));
 re!(re_tch_dot, r"^TCH\s+PROBE\s+(\d+)\.(\d+)\s*(.*)$");
 re!(re_qn, r"Q\d+");
 re!(re_nums, NUM);
@@ -392,7 +393,7 @@ pub fn parse_line(raw: &str, idx: usize) -> Block {
             if re_xyz1().is_match(tok) { b.args.set("axis", V::Str(tok.to_string())); }
             else if let Some(v) = tok.strip_prefix('S') { b.args.set("s", V::nq(num_or_q(v))); }
             else if let Some(v) = tok.strip_prefix('F') { b.args.set("f", V::nq(num_or_q(v))); }
-            else if let Some(d) = re_dlr().captures(tok) { b.args.set(if &d[1] == "L" { "dl" } else { "dr" }, V::Num(parse_float(&d[2]))); }
+            else if let Some(d) = re_dlr().captures(tok) { b.args.set(if &d[1] == "L" { "dl" } else { "dr" }, V::nq(num_or_q(&d[2]))); }
         }
         if tn.is_none() && !b.args.truthy("axis") && matches!(b.args.get("s"), Some(V::Null)) { mark_err(&mut b, "TOOL NUMBER MISSING"); }
         return b;

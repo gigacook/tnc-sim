@@ -385,15 +385,15 @@ P.push({ name: '14_MULTI_TOOL', stock: { x: [0, 120], y: [0, 80], z: [-25, 0] },
   } });
 
 /* ---------- 15 ---------- */
-P.push({ name: '15_430_SWIVEL', stock: { x: [0, 100], y: [0, 80], z: [-40, 0] }, tools: [15, 2], machines: ['430'], view: [0.72, -0.5, 0.62],
+P.push({ name: '15_430_SWIVEL', stock: { x: [0, 100], y: [0, 80], z: [-40, 0] }, tools: [15, 2], machines: ['430'], view: [-0.72, -0.5, 0.62],
   title: { sv: '430 svänghuvud', en: '430 swivel head' },
   description: { sv: 'Endast TNC 430: cykel 19 lutar svänghuvudet 30 grader, en sned yta fräses och två hål borras vinkelrätt mot den.',
     en: 'TNC 430 only: cycle 19 tilts the swivel head 30 degrees, a sloped face is milled and two holes are drilled square to it.' },
   cycles: [7, 19, 200], techniques: ['CYCL DEF 19 WORKING PLANE', 'CYCL DEF 7 DATUM SHIFT', 'CYCL DEF 200 DRILLING in the tilted plane', 'M99'],
   substitutions: ['Radius compensation in the tilted plane is approximate in the engine (docs/FEATURES.txt), so the sloped face is milled with R0 centre-line passes.'],
   placeholders: ['V2'],
-  expected: { cutMinZ: -21, cutEnvelope: { x: [70, 109], y: [-12, 92] }, minRemovedCm3: 24,
-    features: ['face sloped 30 degrees about Y along the X+100 edge, from X+65.4 on the top to Z-20 on the side', '2 holes Ø8.5 x 12 square to the sloped face, 40 mm apart'] },
+  expected: { cutMinZ: -21, cutEnvelope: { x: [-9, 30], y: [-12, 92] }, minRemovedCm3: 24,
+    features: ['face sloped 30 degrees about Y along the X+0 edge, from X+34.6 on the top to Z-20 on the side', '2 holes Ø8.5 x 12 square to the sloped face, 40 mm apart'] },
   body() { return SWIVEL(); } });
 
 /* ---------- 16 ---------- */
@@ -427,18 +427,19 @@ P.push({ name: '16_5511_SHOWCASE', stock: { x: [0, 160], y: [0, 110], z: [-15, 0
   } });
 
 function SWIVEL() {
-  const tilt = ['CYCL DEF 7.0 DATUM SHIFT', 'CYCL DEF 7.1 X+100', 'CYCL DEF 7.2 Y+40', 'CYCL DEF 7.3 Z-20', 'CYCL DEF 19.0 WORKING PLANE', 'CYCL DEF 19.1 A+0 B-30 C+0'];
+  // B-30 leans the tool tip towards X+ (the operator's drawing of the head, placeholder HB1), so the face it can reach is on the X+0 end
+  const tilt = ['CYCL DEF 7.0 DATUM SHIFT', 'CYCL DEF 7.1 X+0', 'CYCL DEF 7.2 Y+40', 'CYCL DEF 7.3 Z-20', 'CYCL DEF 19.0 WORKING PLANE', 'CYCL DEF 19.1 A+0 B-30 C+0'];
   const level = ['CYCL DEF 19.0 WORKING PLANE', 'CYCL DEF 19.1 A+0 B+0 C+0', 'CYCL DEF 7.0 DATUM SHIFT', 'CYCL DEF 7.1 X+0', 'CYCL DEF 7.2 Y+0', 'CYCL DEF 7.3 Z+0'];
   return [
-    '; DATUM ON THE X+100 EDGE AT Z-20, PLANE TILTED 30 DEGREES ABOUT Y:', '; IN THE TILTED PLANE THE SLOPED FACE IS Z+0, X-40 (TOP EDGE) TO X+0',
+    '; DATUM ON THE X+0 EDGE AT Z-20, PLANE TILTED 30 DEGREES ABOUT Y:', '; IN THE TILTED PLANE THE SLOPED FACE IS Z+0, X+0 TO X+40 (TOP EDGE)',
     'TOOL CALL 15 Z S2500', 'L Z+100 R0 FMAX M3', ...tilt,
-    '; ---------- SLOPED FACE, 4 LEVELS, 4 PASSES ALONG Y ----------', 'L X-34 Y-52 Z+40 R0 FMAX M8', 'FN 0: Q1 = +18               ; HEIGHT ABOVE THE FACE',
-    'LBL 1', 'FN 2: Q1 = +Q1 - +4.5', 'L X-34 Y-52 R0 FMAX', 'L Z+Q1 R0 FMAX',
-    'L Y+52 R0 F600', 'L X-22 R0 FMAX', 'L Y-52 R0 F600', 'L X-10 R0 FMAX', 'L Y+52 R0 F600', 'L X+2 R0 FMAX', 'L Y-52 R0 F600',
+    '; ---------- SLOPED FACE, 4 LEVELS, 4 PASSES ALONG Y ----------', 'L X+34 Y-52 Z+40 R0 FMAX M8', 'FN 0: Q1 = +18               ; HEIGHT ABOVE THE FACE',
+    'LBL 1', 'FN 2: Q1 = +Q1 - +4.5', 'L X+34 Y-52 R0 FMAX', 'L Z+Q1 R0 FMAX',
+    'L Y+52 R0 F600', 'L X+22 R0 FMAX', 'L Y-52 R0 F600', 'L X+10 R0 FMAX', 'L Y+52 R0 F600', 'L X-2 R0 FMAX', 'L Y-52 R0 F600',
     'CALL LBL 1 REP 3', 'L Z+40 R0 FMAX', ...level, 'L Z+100 R0 FMAX',
-    '; ---------- 2 HOLES SQUARE TO THE SLOPED FACE ----------', 'TOOL CALL 2 Z S1800', 'L Z+100 R0 FMAX M3', ...tilt, 'L X-20 Y-20 Z+40 R0 FMAX M8',
+    '; ---------- 2 HOLES SQUARE TO THE SLOPED FACE ----------', 'TOOL CALL 2 Z S1800', 'L Z+100 R0 FMAX M3', ...tilt, 'L X+20 Y-20 Z+40 R0 FMAX M8',
     ...cyc('CYCL DEF 200 DRILLING', { Q200: 2, Q201: -12, Q206: 150, Q202: 4, Q210: 0, Q203: '+0', Q204: 20, Q211: 0 }),
-    'L X-20 Y-20 R0 FMAX M99', 'L X-20 Y+20 R0 FMAX M99', 'L Z+40 R0 FMAX', ...level,
+    'L X+20 Y-20 R0 FMAX M99', 'L X+20 Y+20 R0 FMAX M99', 'L Z+40 R0 FMAX', ...level,
   ];
 }
 

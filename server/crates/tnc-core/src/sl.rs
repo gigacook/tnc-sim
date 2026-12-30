@@ -32,7 +32,10 @@ pub(super) fn labels_of(cy: &Cycle) -> Vec<f64> {
 }
 /// cycles 20-25: the parameters are Q1-Q19 themselves (manual p. 290: "cannot be used as program parameters")
 pub(super) fn def_q(st: &mut St, cy: &Cycle) {
-    for (k, v) in &cy.params { if let Some(v) = v { let q = f64::from_bits(*k); if (1.0..=19.0).contains(&q) { st.q.set(q, *v); } } }
+    // in parameter order, so the Q log is the same on every run (the map has no order of its own)
+    let mut qs: Vec<(f64, f64)> = cy.params.iter().filter_map(|(k, v)| v.map(|v| (f64::from_bits(*k), v))).filter(|(q, _)| (1.0..=19.0).contains(q)).collect();
+    qs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (q, v) in qs { st.q.set(q, v); }
 }
 
 /// emit() while a contour subprogram is captured: record the move, nothing else. Coordinates are those of the

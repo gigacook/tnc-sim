@@ -865,5 +865,83 @@ console.log('SL cycles 14, 20-25 (8.6, p. 284-307): contour geometry from subpro
     ok(ev.length === 1 && r.blocks[ev[0].block].raw === 'L Z-2 R0 FMAX', 'BLK FORM Z+1: the first retract from the datum is clear, the later rapid to Z-2 is still a crash: ' + ev.map(e => e.block)); }
 }
 
+console.log('Shop-floor program shapes (8.1 p. 204, 5.2 p. 99-101, 9.3 p. 344, 11.6 p. 415): cycle call behind a datum shift, TOOL CALL forms, repeats, Q status');
+{ const hd = 'BEGIN PGM X MM\nBLK FORM 0.1 Z X+0 Y+0 Z-40\nBLK FORM 0.2 X+100 Y+100 Z+0\nTOOL DEF 1 L+0 R+5\nTOOL CALL 1 Z S2000\nL X+0 Y+0 Z+50 R0 FMAX\n';   // blocks 0-5
+  const drill = 'CYCL DEF 200 DRILLING\n Q200=2\n Q201=-10\n Q206=150\n Q202=10\n Q210=0\n Q203=+0\n Q204=20\n Q211=0\n';
+  const holes = (r) => [...new Set(r.moves.filter(m => m.kind !== 'rapid' && near(m.to.z, -10)).map(m => Math.round(m.to.x) + '/' + Math.round(m.to.y)))].join(' ');
+  /* 8.1 (p. 204): the coordinate transformations, 9 DWELL TIME and 32 TOLERANCE "become effective automatically as soon as they
+     are defined ... cannot and must not be called". A CYCL CALL behind one of them runs the machining cycle defined last. */
+  let r = TNC.run(hd + drill + 'L X+20 Y+20 R0 FMAX M3\nCYCL CALL\nCYCL DEF 7.0 DATUM SHIFT\nCYCL DEF 7.1 X+40\nL X+20 Y+20 R0 FMAX\nCYCL CALL\nCYCL DEF 9.0 DWELL TIME\nCYCL DEF 9.1 DWELL 1\nL X+30 Y+30 R0 FMAX M99\n' +
+    'CYCL DEF 10.0 ROTATION\nCYCL DEF 10.1 ROT+90\nL X+10 Y+0 R0 FMAX M99\nL Z+60 R0 FMAX M2\nEND PGM X MM');
+  ok(!r.errors.length && holes(r) === '20/20 60/20 70/30 40/10', 'CYCL CALL / M99 behind a datum shift, a dwell and a rotation drills with the cycle defined before them: ' + holes(r) + ' ' + r.errors.map(e => e.block + ' ' + e.msg));
+  r = TNC.run(hd + 'CYCL DEF 7.0 DATUM SHIFT\nCYCL DEF 7.1 X+40\nL X+20 Y+20 R0 FMAX M3\nCYCL CALL\nL Z+60 R0 FMAX M2\nEND PGM X MM');
+  ok(r.errors.length === 1 && r.errors[0].msg === 'CYCL DEF INCOMPLETE' && r.blocks[r.errors[0].block].raw === 'CYCL CALL', 'a CYCL CALL with only a datum shift defined has no cycle to run: ' + r.errors.map(e => e.msg));
+  /* 5.2 (p. 99): "you can change the spindle speed in a TOOL CALL block by entering the spindle speed only" (tool number and
+     spindle axis answered with NO ENT); a tool called without the axis keeps the axis named last */
+  r = TNC.run(hd + 'L X+5 R0 F200 M3\nTOOL CALL S3500\nL X+10 R0 F200\nTOOL CALL 1 S1200\nL X+20 R0 F200\nL Z+60 R0 FMAX M2\nEND PGM X MM');
+  const sp = (x) => (r.moves.find(m => near(m.to.x, x)) || {}).spindle;
+  ok(!r.errors.length && sp(5) === 2000 && sp(10) === 3500 && sp(20) === 1200, 'TOOL CALL S3500 and TOOL CALL 1 S1200 without the axis change only the speed: ' + [sp(5), sp(10), sp(20)] + ' ' + r.errors.map(e => e.msg));
+  r = TNC.run(hd.replace('TOOL CALL 1 Z S2000', 'TOOL CALL 1 S2000') + 'END PGM X MM');
+  ok(r.errors.length === 1 && r.errors[0].msg === 'TOOL AXIS MISSING', 'a tool called before any spindle axis was named is refused: ' + r.errors.map(e => e.msg));
+  /* 5.2 (p. 100-101): "In a TOOL CALL block, you can also assign the values to Q parameters"; the control compensates with
+     R + DR and L + DL, so the path stands DR further off the contour and the tip DL higher */
+  r = TNC.run(hd + 'Q1 = 0.5\nQ2 = 2\nTOOL CALL 1 Z S2000 DL+Q2 DR+Q1\nL X-20 Y+10 R0 FMAX\nL Z-5 R0 F500 M3\nL X+0 Y+10 RL F200\nL X+50\nL X+60 Y+30 R0\nL Z+60 R0 FMAX M2\nEND PGM X MM');
+  const along = r.moves.find(m => near(m.to.x, 50) && m.kind === 'feed');
+  ok(!r.errors.length && along && near(along.to.y, 15.5) && near(along.to.z, -3) && along.toolDR === 0.5, 'TOOL CALL DL+Q2 DR+Q1 (Q1 0.5, Q2 2): RL path 5.5 from the contour, tip 2 above the programmed depth: ' +
+    (along ? along.to.y + ' ' + along.to.z + ' ' + along.toolDR : 'no move') + ' ' + r.errors.map(e => e.msg));
+  const q108 = r.qlog.filter(e => e[1] === 108).map(e => e[2]);
+  ok(q108.join() === '5,5.5', 'Q108 (active tool radius, 10.10) follows R + DR: ' + q108);
+  r = TNC.run(hd + 'TOOL CALL 1 Z S2000 DR-Q1\nL X-20 Y+10 R0 FMAX\nL X+0 Y+10 RL F200\nL X+50\nL X+60 Y+30 R0\nEND PGM X MM'.replace('TOOL CALL 1 Z', 'Q1 = 1\nTOOL CALL 1 Z'));
+  ok(!r.errors.length && near(r.moves.find(m => near(m.to.x, 50)).to.y, 14), 'DR-Q1 (Q1 1) is an undersize: path 4 from the contour');
+  /* cycles compute with the same radius (p. 101 "Compensation value = R + DR TOOL CALL + DR TAB"): a pocket milled with DR+1 stays 1 mm small all round */
+  const pocketW = (dr) => { const q = TNC.run(hd + 'TOOL CALL 1 Z S2000' + dr + '\nCYCL DEF 4.0 POCKET MILLING\nCYCL DEF 4.1 SET UP 2\nCYCL DEF 4.2 DEPTH -5\nCYCL DEF 4.3 PECKG 5 F100\nCYCL DEF 4.4 X+60\nCYCL DEF 4.5 Y+40\nCYCL DEF 4.6 F200 DR+ RADIUS 0\n' +
+      'L X+50 Y+50 R0 FMAX M3\nL Z+2 R0 FMAX\nCYCL CALL\nL Z+60 R0 FMAX M2\nEND PGM X MM'); const xs = q.moves.filter(m => m.kind !== 'rapid' && near(m.to.z, -5)).map(m => m.to.x); return q.errors.length ? NaN : Math.max(...xs) - Math.min(...xs); };
+  ok(near(pocketW(''), 50) && near(pocketW(' DR+1'), 48), 'cycle 4 with DR+1 in the TOOL CALL: tool centre travel 48 instead of 50 in X: ' + pocketW('') + ' ' + pocketW(' DR+1'));
+  /* 9.3 (p. 344): "the program section ... is repeated the number of times entered after REP", "the number behind the slash
+     after REP indicates the number of repetitions remaining to be run". The control comes back to the call block after each pass. */
+  r = TNC.run(hd + 'LBL 1\nL IX+10 R0 F300\nCALL LBL 1 REP 3/3\nL Z+60 R0 FMAX M2\nEND PGM X MM');      // LBL 1 = block 6, L IX = 7, CALL LBL = 8
+  ok(!r.errors.length && r.exec.slice(6).join() === '6,7,8,7,8,7,8,7,8,9' && JSON.stringify(r.reps) === '[[8,8,3,3],[10,8,2,3],[12,8,1,3],[14,8,0,3]]' && near(r.moves.filter(m => m.block === 7).pop().to.x, 40),
+    'REP 3/3: four passes, the call block shows after each with 3, 2, 1, 0 left: exec ' + r.exec.slice(6).join() + ' reps ' + JSON.stringify(r.reps));
+  ok(r.moves.filter(m => m.block === 7).map(m => m.seq).join() === '7,9,11,13', 'each pass of the section is its own execution step: ' + r.moves.filter(m => m.block === 7).map(m => m.seq));
+  /* Q status: every change of a Q parameter with the execution step it happened in (-1 = preassigned, 10.10) */
+  r = TNC.run(hd + 'Q5 = 3\nLBL 2\nQ5 = Q5 * 2\nCALL LBL 2 REP 2/2\nL X+Q5 R0 FMAX\nL Z+60 R0 FMAX M2\nEND PGM X MM');
+  const q5 = r.qlog.filter(e => e[1] === 5);
+  ok(JSON.stringify(q5) === '[[6,5,3],[8,5,6],[10,5,12],[12,5,24]]' && near(r.moves.find(m => m.block === 10).to.x, 24) && r.qlog.some(e => e[0] === -1 && e[1] === 109 && e[2] === -1) &&
+    r.qlog.some(e => e[0] === 4 && e[1] === 108 && e[2] === 5) && r.qlog.every((e, i) => !i || r.qlog[i - 1][0] <= e[0]), 'Q5 = 3, then doubled in three passes: logged at steps 6, 8, 10, 12 as 3, 6, 12, 24; Q108 = 5 at the TOOL CALL; rows in step order: ' + JSON.stringify(q5));
+  /* RND / CHF belong to their own block's step (single block runs the rounding with its block) */
+  r = TNC.run(hd + 'L Z-2 R0 F500 M3\nL X+50 Y+0\nRND R5\nL X+50 Y+50\nL Z+60 R0 FMAX M2\nEND PGM X MM');
+  const rnd = r.moves.filter(m => m.block === 8);
+  ok(!r.errors.length && rnd.length === 1 && rnd[0].seq === 8 && r.moves.every(m => typeof m.seq === 'number'), 'the rounding arc carries the execution step of its RND block: ' + rnd.map(m => m.seq));
+  /* 11.6 (p. 415): a skipped cycle definition goes as a whole (the manual does not say what a slash on its first line alone does:
+     placeholder BS2); a slash on one of its lines leaves that line out; TOOL DEF is never skipped */
+  const shift = (t, o) => { const q = TNC.run(hd + t + 'L X+20 Y+20 R0 FMAX\nL Z+60 R0 FMAX M2\nEND PGM X MM', o); const m = q.moves.find(m => near(m.to.y, 20) || near(m.to.y, 50)); return q.errors.length ? q.errors[0].msg : Math.round(m.to.x) + '/' + Math.round(m.to.y) + ' ' + q.exec.length; };
+  const d7 = '/CYCL DEF 7.0 DATUM SHIFT\nCYCL DEF 7.1 X+40\nCYCL DEF 7.2 Y+30\n';
+  ok(shift(d7) === '60/50 11' && shift(d7, { blockSkip: true }) === '20/20 8', 'block skip off: "/CYCL DEF 7.0" shifts X+40 Y+30; on: the whole definition is left out, steps and all: ' + shift(d7) + ' | ' + shift(d7, { blockSkip: true }));
+  const d7b = 'CYCL DEF 7.0 DATUM SHIFT\nCYCL DEF 7.1 X+40\n/CYCL DEF 7.2 Y+30\n';
+  ok(shift(d7b) === '60/50 11' && shift(d7b, { blockSkip: true }) === '60/20 10', 'a slash on one line of the definition leaves only that line out: ' + shift(d7b, { blockSkip: true }));
+  r = TNC.run(hd.replace('TOOL DEF 1 L+0 R+5', '/TOOL DEF 1 L+0 R+5') + 'END PGM X MM', { blockSkip: true, tools: [] });
+  ok(!r.errors.length, 'a "/TOOL DEF" still defines its tool with block skip on: ' + r.errors.map(e => e.msg));
+  /* SL cycles read their contour subprograms as geometry: no execution steps of their own, and the cycle's moves belong to the CYCL CALL */
+  r = TNC.run(hd + 'CYCL DEF 14.0 CONTOUR GEOMETRY\nCYCL DEF 14.1 CONTOUR LABEL 1\nCYCL DEF 20.0 CONTOUR DATA\n Q1=-5\n Q2=1\n Q3=+0\n Q4=+0\n Q5=+0\n Q6=2\n Q7=+20\n Q8=0\n Q9=+1\n' +
+    'CYCL DEF 22.0 ROUGH-OUT\n Q10=5\n Q11=100\n Q12=350\n Q18=0\n Q19=150\nCYCL CALL M3\nL Z+60 R0 FMAX M2\nLBL 1\nL X+20 Y+20 RR\nL Y+80\nL X+80\nL Y+20\nL X+20\nLBL 0\nEND PGM X MM');
+  { const call = r.blocks.findIndex(b => b.raw === 'CYCL CALL M3'), step = r.exec.indexOf(call), cyc = r.moves.filter(m => m.cycle);
+    ok(!r.errors.length && cyc.length > 4 && cyc.every(m => m.seq === step && m.block === call) && r.exec.filter(b => b > call + 1).length === 0,
+      'cycle 22: every move of the cycle is step ' + step + ' (the CYCL CALL); the contour subprogram adds no steps: ' + [...new Set(cyc.map(m => m.seq))] + ' / ' + r.exec.filter(b => b > call + 1)); }
+}
+console.log('Swivel head of the 430 (operator\'s drawing: B about Y carries A about X, both right-handed; placeholder HB1)');
+{ const M430 = { axes: ['X', 'Y', 'Z', 'B', 'A'], limits: { B: [-180.1, 0.1], A: [-195, 15] }, rapid: { x: 9000, y: 10000, z: 5000, a: 4000, b: 1000 } };
+  const hdr = 'BEGIN PGM M MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+100 Z+0\nTOOL CALL 4 Z S2000\nL Z+50 R0 FMAX M3\n';
+  const up = (a, b) => { const r = TNC.run(hdr + `CYCL DEF 19.0 WORKING PLANE\nCYCL DEF 19.1 A${a} B${b} C+0\nL X+0 Y+0 Z+10 R0 FMAX\nEND PGM M MM`, { machine: M430 }); const m = r.moves[r.moves.length - 1];
+    return r.errors.length ? r.errors[0].msg : [m.to.x, m.to.y, m.to.z].map(v => Math.round(v * 1000) / 1000 + 0).join(' '); };
+  // plane Z+ runs from the tip to the spindle, so the tool points the other way: A0 B-90 -> tool to X+, A-90 B0 -> tool to Y-
+  ok(up('+0', '-90') === '-10 0 0', 'A0 B-90: 10 mm up the tool axis is machine X-10 (the tool points to X+): ' + up('+0', '-90'));
+  ok(up('-90', '+0') === '0 10 0', 'A-90 B0: 10 mm up the tool axis is machine Y+10 (the tool points to Y-): ' + up('-90', '+0'));
+  ok(up('-90', '-90') === '0 10 0', 'A-90 B-90: the tool still points to Y- (A lies along the B axis then): ' + up('-90', '-90'));
+  ok(up('-180', '-180') === '0 0 10', 'A-180 B-180 (tool change): the tool points down again: ' + up('-180', '-180'));
+  const { STOCK } = require('../sim/engine.js').TNC_STOCK ? { STOCK: require('../sim/engine.js').TNC_STOCK } : { STOCK: null };
+  if (STOCK && STOCK.axis) { const ax = STOCK.axis({ a: { a: 0, b: -90 }, b: { a: 0, b: -90 } }, 0).map(v => Math.round(v * 1000) / 1000 + 0).join(' ');
+    ok(ax === '-1 0 0', 'the stock model cuts with the same tool axis (tip to spindle) at A0 B-90: ' + ax); }
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nALL MANUAL EXAMPLES PASS');
 process.exit(fails ? 1 : 0);

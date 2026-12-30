@@ -1,5 +1,6 @@
 /* What "the same behaviour" means: for every golden program, under two option sets (426 defaults; 430 with the built-in
-   tools, holder A 100 and auto tools), the full TNC.run result (blocks, moves, errors, stock, stats, execution order)
+   tools, holder A 100 and auto tools), the full TNC.run result (blocks, moves, errors, stock, stats, execution order,
+   Q parameter changes, repeat counts)
    and, when it runs clean, the checks (expand + analyse: events, cut / feed length, grid, segment summary).
    snapshot(engine, src) -> plain JSON-able object.   engine: { run(src, opts), expand(res), grid(stock, segs), analyse(res, ex, g), TOOLS, MACHINES, STOCK } */
 const OPTS = (E) => [
@@ -39,7 +40,7 @@ function snapshot(E, src) {
   const out = {};
   for (const [key, opts] of OPTS(E)) {
     const r = E.run(src, opts);
-    const o = { blocks: r.blocks, moves: r.moves, errors: r.errors, stock: r.stock, stats: r.stats, exec: r.exec };
+    const o = { blocks: r.blocks, moves: r.moves, errors: r.errors, stock: r.stock, stats: r.stats, exec: r.exec, qlog: r.qlog, reps: r.reps };
     // the 430 set checks as ui.js compile() and the server do: an unusable BLK FORM becomes the default blank first
     const st = r.stock;
     if (key === '430' && (!st || !(st.x1 > st.x0) || !(st.y1 > st.y0) || !(st.z1 > st.z0))) r.stock = { x0: 0, y0: 0, z0: -20, x1: 100, y1: 80, z1: 0 };

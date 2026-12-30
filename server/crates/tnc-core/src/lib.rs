@@ -133,6 +133,9 @@ pub fn run_full(text: &str, opts: &Opts, h: Option<u32>) -> (String, Compiled) {
         .raw("toolsUsed", |w| val::list(w, &t.tools_used, tool_stat_json))
         .num("removedVolume", t.removed).end();
     out.push_str(",\"exec\":"); val::list(&mut out, &c.exec, |w, e| num(w, *e as f64));
+    // for the status display: Q parameter changes [step, parameter, value] and CALL LBL REP counts [step, block, left, programmed]
+    out.push_str(",\"qlog\":"); val::list(&mut out, &c.qlog, |w, e| { w.push('['); num(w, e.0 as f64); w.push(','); num(w, e.1); w.push(','); num(w, e.2); w.push(']'); });
+    out.push_str(",\"reps\":"); val::list(&mut out, &c.reps, |w, e| { w.push('['); num(w, e.0 as f64); w.push(','); num(w, e.1 as f64); w.push(','); num(w, e.2); w.push(','); num(w, e.3); w.push(']'); });
     out.push_str(",\"errors\":"); val::list(&mut out, p.errors.iter().chain(&c.errors), error_json);
     if let Some(h) = h { out.push_str(",\"h\":"); num(&mut out, h as f64); }
     out.push('}');

@@ -92,7 +92,8 @@ pub fn axis(a: Option<(f64, f64)>, b: Option<(f64, f64)>, u: f64) -> Ax {
     let mut bv = js::or(ab, 0.0) + (js::or(bb, 0.0) - js::or(ab, 0.0)) * u;
     if av.abs() < 1e-6 && bv.abs() < 1e-6 { return None; }
     av *= js::PI / 180.0; bv *= js::PI / 180.0;
-    Some([-js::sin(bv) * js::cos(av), -js::sin(av), js::cos(bv) * js::cos(av)])
+    // Ry(B)·Rx(A)·(0,0,1): both axes turn right-handed, as the operator's drawing of the head shows (placeholder HB1)
+    Some([js::sin(bv) * js::cos(av), -js::sin(av), js::cos(bv) * js::cos(av)])
 }
 pub fn is_ball(s: &Tool) -> bool { !s.cone && (s.ball || (s.tool_r2 > 0.0 && s.tool_r2 >= s.tool_r - 1e-9)) }
 fn body_len(s: &Tool) -> f64 { if s.stick > 0.0 { s.stick } else { flute_def(s.tool_r) } }

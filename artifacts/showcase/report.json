@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "generatedOn": "2026-12-24",
+  "generatedOn": "2026-12-30",
   "node": "v26.2.0",
   "platform": "win32",
   "engine": {
     "path": "sim/engine/tnc_core.wasm via sim/engine.js",
-    "wasmSha256": "9ed4799f272e646cb1e0441d81228bb7cb18530b70046b6423ea77a29565dfc7",
+    "wasmSha256": "03abb6d6ab3048f6a47507e7589753153b374332b595f2a6cf530fc2c8059d9e",
     "holderA": 100,
     "vice": true
   },
@@ -13,197 +13,8 @@
   "passed": 16,
   "total": 16,
   "native": {
-    "ran": true,
-    "results": {
-      "01_NAMEPLATE@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "01_NAMEPLATE@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "02_STEPPED_POCKET@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "02_STEPPED_POCKET@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "03_SPIRAL_POCKET@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "03_SPIRAL_POCKET@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "04_BOLT_CIRCLE@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "04_BOLT_CIRCLE@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "05_POLAR_STAR@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "05_POLAR_STAR@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "06_ROUNDED_PLATE@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "06_ROUNDED_PLATE@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "07_HELIX_BORE@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "07_HELIX_BORE@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "08_CONTOUR_ISLAND@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "08_CONTOUR_ISLAND@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "09_GEAR_OUTLINE@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "09_GEAR_OUTLINE@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "10_COOLANT_SWEEP@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "10_COOLANT_SWEEP@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "11_Q_PATTERN@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "11_Q_PATTERN@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "12_SUBPROGRAM_GRID@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "12_SUBPROGRAM_GRID@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "13_RADIUS_COMP@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "13_RADIUS_COMP@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "14_MULTI_TOOL@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "14_MULTI_TOOL@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "15_430_SWIVEL@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "16_5511_SHOWCASE@426": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      },
-      "16_5511_SHOWCASE@430": {
-        "agree": true,
-        "nativeOk": true,
-        "interpreter": "e562285698a61379",
-        "diffs": []
-      }
-    },
-    "date": "2026-12-24",
-    "wasmSha256": "9ed4799f272e646cb1e0441d81228bb7cb18530b70046b6423ea77a29565dfc7"
+    "ran": false,
+    "reason": "not requested in this run (node scripts/showcase-verify.mjs --native)"
   },
   "programs": [
     {
@@ -2323,7 +2134,7 @@
     {
       "id": "15_430_SWIVEL",
       "file": "15_430_SWIVEL.H",
-      "sha256": "4a9561e9cd82be578de365a99e5b856644398297caf990c06a76750058ed16a9",
+      "sha256": "b5d32c70c1b3ab56402f156b2a59002a1ecdbd2485d0bb653733cd5c1f98699d",
       "ok": true,
       "failures": [],
       "runs": {
@@ -2360,8 +2171,8 @@
             "cutMinZ": -21,
             "cutEnvelope": {
               "x": [
-                70.56,
-                108.48
+                -8.48,
+                29.44
               ],
               "y": [
                 -12,
@@ -2370,8 +2181,8 @@
             },
             "travel": {
               "x": [
-                0,
-                121.73
+                -21.73,
+                29.44
               ],
               "y": [
                 -12,
@@ -2385,12 +2196,12 @@
             "removedCm3": 30.73,
             "removedShare": 0.096,
             "engineRemovedEstimateCm3": 195.78,
-            "cycleTimeS": 205.7,
-            "animationTimeS": 205.7,
+            "cycleTimeS": 205.6,
+            "animationTimeS": 205.6,
             "blocks": 69,
             "moves": 66,
             "pathFeedMm": 1692.8,
-            "pathRapidMm": 1085.1,
+            "pathRapidMm": 1041,
             "cutShareOfFeed": 0.569,
             "grid": [
               126,
