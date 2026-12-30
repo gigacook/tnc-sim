@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useReducer } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth';
 import { useDisclosure } from '../lib/disclosure';
+import { PAGE_LANG, PageName, useArrival, useHtmlLang, words } from '../lib/page';
+
+type Named = { name: string; times: number };
 
 export function Layout() {
   const { user, info, signOut } = useAuth();
@@ -10,6 +13,10 @@ export function Layout() {
   const { pathname } = useLocation();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page is the trigger; the path is not read here
   useEffect(() => setOpen(false), [pathname, setOpen]);
+  useHtmlLang(PAGE_LANG);
+  const { main, inside } = useArrival(pathname);
+  // the first name after a load is the document's title, which the browser says itself; every later one is said here
+  const [page, name] = useReducer((p: Named, to: string): Named => (to === p.name ? p : { name: to, times: p.times + 1 }), { name: '', times: 0 });
 
   return (
     <div className="shell">
@@ -54,9 +61,14 @@ export function Layout() {
           )}
         </div>
       </header>
-      <main className="content" id="main" tabIndex={-1}>
-        <Outlet />
+      <main className="content" id="main" tabIndex={-1} ref={main}>
+        <PageName value={name}>
+          <Outlet />
+        </PageName>
       </main>
+      <p className="sr-only" role="status" lang={words().lang}>
+        {inside || page.times > 1 ? page.name : ''}
+      </p>
     </div>
   );
 }

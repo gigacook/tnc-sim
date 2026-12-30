@@ -4,13 +4,29 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ago, bytes, duration, when } from '../lib/format';
+import { usePageName, words } from '../lib/page';
+import { Choice } from '../components/Choice';
 import { Editor } from '../components/Editor';
+import { ErrorText } from '../components/ErrorText';
 import { ReportPanel, StatusBadge } from '../components/ReportPanel';
 import { SimFrame, type SimMessage } from '../components/SimFrame';
+import { tabId, Tabs } from '../components/Tabs';
 import type { ProgramDetail, Report } from '../lib/types';
 
 type View = 'code' | 'split' | 'sim';
 type Tab = 'check' | 'versions' | 'share' | 'details';
+
+const VIEWS: { id: View; text: string }[] = [
+  { id: 'code', text: 'Editor' },
+  { id: 'split', text: 'Split' },
+  { id: 'sim', text: 'Simulator' },
+];
+const TABS: { id: Tab; text: string }[] = [
+  { id: 'check', text: 'Check' },
+  { id: 'versions', text: 'Versions' },
+  { id: 'share', text: 'Share' },
+  { id: 'details', text: 'Details' },
+];
 
 /** The simulator names programs NAME.H, upper case; so does the server. */
 const simName = (n: string) => String(n).toUpperCase().replace(/\.[HI]$/, '').replace(/[^A-Z0-9_]/g, '_').slice(0, 16) + '.H';
@@ -19,12 +35,17 @@ export function Program() {
   const { id = '' } = useParams();
   const qc = useQueryClient();
   const detail = useQuery({ queryKey: ['program', id], queryFn: () => api.program(id) });
+  const { t, lang } = words();
+  usePageName(detail.data?.name ?? (detail.error ? t.library : ''));
 
   if (detail.isLoading) return <div className="panel-empty">Loading…</div>;
   if (detail.error)
     return (
       <div className="panel-empty">
-        <div className="error">{detail.error.message}</div>
+        <h1 className="sr-only" lang={lang}>
+          {t.library}
+        </h1>
+        <ErrorText>{detail.error.message}</ErrorText>
         <Link to="/library">Back to the library</Link>
       </div>
     );
@@ -34,6 +55,7 @@ export function Program() {
 
 function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: ProgramDetail) => void }) {
   const qc = useQueryClient();
+  const { t, lang } = words();
   const [draft, setDraft] = useState(program.content);
   const [base, setBase] = useState(program.version);
   const [saved, setSaved] = useState(program.content);
@@ -74,14 +96,14 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
       return;
     }
     setChecking(true);
-    const t = setTimeout(() => {
+    const wait = setTimeout(() => {
       api
         .check(draft, program.machine)
         .then(setReport)
         .catch(() => {})
         .finally(() => setChecking(false));
     }, 600);
-    return () => clearTimeout(t);
+    return () => clearTimeout(wait);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
 
@@ -129,7 +151,7 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
             Programs
           </Link>
           <span className="muted">/</span>
-          <h2>{program.name}</h2>
+          <h1>{program.name}</h1>
           <span className="badge muted">TNC {program.machine}</span>
           <span className="muted small">
             v{base}
@@ -137,14 +159,8 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
           </span>
         </div>
         <div className="row gap-s">
-          <div className="seg">
-            {(['code', 'split', 'sim'] as View[]).map((v) => (
-              <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
-                {v === 'code' ? 'Editor' : v === 'split' ? 'Split' : 'Simulator'}
-              </button>
-            ))}
-          </div>
-          <input className="msg" placeholder="What changed? (optional)" value={message} onChange={(e) => setMessage(e.target.value)} />
+          <Choice label={t.view} labelLang={lang} options={VIEWS} value={view} onChange={setView} />
+          <input className="msg" aria-label={t.message} lang={lang} placeholder="What changed? (optional)" value={message} onChange={(e) => setMessage(e.target.value)} />
           <button className="primary" disabled={!dirty || save.isPending} onClick={doSave} title="Ctrl/⌘ S">
             {save.isPending ? 'Saving…' : 'Save'}
           </button>
@@ -152,7 +168,7 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
       </div>
 
       {conflict && (
-        <div className="card notice warn">
+        <div className="card notice warn" role="alert">
           <b>Changed elsewhere.</b> {conflict}
           <div className="row gap-s">
             <button onClick={reload}>Load theirs (drop mine)</button>
@@ -162,7 +178,7 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
           </div>
         </div>
       )}
-      {save.error && !conflict && <div className="error">{save.error.message}</div>}
+      {save.error && !conflict && <ErrorText>{save.error.message}</ErrorText>}
 
       <div className={'ws-body view-' + view}>
         {view !== 'sim' && (
@@ -180,14 +196,8 @@ function Workspace({ program, onSaved }: { program: ProgramDetail; onSaved: (p: 
         )}
         {view === 'code' && (
           <aside className="ws-side">
-            <div className="tabs">
-              {(['check', 'versions', 'share', 'details'] as Tab[]).map((t) => (
-                <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-                  {t[0].toUpperCase() + t.slice(1)}
-                </button>
-              ))}
-            </div>
-            <div className="tab-body">
+            <Tabs className="tabs" label={t.panels} labelLang={lang} tabs={TABS} value={tab} onChange={setTab} panel="program-panel" />
+            <div className="tab-body" id="program-panel" role="tabpanel" aria-labelledby={tabId('program-panel', tab)}>
               {tab === 'check' && <ReportPanel report={report} checking={checking} onLine={(line) => setJump({ line, n: Date.now() })} />}
               {tab === 'versions' && (
                 <Versions
@@ -239,7 +249,7 @@ function Versions({
   if (versions.isLoading) return <div className="panel-empty">Loading…</div>;
   return (
     <div>
-      {restore.error && <div className="error">{restore.error.message}</div>}
+      {restore.error && <ErrorText>{restore.error.message}</ErrorText>}
       <ul className="versions">
         {versions.data?.map((v) => (
           <li key={v.version} className={v.version === current ? 'current' : ''}>
@@ -307,7 +317,7 @@ function Shares({ programId, version }: { programId: string; version: number }) 
           Create link
         </button>
       </div>
-      {create.error && <div className="error">{create.error.message}</div>}
+      {create.error && <ErrorText>{create.error.message}</ErrorText>}
       <ul className="versions">
         {shares.data?.map((s) => {
           const live = !s.revoked_at && !(s.expires_at && s.expires_at < new Date().toISOString());
@@ -397,8 +407,10 @@ function Details({ program, version }: { program: ProgramDetail; version: number
       <button onClick={() => update.mutate()} disabled={update.isPending}>
         Apply
       </button>
-      {update.error && <div className="error">{update.error.message}</div>}
-      {update.isSuccess && <div className="muted small">Saved as {nameRef.current}.</div>}
+      {update.error && <ErrorText>{update.error.message}</ErrorText>}
+      <div className="muted small" role="status">
+        {update.isSuccess && <>Saved as {nameRef.current}.</>}
+      </div>
 
       <hr />
       <div className="row gap-s wrap">

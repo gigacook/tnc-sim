@@ -1,4 +1,5 @@
-// What the Business shell (/work) says: the edge menu and its status line. Swedish first; the language follows
+// What the Business shell (/work) says: the edge menu and its status line, and what the signed-in pages say to a screen
+// reader and in the browser tab (those pages' own text is English). Swedish first; the language follows
 // tnc.settings.v1, which the simulator's own settings panel writes. Plain TypeScript so it runs under `node --test`.
 import type { Lang } from './bridge.ts';
 
@@ -22,6 +23,30 @@ const sv = {
   noServerWhy: 'Servern svarar inte på /api/v1. Biblioteket, verktygstabellerna och kontona behöver den.',
   noServerGo: 'Öppna maskinen',
   onScreen: (n: string, m: string) => `På skärmen: ${n} · TNC ${m}`,
+  // accessibility (lane A11YWEB): page names, names of fields and groups, the sign-in error
+  trash: 'Papperskorg',
+  signUp: 'Skapa konto',
+  wrongLogin: 'Fel e-post eller lösenord.',
+  actions: 'Åtgärder',
+  editor: 'NC-program',
+  view: 'Vy',
+  panels: 'Kontroll, versioner, delning och uppgifter',
+  machine: 'Maskin',
+  newMachine: 'Maskin för det nya programmet',
+  importMachine: 'Maskin för vanliga .H-filer',
+  toolNumber: 'Verktygsnummer',
+  toolName: 'Namn',
+  toolLength: 'Längd i mm',
+  toolRadius: 'Radie i mm',
+  remove: (n: string) => `Ta bort ${n}`,
+  search: 'Sök i program',
+  close: 'Stäng',
+  message: 'Vad ändrades? (valfritt)',
+  programName: 'Programmets namn',
+  email: 'E-post',
+  personName: 'Namn',
+  password: 'Lösenord, minst 8 tecken',
+  shareGone: 'Länken fungerar inte',
 };
 
 const en: typeof sv = {
@@ -44,6 +69,30 @@ const en: typeof sv = {
   noServerWhy: 'The server does not answer at /api/v1. The library, tool tables and accounts need it.',
   noServerGo: 'Open the machine',
   onScreen: (n, m) => `On screen: ${n} · TNC ${m}`,
+  // accessibility (lane A11YWEB)
+  trash: 'Trash',
+  signUp: 'Create an account',
+  wrongLogin: 'Wrong e-mail or password.',
+  actions: 'Actions',
+  editor: 'NC program',
+  view: 'View',
+  panels: 'Check, versions, sharing and details',
+  machine: 'Machine',
+  newMachine: 'Machine for the new program',
+  importMachine: 'Machine for plain .H files',
+  toolNumber: 'Tool number',
+  toolName: 'Name',
+  toolLength: 'Length in mm',
+  toolRadius: 'Radius in mm',
+  remove: (n) => `Remove ${n}`,
+  search: 'Search programs',
+  close: 'Close',
+  message: 'What changed? (optional)',
+  programName: 'Name of the program',
+  email: 'E-mail',
+  personName: 'Name',
+  password: 'Password, 8 or more characters',
+  shareGone: 'Link not available',
 };
 
 const sr: typeof sv = {
@@ -66,6 +115,30 @@ const sr: typeof sv = {
   noServerWhy: 'Server ne odgovara na /api/v1. Biblioteka, tabele alata i nalozi zavise od njega.',
   noServerGo: 'Otvori mašinu',
   onScreen: (n, m) => `Na ekranu: ${n} · TNC ${m}`,
+  // accessibility (lane A11YWEB)
+  trash: 'Korpa',
+  signUp: 'Novi nalog',
+  wrongLogin: 'Pogrešna e-pošta ili lozinka.',
+  actions: 'Radnje',
+  editor: 'NC program',
+  view: 'Prikaz',
+  panels: 'Provera, verzije, deljenje i podaci',
+  machine: 'Mašina',
+  newMachine: 'Mašina za novi program',
+  importMachine: 'Mašina za obične .H fajlove',
+  toolNumber: 'Broj alata',
+  toolName: 'Naziv',
+  toolLength: 'Dužina u mm',
+  toolRadius: 'Poluprečnik u mm',
+  remove: (n) => `Ukloni ${n}`,
+  search: 'Pretraga programa',
+  close: 'Zatvori',
+  message: 'Šta je promenjeno? (nije obavezno)',
+  programName: 'Naziv programa',
+  email: 'E-pošta',
+  personName: 'Ime',
+  password: 'Lozinka, najmanje 8 znakova',
+  shareGone: 'Link ne radi',
 };
 
 /** Every table by language. Swedish is the reference: tests/play/strings.test.ts fails when another one lacks a key. */

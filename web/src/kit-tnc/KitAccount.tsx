@@ -7,17 +7,24 @@ import type { KitMode } from './accounts';
 import { sharedKit } from './follow-plan';
 import { mountAccount } from './mount-account';
 import { tncFooter } from './pages';
-import { KIT_STRINGS, pageLang } from './strings';
+import { KIT_STRINGS } from './strings';
 import { SITE_URL } from './site';
 import { FOOTER_CSS } from '../kit/footer/footer';
+import { htmlLang } from '../lib/bridge';
+import { useArrival, useHtmlLang, usePageName } from '../lib/page';
+import { browserStore, readSettings } from '../lib/settings';
 import './brand-scoped.css';
 import './kit-account.css';
 
 export function KitAccount() {
   const host = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
-  const lang = pageLang();
+  // the language chosen in the simulator or in Play, as on every page of the shell
+  const [lang] = useState(() => readSettings(browserStore()).lang);
   const t = KIT_STRINGS[lang];
+  useHtmlLang(htmlLang(lang));
+  usePageName(t.account);
+  const { main } = useArrival('/konto');
   const kitLang = lang === 'sv' ? 'sv' : 'en'; // the kit speaks sv and en
   const [state, setState] = useState<'wait' | KitMode | 'error'>('wait');
   useEffect(() => {
@@ -49,17 +56,18 @@ export function KitAccount() {
   }, [kitLang]);
   return (
     <div className="kit-scope kit-account-page" data-theme="dark" data-mode={state}>
-      <main className="kit-account-main">
+      <main className="kit-account-main" ref={main} tabIndex={-1} aria-label={t.account}>
         <p>
           <Link className="gc-btn gc-btn--plain" to="/work">{t.back}</Link>
         </p>
         <h1>{t.account}</h1>
+        {t.note && <p>{t.note}</p>}
         {state === 'wait' && <p role="status">{t.loading}</p>}
         {state === 'error' && <p role="alert">{t.noJs}</p>}
-        <div ref={host} />
+        <div ref={host} lang={kitLang} />
       </main>
       <style>{FOOTER_CSS}</style>
-      <div ref={foot} />
+      <div ref={foot} lang={kitLang} />
     </div>
   );
 }

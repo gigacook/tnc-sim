@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ago } from '../lib/format';
+import { usePageName, words } from '../lib/page';
+import { Choice } from '../components/Choice';
+import { ErrorText } from '../components/ErrorText';
 import type { Machine, Tool } from '../lib/types';
 
 const HOLDERS = ['ISO50', 'SK40'];
@@ -12,6 +15,8 @@ export function Tools() {
   const { info } = useAuth();
   const machines = info?.machines ?? ['426', '430'];
   const [machine, setMachine] = useState<Machine>('426');
+  const { t: text, lang } = words();
+  usePageName(text.tools);
   const qc = useQueryClient();
   const table = useQuery({ queryKey: ['tools', machine], queryFn: () => api.tools(machine) });
   const [rows, setRows] = useState<Tool[]>([]);
@@ -40,14 +45,8 @@ export function Tools() {
   return (
     <div className="page narrow">
       <div className="toolbar">
-        <h2>Tool tables</h2>
-        <div className="seg">
-          {machines.map((m) => (
-            <button key={m} className={m === machine ? 'on' : ''} onClick={() => setMachine(m)}>
-              TNC {m}
-            </button>
-          ))}
-        </div>
+        <h1>Tool tables</h1>
+        <Choice label={text.machine} labelLang={lang} options={machines.map((m) => ({ id: m, text: `TNC ${m}` }))} value={machine} onChange={setMachine} />
       </div>
       <p className="muted">
         Your tools replace the built-in ones with the same number when programs are checked and simulated. L = 0 means the length is unknown (the holder
@@ -57,7 +56,7 @@ export function Tools() {
       {table.isLoading ? (
         <div className="panel-empty">Loading…</div>
       ) : table.error ? (
-        <div className="error">{table.error.message}</div>
+        <ErrorText>{table.error.message}</ErrorText>
       ) : (
         <>
           <div className="row gap-s wrap">
@@ -93,8 +92,8 @@ export function Tools() {
               }}
             />
           </div>
-          {(save.error || upload.error) && <div className="error">{(save.error || upload.error)!.message}</div>}
-          {dup.size > 0 && <div className="error">Tool numbers used twice: {[...dup].join(', ')}</div>}
+          {(save.error || upload.error) && <ErrorText>{(save.error || upload.error)!.message}</ErrorText>}
+          {dup.size > 0 && <ErrorText>Tool numbers used twice: {[...dup].join(', ')}</ErrorText>}
 
           <table className="grid tools">
             <thead>
@@ -103,7 +102,11 @@ export function Tools() {
                 <th>Name</th>
                 <th>L (mm)</th>
                 <th>R (mm)</th>
-                <th />
+                <th>
+                  <span className="sr-only" lang={lang}>
+                    {text.actions}
+                  </span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -117,19 +120,19 @@ export function Tools() {
               {rows.map((t, i) => (
                 <tr key={i} className={dup.has(t.t) ? 'bad-row' : ''}>
                   <td>
-                    <input type="number" min={0} max={32767} value={t.t} onChange={(e) => setRow(i, { t: +e.target.value })} />
+                    <input aria-label={`T${t.t} ${text.toolNumber}`} lang={lang} type="number" min={0} max={32767} value={t.t} onChange={(e) => setRow(i, { t: +e.target.value })} />
                   </td>
                   <td>
-                    <input value={t.name} maxLength={16} onChange={(e) => setRow(i, { name: e.target.value.toUpperCase() })} />
+                    <input aria-label={`T${t.t} ${text.toolName}`} lang={lang} value={t.name} maxLength={16} onChange={(e) => setRow(i, { name: e.target.value.toUpperCase() })} />
                   </td>
                   <td>
-                    <input type="number" step="0.001" value={t.l} onChange={(e) => setRow(i, { l: +e.target.value })} />
+                    <input aria-label={`T${t.t} ${text.toolLength}`} lang={lang} type="number" step="0.001" value={t.l} onChange={(e) => setRow(i, { l: +e.target.value })} />
                   </td>
                   <td>
-                    <input type="number" step="0.001" min={0} value={t.r} onChange={(e) => setRow(i, { r: +e.target.value })} />
+                    <input aria-label={`T${t.t} ${text.toolRadius}`} lang={lang} type="number" step="0.001" min={0} value={t.r} onChange={(e) => setRow(i, { r: +e.target.value })} />
                   </td>
                   <td>
-                    <button className="ghost small danger" onClick={() => setRows((r) => r.filter((_, n) => n !== i))} aria-label="Remove">
+                    <button type="button" className="ghost small danger" onClick={() => setRows((r) => r.filter((_, n) => n !== i))} aria-label={text.remove(`T${t.t}`)} lang={lang}>
                       ×
                     </button>
                   </td>
@@ -138,7 +141,7 @@ export function Tools() {
             </tbody>
           </table>
 
-          <button className="link" onClick={() => setShowBuiltin(!showBuiltin)}>
+          <button type="button" className="link" aria-expanded={showBuiltin} onClick={() => setShowBuiltin(!showBuiltin)}>
             {showBuiltin ? 'Hide' : 'Show'} the built-in table ({table.data?.builtin.length ?? 0})
           </button>
           {showBuiltin && (
