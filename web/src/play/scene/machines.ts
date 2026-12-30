@@ -329,8 +329,8 @@ export function buildDmc125(k: Kit, parent: THREE.Object3D, x: number, z: number
       col.position.x = cur.x;
       ram.position.z = 0.2 + cur.y;
       slide.position.y = -0.1 + cur.z;
-      // B+ tips the tool toward X+, A+ toward Y+ (away from the operator), as on the 430 profile
-      yokeB.rotation.z = cur.b;
+      // B- tips the tool toward X+, A+ toward Y+ (away from the operator), as on the 430 profile (sim/machines.js)
+      yokeB.rotation.z = -cur.b;
       cartA.rotation.x = cur.a;
       door.position.x = 0.25 - cur.door * 1.2;
       tool.set(d, dt);

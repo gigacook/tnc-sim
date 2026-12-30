@@ -6,7 +6,7 @@
 
    TNC 430: the operator's machine, from its machine-parameter list (vertical, A/B swivel head).
    Head: B (outer, near the body) carries A (inner, holds the spindle); at A0 B0 the tool points to Z-;
-   A+ tilts the tip to Y+, B+ to X+; A-90 B0 = horizontal. Pivots ~250 mm (operator's estimate).
+   A+ tilts the tip to Y+, B- to X+ (the operator's drawing: A-90 B0 = tool to Y-, A0 B-90 = tool to X+; placeholder HB1). Pivots ~250 mm (operator's estimate).
    sMax 3000: the operator's figure (MP 3515 lists 2500 for gear 2).
    mp7420: MP 7420 (SL cycles 21-24), the machine's %01000: channel and rough-out at each infeed depth in turn.
    Missing (the "426" default) = 0.
