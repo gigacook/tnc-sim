@@ -70,6 +70,8 @@ export type AppMessage =
   | { type: 'tnc:inspect'; panel: InspectPanel }
   /** the account kit's plan (kit-tnc/plan.ts): paid = fast forward, jump to a block, the tool changer; free = the old machine */
   | { type: 'tnc:plan'; paid: boolean }
+  /** a key pressed out here that the simulator can use (lib/sim-keys.ts) */
+  | { type: 'tnc:key'; key: string; code: string; shift?: boolean; ctrl?: boolean; meta?: boolean; repeat?: boolean }
   | { type: 'tnc:tools:get'; id: string }
   | { type: 'tnc:tools:set'; tools: BridgeTool[] };
 

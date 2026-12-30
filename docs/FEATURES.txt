@@ -420,6 +420,11 @@ WORKSPACE (sim-shell.html, ui.js, settings.js, i18n.js):
     Status is never colour alone (symbols on alarms, checks, rows, toggles).
   - TAB opens the raw editor only while no control has the focus; from a
     focused control it moves the focus (was a keyboard trap).
+  - Shortcuts act wherever the last mouse click was: a control that was only
+    clicked keeps no key, one reached with TAB keeps its own keys, a text
+    field keeps all. The same in the web and desktop app, also while the
+    focus is outside the simulator's frame (tests/ui/keys.mjs,
+    tests/e2e/keys-host.mjs). Swedish and Serbian keyboards, numpad.
 
 BRIDGE v2 (bridge.js; contract in docs/BUILD_STATE.md; tests/bridge.js):
   - Active in a same-origin iframe with or without a server; the server part

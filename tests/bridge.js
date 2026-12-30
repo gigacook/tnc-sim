@@ -284,6 +284,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(250);
     ok((await insp()).open === false, 'tnc:inspect with an unknown or missing panel is dropped (the inspector stays closed)', JSON.stringify(await insp()));
 
+    /* tnc:key: a key pressed outside the frame does what it does inside (more in tests/e2e/keys-host.mjs) */
+    const modeNow = () => frame.evaluate(() => TNC_UI.state.mode);
+    await send(page, { type: 'tnc:key', key: '3', code: 'Digit3' }); await sleep(200); const m3 = await modeNow();
+    await send(page, { type: 'tnc:key', key: '2', code: 'Digit2' }); await sleep(200); const m2 = await modeNow();
+    ok(m3 === 'single' && m2 === 'test', 'tnc:key 3 and 2 choose SINGLE-BLOCK and TEST RUN', m3 + ' ' + m2);
+
     /* ================= malformed and unknown messages are dropped ================= */
     const before = await sim(frame), eB = await engine();
     n = await mark(page);
@@ -293,6 +299,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       { type: 'tnc:present', lang: 'de' }, { type: 'tnc:present', skin: 'auto' }, { type: 'tnc:present', sound: 'on' }, { type: 'tnc:present', env: 'cold-steel', quality: 'ultra' },
       { type: 'tnc:tools:set', tools: 'all' }, { type: 'tnc:tools:set', tools: [{ t: '4', l: 1, r: 1 }] }, { type: 'tnc:tools:set', tools: [{ t: 4, l: 1, r: -1 }] }, { type: 'tnc:tools:set', tools: [null] }, { type: 'tnc:tools:get' },
       { type: 'tnc:open', text: 5 }, { type: 'tnc:open', name: 'X', text: 'BEGIN PGM X MM\nEND PGM X MM', machine: 'lathe' }, { type: 'tnc:open', name: 'X', text: 'BEGIN PGM X MM\nEND PGM X MM', tools: [{ t: 'x' }] },
+      { type: 'tnc:key', key: ' ' }, { type: 'tnc:key', key: 3, code: 'Digit3' }, { type: 'tnc:key', key: '', code: 'Space' }, { type: 'tnc:key', key: ' ', code: 'Space', ctrl: 1 },
       { type: 'tnc:hello', v: 3 }, { type: 'tnc:hello' }, { type: 'tnc:nope' }, { type: 'constructor' }, { type: 'toString' }, { type: 42 }, {}, 'tnc:exec', 42, null, [], [{ type: 'tnc:exec', cmd: 'start' }]
     ];
     for (const m of bad) await send(page, m);

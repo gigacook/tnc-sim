@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createBridge, htmlLang, LANG_NAMES, LANGS, type Bridge, type BridgeLevel, type CameraView, type InspectPanel, type Present, type SimState } from '../lib/bridge';
 import { browserStore, type Settings } from '../lib/settings';
+import { useSimKeys } from '../lib/sim-keys';
 import { actionsFor, TARGET_IDS, type Action, type TargetId } from './game/actions';
 import { applyEquipped, CuttingClock, lockOf, newGame, oilLevel, rackTool, step, STATION_IDS, STATION_MACHINE, type Effect, type Game, type GameEvent, type StationId } from './game/machine';
 import { fromSave, loadPrefs, loadSave, parseSave, storePrefs, storeSave, toSave, type Prefs } from './game/save';
@@ -273,6 +274,9 @@ export function Shop({ settings, change, reduced, t, simLang }: Props) {
     document.addEventListener('visibilitychange', apply);
     return () => document.removeEventListener('visibilitychange', apply);
   }, [mode, liveCompare, settings.quality]);
+
+  // in the machine view the keys are the control's, also when nothing in the frame has the focus
+  useSimKeys(frame, mode === 'machine');
 
   // The focus follows the view, after the change is on screen: into the simulator when its control opens, back to
   // the floor when it closes. (The side being left is inert until then, and an inert element cannot take the focus.)
