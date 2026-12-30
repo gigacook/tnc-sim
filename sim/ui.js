@@ -310,7 +310,11 @@ let world=null, partRoot=null, toolRoot=null, rig=null, stockH=null;
 let gStock=null, gSkirt=null, gFloor=null, gPath=null, gTool=null, toolCutter=null, toolHolder=null, curToolT=null;
 let HM=null, NX=0, NY=0, DX=0, DY=0, ST=null, hmDirty=false, CO=null, gGrid=null;
 
-function disposeTree(o){ if(!o) return; o.parent&&o.parent.remove(o);
+/* three.js throws a shader program away with the last material that uses it, and the next frame then links the same one again
+   (100 ms for a rebuilt scene). Counted as used once more, a program stays: there are only a few dozen different ones. */
+const kept=new WeakSet();
+function keepPrograms(){ (renderer.info.programs||[]).forEach(p=>{ if(!kept.has(p)){ kept.add(p); p.usedTimes++; } }); }
+function disposeTree(o){ if(!o) return; keepPrograms(); o.parent&&o.parent.remove(o);
   o.traverse(c=>{ c.geometry&&c.geometry.dispose();
     const ms=Array.isArray(c.material)?c.material:(c.material?[c.material]:[]); ms.forEach(m=>{ m.map&&m.map.dispose(); m.dispose(); }); }); }
 
@@ -364,7 +368,7 @@ const curR=()=>{ const e=toolEntry(curToolT); return e?+e.r:0; };
 /* ---------- tool: real geometry from tools3d.js when available ---------- */
 function setTool(t){
   if(t===curToolT && gTool) return;
-  if(gTool){ if(window.TNC_TOOLS3D&&TNC_TOOLS3D.dispose) TNC_TOOLS3D.dispose(gTool); disposeTree(gTool); }
+  if(gTool){ keepPrograms(); if(window.TNC_TOOLS3D&&TNC_TOOLS3D.dispose) TNC_TOOLS3D.dispose(gTool); disposeTree(gTool); }
   if(window.TNC_TOOLS3D&&TNC_TOOLS3D.setHolder) TNC_TOOLS3D.setHolder(mset().holderType);
   const A=window.TNC_TOOLS3D&&TNC_TOOLS3D.holderStack?TNC_TOOLS3D.holderStack():100;
   curToolT=t; const e0=toolEntry(t), e=e0&&!(e0.l>0)?Object.assign({},e0,{l:A+Math.max(30,e0.r*7)}):e0;   // L=0: holder A + a typical stick-out, drawn only
