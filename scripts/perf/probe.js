@@ -141,7 +141,11 @@
     if (S.speed !== o.speed) click('#spd [data-s="' + o.speed + '"]');
     U.exec('reset');
     $('fxmenu').open = !!o.menu;
-    if (o.cursor) $('plist').children[Math.min(o.cursor, $('plist').children.length - 1)].click();
+    if (o.cursor) {
+      const i = Math.min(o.cursor, S.res.blocks.length - 1), row = () => $('plist').querySelector('[data-i="' + i + '"]'), c = $('crt');
+      if (!row()) { c.scrollTop = c.scrollHeight * i / S.res.blocks.length; c.dispatchEvent(new Event('scroll')); }   // a long listing has rows only in sight
+      row().click();
+    }
     if (o.at) { const s = $('scrub'); s.value = Math.round(o.at * 1000); s.dispatchEvent(new Event('input', { bubbles: true })); }
     if (o.click) [].concat(o.click).forEach((s) => { if (!click(s)) throw new Error('nothing to click: ' + s); });
     if (document.activeElement && document.activeElement !== document.body && !S.editing && !S.wiz) document.activeElement.blur();
