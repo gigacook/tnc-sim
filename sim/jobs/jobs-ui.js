@@ -384,13 +384,15 @@ var TNC_JOBS_UI = (function () {
   function goUnit(i) { if (!job || !JOBS.canOpen(st, i)) return; st.unit = i; save(); renderBar(); renderSheet(); }
   function paid() { return !window.TNC_TIER || TNC_TIER.paid(); }
   function TT(k) { return window.TNC_I18N ? TNC_I18N.t(k) : k; }
+  /* the verdict on the program as it runs on the screen: block skip ON leaves the "/" blocks out of both */
+  function verdict(text) { return JOBS.judge(job, st.unit, text, seedOf(), { blockSkip: !!(window.TNC_SETTINGS && TNC_SETTINGS.get('skip')) }); }
   function run() {
     if (!job || !ui) return;
     if (waiting && !paid()) { ui.say(TT('tier.speed')); return; }
     if (waiting) return finish();
     ensureProgram();
     let text = ui.program.text; st.text = text;
-    pending = JOBS.judge(job, st.unit, text, seedOf());
+    pending = verdict(text);
     ui.modal(null);
     if (pending.errors.length) return finish();
     waiting = true; sawRun = false; renderBar();
@@ -425,7 +427,7 @@ var TNC_JOBS_UI = (function () {
     });
     let relabel = function () { if (tab) tab.textContent = S('tab'); if (job) { renderBar(); if (!modal.hidden) renderSheet(); } };
     ui.on('ready', relabel);
-    try { if (window.TNC_SETTINGS && TNC_SETTINGS.on) TNC_SETTINGS.on(function () { setTimeout(relabel, 0); }); } catch (e) {}
+    try { if (window.TNC_SETTINGS && TNC_SETTINGS.on) TNC_SETTINGS.on((keys) => { if (waiting && keys.includes('skip')) pending = verdict(st.text); setTimeout(relabel, 0); }); } catch {}
     ui.on('program', function (ev) { if (job && ev && ev.name !== job.programName + '.H' && !waiting) { /* another program was opened: the job waits in its bar */ renderBar(); } });
   });
 

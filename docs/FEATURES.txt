@@ -1,5 +1,34 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
-Updated 2026-12-17
+Updated 2026-12-30
+
+2026-12-30: RUN CONTROL, Q PARAMETERS, REPEATS (sim/ui.js).
+  - Q line above the 3-D view in TEST, SINGLE-BLOCK and FULL-RUN: every Q
+    parameter the program uses with its value where the run stands, and the
+    tool's own, named: radius Q108 (R + DR), axis Q109, length Q114 (p. 386).
+    It follows the run, the slider, RESET and single block like the position
+    display; what the current block assigned is marked. "--" = nothing
+    assigned yet in this run. Two rows, more scroll inside. The control itself shows one Q at a time (Q key,
+    manual p. 366): this line is the simulator's own aid, not a TNC screen.
+    Not in it: the input values of the cycles from 200 up (Q200=...), which
+    the engine does not report as assignments.
+  - CALL LBL n REP x/y in the listing counts down as it runs: the number
+    behind the slash is the repeats left (p. 344). RESET brings the
+    programmed text back.
+  - After each NC START in SINGLE-BLOCK a screen reader hears the block that
+    ran, its count and what it assigned; during a run only the run state.
+  - SINGLE-BLOCK: each NC START runs exactly the highlighted block, in
+    repeats, jumps and subprograms too, and after a crash stop. Choosing
+    SINGLE-BLOCK during a run stops it at the end of the current block.
+  - RESET, from any state: time 0, the whole blank, tool and position
+    display at the start, alarms gone, block 0. The slider and the arrow
+    keys move the highlighted block with the machine.
+  - BLOCK SKIP (p. 415): soft key and "/" in the three run modes; the state
+    is in the status bar and the view, skipped blocks are struck through,
+    the choice is kept. A job is judged with the same setting.
+  - Vice: Auto, On, Off (see SIMULATOR / MATERIAL).
+  - The fitted views keep a small part readable under a long tool, with the
+    labels beside it.
+  Tests: node tests/ui/run-control.mjs.
 
 2026-12-21: PERSONAL CODE (sim/unlock.js; web/src/kit-tnc/unlock-link.ts). A
 personal code gives the full (paid) simulator on one browser, wherever it runs:
@@ -125,7 +154,7 @@ INTERPRETER:
   - Optional block skip (p. 415): blocks that begin with "/" parse in the
     control's listing form "/20  STOP" and as "20 /STOP"; the listing keeps
     the slash. They run (skip off) unless the engine option block_skip is on;
-    TOOL DEF always runs. No soft key for it in the simulator yet.
+    TOOL DEF always runs. In the simulator: the BLOCK SKIP soft key and "/".
   - Cycles: 1, 2, 3, 4, 5, 17, 18 (old-style); 7, 8, 9, 10, 11, 19, 26, 32, 247
     (non-motion: datum shift, mirror, rotation, scaling, working plane, scaling
     per axis, tolerance, datum point); 12 (program call); 13 (accepted, the
@@ -182,10 +211,13 @@ SIMULATOR / MATERIAL (engine: stock.rs, sim.rs):
     every feed move, including a tilted tool; scrubbing backwards rebuilds
     the blank; removed volume integrated from the height field. No
     undercuts (height field limitation).
-  - Standard vice, on by default: 160 mm jaws on the Y faces, gripping the
-    bottom of the blank. Toggle under Effects & view. Crash checks:
+  - Standard vice: 160 mm jaws on the Y faces, gripping the bottom of the
+    blank. Under Effects & view: Auto (the default), On, Off. Crash checks:
     "TOOL INTO THE VICE" / "HOLDER HITS THE VICE". Dimensions are a
-    standard guess, not the operator's actual vice.
+    standard guess, not the operator's actual vice, so Auto never stops a
+    program for it: when the path runs through the jaws, the part is shown
+    on the fixture plate, the vice is not checked and one note says so. On:
+    always drawn and checked. Off: the fixture plate. A job keeps its vice.
   - Four operating modes as on the control (PRG EDIT, TEST, SINGLE-BLOCK,
     FULL-RUN), each with its own soft-key row; run comparison (reference A
     vs. current run: cycle time, feed/rapid path, moves, min Z, volume).
