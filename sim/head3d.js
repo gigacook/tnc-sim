@@ -15,7 +15,8 @@
 
    The part always stays in sight: where a body would cover the blank, that piece of the body is not drawn (a test per pixel
    of the ray from the eye to the blank's box), in every view and at every angle.
-   The "Tool holder" setting (holderview.js) applies to the head too: shown, hidden or a thin outline.
+   The "Tool holder" setting (holderview.js) applies to the head too: shown or hidden; as an
+   outline only the spindle nose is drawn, the bodies would run lines across the whole view.
    ============================================================ */
 (function () {
   'use strict';
@@ -75,6 +76,7 @@
     A.add(mesh('head-a-body', cast(aw, top + low, ad, 0.12 * ub), mats.a, 0, 0, (top - low) / 2));
     A.add(mesh('head-nose', new THREE.CylinderGeometry(FACE_R - 4, FACE_R, FACE_H, 40).rotateX(-Math.PI / 2), mats.nose, 0, 0, -h.pivotA + FACE_H / 2));
 
+    head.traverse(function (o) { if (o.isMesh && o.name !== 'head-nose') o.userData.tncNoOutline = true; });
     return { h: h, side: side, head: head, B: B, A: A, mats: mats, blank: blank,
       spotsB: spots(bw, bd, bh, side), spotsA: spots(aw, ad, top + low, side), low: low,
       boxB: box(-bw / 2, -bd / 2, -bh / 2, bw / 2, bd / 2, bh / 2), boxA: box(-aw / 2, -ad / 2, -low, aw / 2, ad / 2, top) };
@@ -160,8 +162,8 @@
       if (!callouts) return;
       rig.head.updateMatrixWorld(true); toA.copy(rig.A.matrixWorld).invert(); toB.copy(rig.B.matrixWorld).invert();
       for (i = 0; i < bodies.length; i++) {
-        b = bodies[i]; ok = drawn !== 'none' && good(b, b.item.anchor);
-        for (k = 0; !ok && drawn !== 'none' && k < b.spots.length; k++) if (good(b, b.spots[k])) { b.item.anchor = b.spots[k]; ok = true; }
+        b = bodies[i]; ok = drawn === 'solid' && good(b, b.item.anchor);
+        for (k = 0; !ok && drawn === 'solid' && k < b.spots.length; k++) if (good(b, b.spots[k])) { b.item.anchor = b.spots[k]; ok = true; }
         b.item.visible = ok;
       }
     }
@@ -182,7 +184,7 @@
     ui.on('tick', function () {
       if (!on || !tool) return;
       pose();
-      if (window.TNC_HOLDERVIEW) drawn = TNC_HOLDERVIEW.apply(rig.head, SET ? SET.get('holder') : 'show', THREE);
+      if (window.TNC_HOLDERVIEW) drawn = TNC_HOLDERVIEW.apply(rig.head, SET ? SET.get('holder') : 'hide', THREE);
       if (ui.state.labels) aim();
     });
   });

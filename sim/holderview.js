@@ -1,12 +1,12 @@
 /* ============================================================
    TNC_HOLDERVIEW — hide the tool holder (P3 part 3). Presentation only.
-   The setting `holder` (settings.js): 'show' (default) | 'hide' | 'outline'. The holder is not drawn ('hide') or drawn
+   The setting `holder` (settings.js): 'hide' (default) | 'show' | 'outline'. The holder is not drawn ('hide') or drawn
    as a thin outline ('outline') ALWAYS: running, stopped, single block and test run alike, so a person who chose
    "no holder" never sees it come back (until 2026-12-21 it came back whenever the program stopped).
    The crash check never looks here: the engine checks the holder (codes HOLDER and VICE_HOLDER in
    server/crates/tnc-core/src/sim.rs) from the tool table and the holder size, drawn or not.
    ui.js calls apply() once per frame (and hides the holder's label with it), cycles the setting with the O key and
-   shows it as the "Tool holder" choice under the 3-D view and in Settings, Look.
+   shows it as the "Tool holder" choice in Settings, View and effects.
    ============================================================ */
 var TNC_HOLDERVIEW = (function () {
   'use strict';
@@ -22,10 +22,11 @@ var TNC_HOLDERVIEW = (function () {
   function outlines(holder, THREE) {
     if (holder.userData.tncOutline) return holder.userData.tncOutline;
     var made = [];
-    var mat = new THREE.LineBasicMaterial({ color: 0xa596ff, transparent: true, opacity: 0.7, depthTest: true });
+    var mat = new THREE.LineBasicMaterial({ color: 0xa596ff, transparent: true, opacity: 0.4, depthTest: true });   // quiet: the cut is the picture
     holder.traverse(function (o) {
       if (!o.isMesh || !o.geometry) return;
-      var line = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), mat);
+      if (o.userData.tncNoOutline) { made.push({ mesh: o, line: null }); return; }      // too big for a wire drawing (the bodies of the swivel head): its lines would cross the whole view
+      var line = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), mat);
       line.name = 'holder-outline';
       line.visible = false;
       line.raycast = function () {};
@@ -45,7 +46,7 @@ var TNC_HOLDERVIEW = (function () {
     holder.visible = s !== 'none';
     var lines = s === 'outline' || holder.userData.tncOutline ? outlines(holder, THREE || window.THREE) : [];
     lines.forEach(function (x) {
-      x.line.visible = s === 'outline';
+      if (x.line) x.line.visible = s === 'outline';
       /* an outline only: the mesh itself is not drawn, its children (the outline) are */
       if (x.mesh.material) {
         (Array.isArray(x.mesh.material) ? x.mesh.material : [x.mesh.material]).forEach(function (m) {

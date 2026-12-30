@@ -1,13 +1,13 @@
 /* ==========================================================================
  * TNC 426 simulator  --  hand.js
- * The free tier's tool change by hand (P3 part 2, "the old machine"): when a run reaches a tool change, the
+ * The tool change by hand, a setting (Settings, Machine and tools; off by default, in every plan): when a run reaches a tool change, the
  * machine stops in feed hold and you do what Play has you do in the workshop: open the door, stop and lock out
  * the machine, take the wrench, loosen and take out the tool, hang it back, take the new holder from the rack,
  * fit it, clamp it, unlock, close the door. Then the run goes on.
  *
  * Not a second walk: the rules, the action list and every sentence are Play's own (web/src/play/game/machine.ts
  * step, actions.ts actionsFor, strings.ts), bundled by build.py as window.TNC_PLAYWALK. The rack holds this
- * machine's tool table (Play's step takes the rack as an argument). Paid: the tool changer, nothing here runs.
+ * machine's tool table (Play's step takes the rack as an argument). Setting off: the tool changer, nothing here runs.
  *
  *   TNC_HAND.open({tool, from, machine, label, tools}, done)   tool/from: tool numbers; tools: [{t,name,l,r}]
  *   TNC_HAND.isOpen()   TNC_HAND.act(id[, arg])  (one action by its Play id; what a click does)
@@ -40,7 +40,7 @@
   var modal = document.createElement('div');
   modal.className = 'modal'; modal.id = 'm-hand'; modal.hidden = true;
   modal.innerHTML = '<div class="mcard sm" role="dialog" aria-modal="true" aria-labelledby="m-hand-t">' +
-    '<div class="mhead"><span class="mt" id="m-hand-t"></span><button class="x" type="button" data-close><span id="hd-close"></span> <small aria-hidden="true">ESC</small></button></div>' +
+    '<div class="mhead"><span class="mt" id="m-hand-t"></span>' + TNC_PARTS.closeButton('hd-close') + '</div>' +
     '<p class="hd-say" id="hd-say" role="status" aria-live="polite"></p><div class="mbody" id="hd-body"></div></div>';
   document.body.appendChild(modal);
 
@@ -84,7 +84,7 @@
     document.getElementById('hd-close').textContent = T('btn.close');
     document.getElementById('hd-say').textContent = cur.said || '';   // outside the redrawn body: a live region that stays
     document.getElementById('hd-body').innerHTML =
-      '<p class="hd-line" data-tier-line>' + esc(T('hand.line')) + '</p>' +
+      '<p class="hd-line">' + esc(T('hand.line')) + ' <button type="button" class="cbtn" id="hd-off">' + esc(T('hand.off')) + '</button></p>' +
       '<p class="hd-goal">' + esc(T('hand.goal').replace('{tool}', toolName(cur.want))) + '</p>' +
       '<p class="hd-hand"><b>' + esc(P('hud.hand')) + ':</b> <span id="hd-hand">' + esc(hand) + '</span></p>' +
       '<div class="hd-grid">' +
@@ -97,6 +97,7 @@
       if (nb) try { nb.focus(); } catch (e) {}
     }
   }
+  function finish() { var done = cur && cur.done; cur = null; if (ui) ui.modal(null); if (done) done(); }
   function act(id, arg) {
     if (!cur) return false;
     var e = null, g = cur.g, st = cur.station;
@@ -111,15 +112,14 @@
     if (!r.refused) cur.g = r.game;
     var s = cur.g.stations[st];
     if (s.phase === 'floor' && s.equipped === cur.want) {     // back on the floor, the door shut, the new tool clamped
-      let done = cur.done; cur = null;
-      if (ui) ui.modal(null);
-      if (done) done();
+      finish();
       return true;
     }
     render(true);
     return !r.refused;
   }
   modal.addEventListener('click', function (ev) {
+    if (ev.target.closest('#hd-off')) { if (window.TNC_SETTINGS) TNC_SETTINGS.set('hand', false); finish(); return; }     // the setting off, and the changer does this one too
     var b = ev.target.closest('[data-act]'); if (!b) return;
     act(b.dataset.act, b.dataset.arg);
   });

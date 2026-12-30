@@ -2,7 +2,8 @@
 /* The free tier, "the old machine" (P3 part 2), on the one offline file (file://, no account = free):
  *   node tests/ui/free-tier.mjs            after python3 build.py
  * Free: speed fixed at 1x (the other buttons stay in view, locked, with one plain line), no jump to a block (scrub, arrow
- * keys, picking a block), the tool change by hand on Play's walk; jobs 1 units 1 and 2 complete at real time.
+ * keys, picking a block); jobs 1 units 1 and 2 complete at real time. The tool changes by itself in both plans; with the setting
+ * "Tool change by hand" on, the run stops for Play's walk in both.
  * Paid (the plan the web app sends, tnc:plan): fast forward to 50x and MAX, jump to a block, the tool changer.
  * Switching the plan flips it live. English and Swedish; 390 and 1440 px with no sideways scroll.
  * TNC_SHOTS=<folder> saves the pictures (free and paid at 390 and 1440). FREE_JOB=0 skips the job run (it takes minutes). */
@@ -12,11 +13,10 @@ import { offlineSim, ROOT } from '../e2e/lib.mjs';
 const { browser, ok, context, open, shot: picture, finish } = await offlineSim('free tier');
 
 const LINE = { en: 'Free: real time, as at the machine. Paid: fast forward to 50× and jump to a block.', sv: 'Gratis: realtid, som vid maskinen. Betald: snabbspola till 50× och hoppa till ett block.' };
-const HAND = { en: 'Free: you change the tool by hand, as at the old machine. Paid: the tool changer does it.', sv: 'Gratis: du byter verktyg för hand, som vid den gamla maskinen. Betald: verktygsväxlaren gör det.' };
 
 async function sim({ width, height, lang, warp = 0 }) {
   const ctx = await context({ width, height });
-  await ctx.addInitScript(([lang, low]) => { try { localStorage.setItem('tnc.settings.v1', JSON.stringify(Object.assign({ v: 1, lang, setup: 1 }, low ? { quality: 'low' } : {}))); } catch {} }, [lang, !!warp]);
+  await ctx.addInitScript(([lang, low]) => { try { localStorage.setItem('tnc.settings.v1', JSON.stringify(Object.assign({ v: 2, lang, setup: 1 }, low ? { quality: 'low', hand: true } : {}))); } catch {} }, [lang, !!warp]);
   /* the job run: the page's own clock runs `warp` times faster (each frame still at most 0.1 s of machine time); the
      simulator's speed stays 1x, so this is what a person at real time would see, only sooner */
   if (warp) await ctx.addInitScript((k) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => raf((t) => cb(t * k)); }, warp);
@@ -28,7 +28,7 @@ const noSideways = (page) => page.evaluate(() => document.documentElement.scroll
 const view = (page) => page.evaluate(() => ({
   tier: TNC_TIER.get(), speed: TNC_UI.state.speed, t: TNC_UI.state.t, running: TNC_UI.state.running,
   locked: [...document.querySelectorAll('#spd button')].filter((b) => b.getAttribute('aria-disabled') === 'true').map((b) => b.dataset.s),
-  note: document.getElementById('spd-note').hidden ? '' : document.getElementById('spd-note').textContent.trim(),
+  note: document.querySelector('.tp .qt [data-free]').textContent.trim(),                      // behind the "?" next to the speeds
   scrub: document.getElementById('scrub').getAttribute('aria-disabled'), state: document.getElementById('run-state').textContent,
   hand: TNC_HAND.isOpen() }));
 /* the hand change: the next step a person would take, one click each, until the door is shut on the new tool */
@@ -64,12 +64,19 @@ async function controls(width, height, lang) {
   await page.evaluate(() => { const s = document.getElementById('scrub'); s.value = '800'; s.dispatchEvent(new Event('input', { bubbles: true })); });
   v = await view(page);
   ok(v.t === t0 && v.scrub === 'true', 'free: picking a block, the arrow keys and the scrub bar do not move the machine', v.t + ' ' + t0);
+  // the tool changer: nothing to do by hand unless the setting says so
+  ok(await page.evaluate(() => TNC_SETTINGS.get('hand') === false), 'the tool change by hand is a setting, off by default');
+  await page.evaluate(() => TNC_UI.exec('play'));
+  ok(await until(page, () => TNC_UI.state.t > TNC_UI.state.segs.find((g) => g.tool).t0 + 0.3, null, 30000) && !(await page.evaluate(() => TNC_HAND.isOpen())), 'free: NC START runs past the first tool change with no dialog');
+  await page.evaluate(() => { TNC_UI.exec('stop'); TNC_UI.exec('reset'); TNC_UI.state.inSpindle = undefined; });                      // the spindle empty again
+  await page.evaluate(() => { document.getElementById('b-gear').click(); document.getElementById('set-t-mach').click(); document.querySelector('[data-switch=hand]').click(); document.querySelector('#m-set [data-close]').click(); document.activeElement?.blur(); });
+  ok(await page.evaluate(() => TNC_SETTINGS.get('hand') === true), 'switched on in Settings, Machine and tools');
   // real time and the tool change by hand
   await page.evaluate(() => TNC_UI.exec('play'));
   ok(await until(page, () => TNC_HAND.isOpen()), 'NC START: the machine stops at the tool change');
   v = await view(page);
   ok(!v.running && /HAND|HAND/.test(v.state), 'feed hold, the state says tool change by hand', v.state);
-  ok(await page.evaluate(() => document.querySelector('#m-hand [data-tier-line]').textContent) === HAND[lang], 'the tool change says what paid gives in one line');
+  ok(await page.evaluate(() => document.getElementById('hd-off').offsetWidth > 0), 'the dialog itself offers the way back to the tool changer');
   ok(await page.evaluate(() => { const ids = [...document.querySelectorAll('#m-hand [data-act]')].map((b) => b.dataset.act); return ids.includes('openDoor') && ids.includes('rackTake') && ids.includes('pick'); }), "the machine, the rack and the wrench: Play's actions");
   await page.click('#m-hand [data-act="openDoor"]');
   await page.click('#m-hand [data-act="isolate"]');
@@ -90,7 +97,7 @@ async function controls(width, height, lang) {
   /* never faster than the clock; slower only where a software-rendered frame takes over 0.1 s (ui.js caps a frame's step) */
   ok(b.running && rate > 0.1 && rate <= 1.05, 'free runs at real time, never faster: ' + rate.toFixed(2) + ' s of machine time per second', JSON.stringify({ a, b }));
   // ---------- paid, live ----------
-  await page.evaluate(() => TNC_TIER.set('paid'));
+  await page.evaluate(() => { TNC_SETTINGS.set('hand', false); TNC_TIER.set('paid'); });
   v = await view(page);
   ok(v.tier === 'paid' && v.locked.length === 0 && v.note === '' && v.scrub === null, 'paid, live: no lock, no line');
   await page.evaluate(() => document.querySelector('#spd [data-s="50"]').click());
@@ -106,6 +113,11 @@ async function controls(width, height, lang) {
     if (await until(page, (t) => TNC_UI.state.t > t + 0.3 && TNC_UI.state.inSpindle !== -1, c.t, 30000) && !(await page.evaluate(() => TNC_HAND.isOpen()))) passed++;
   }
   ok(changes.length >= 2 && passed === changes.length, 'paid: the tool changer, ' + passed + ' of ' + changes.length + ' tool changes with no hand change');
+  /* the setting works in the paid plan too, at MAX as well: the run stops at the change and goes on to the end after it */
+  await page.evaluate(() => { TNC_UI.exec('stop'); TNC_UI.exec('reset'); TNC_SETTINGS.set('hand', true); TNC_UI.state.inSpindle = undefined; document.querySelector('#spd [data-s="0"]').click(); TNC_UI.exec('play'); });
+  let stops = 0; while (stops < 20 && await page.evaluate(() => TNC_HAND.isOpen())) { stops++; await handWalk(page); }
+  ok(stops === changes.length && await page.evaluate(() => TNC_UI.state.t >= TNC_UI.state.total - 1e-6), 'paid, the setting on, MAX: ' + stops + ' stops for ' + changes.length + ' tool changes, then the end');
+  await page.evaluate(() => { TNC_SETTINGS.set('hand', false); document.querySelector('#spd [data-s="50"]').click(); });
   await page.evaluate(() => TNC_UI.exec('stop'));
   await page.evaluate(() => TNC_UI.exec('reset'));
   await shot(page, `paid-${width}.png`);
@@ -129,7 +141,7 @@ async function bridgePlan() {
   });
   const origin = await new Promise((r) => srv.listen(0, '127.0.0.1', () => r('http://127.0.0.1:' + srv.address().port)));
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang: 'en', setup: 1 })); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 2, lang: 'en', setup: 1 })); } catch {} });
   const page = await ctx.newPage();
   await page.goto(origin + '/');
   await page.frameLocator('#f').locator('#plist .blk').nth(5).waitFor({ timeout: 30000 });
@@ -137,16 +149,16 @@ async function bridgePlan() {
   ok(await frame.evaluate(() => TNC_BRIDGE.embedded && TNC_TIER.get() === 'free'), 'in a host page, before any message: free');
   const send = (paid) => page.evaluate((paid) => document.getElementById('f').contentWindow.postMessage({ type: 'tnc:plan', paid }, location.origin), paid);
   await send(true);
-  ok(await frame.waitForFunction(() => TNC_TIER.get() === 'paid' && document.getElementById('spd-note').hidden, null, { timeout: 5000 }).then(() => true, () => false), 'tnc:plan {paid:true}: paid, the line goes');
+  ok(await frame.waitForFunction(() => TNC_TIER.get() === 'paid' && !document.querySelector('.tp .qt [data-free]').textContent, null, { timeout: 5000 }).then(() => true, () => false), 'tnc:plan {paid:true}: paid, the line goes');
   await send(false);
-  ok(await frame.waitForFunction(() => TNC_TIER.get() === 'free' && TNC_UI.state.speed === 1 && !document.getElementById('spd-note').hidden, null, { timeout: 5000 }).then(() => true, () => false), 'tnc:plan {paid:false}: free again, live');
+  ok(await frame.waitForFunction(() => TNC_TIER.get() === 'free' && TNC_UI.state.speed === 1 && !!document.querySelector('.tp .qt [data-free]').textContent, null, { timeout: 5000 }).then(() => true, () => false), 'tnc:plan {paid:false}: free again, live');
   await page.evaluate(() => document.getElementById('f').contentWindow.postMessage({ type: 'tnc:plan', paid: 'yes' }, location.origin));
   await page.waitForTimeout(300);
   ok(await frame.evaluate(() => TNC_TIER.get() === 'free'), 'a malformed plan message is dropped');
   await ctx.close(); srv.close();
 }
 
-/* Job 1, units 1 and 2, completed on free: speed 1x the whole way, FULL RUN, the tool changes by hand, no skip. */
+/* Job 1, units 1 and 2, completed on free: speed 1x the whole way, FULL RUN, the tool changes by hand (the setting on), no skip. */
 async function job(lang) {
   console.log(`Job 1 units 1 and 2 on free, ${lang}`);
   const { ctx, page, errors } = await sim({ width: 800, height: 500, lang, warp: 12 });   // small and low quality: a software-rendered frame is the slow part

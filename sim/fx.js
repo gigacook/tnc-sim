@@ -664,7 +664,7 @@ var TNC_FX = (function () {
       } else acc.cool = 0;
 
       if (nozzle) {
-        nozzle.visible = hasPos && en.coolant && en.nozzle && !!s.coolant;
+        nozzle.visible = hasPos && en.coolant && en.nozzle && !!s.coolant && density === 1;      // a small screen shows only its loose end, over the readings
         if (nozzle.visible) {
           nozzle.position.set(cool.nx, cool.ny, cool.nz);
           tmpV.set(cool.ax - cool.nx, cool.ay - cool.ny, cool.az - cool.nz).normalize();
@@ -725,9 +725,11 @@ var TNC_FX = (function () {
       }
     };
 
+    var density = 1;
     fx.set = function (o) {
       if (!o) return;
       for (var key in en) if (Object.prototype.hasOwnProperty.call(o, key)) en[key] = !!o[key];
+      if (o.density > 0) density = Math.min(1, +o.density);          // how much of it is drawn: less on a small screen (ui.js), so the cut stays in sight
     };
 
     // Addition (not in the original spec): lets materials.js (or anything
@@ -1262,29 +1264,29 @@ var TNC_FX = (function () {
       // spawn (after the step, like the legacy back end)
       if (cutting) {
         if (en.cut && en.chips) {
-          acc.chip += dt * EF.rate.chip * clamp(Math.sqrt(R / 4), 0.6, 2) * mul;
+          acc.chip += dt * density * EF.rate.chip * clamp(Math.sqrt(R / 4), 0.6, 2) * mul;
           while (acc.chip >= 1) { acc.chip -= 1; spawnChip(s, st, sgn, R, Math.random() * dt); }
         }
         if (en.cut && en.sparks) {
-          acc.spark += dt * EF.rate.spark * mul;
+          acc.spark += dt * density * EF.rate.spark * mul;
           while (acc.spark >= 1) { acc.spark -= 1; cuttingSparks(s, sgn); }
         }
         if (en.smoke) {
-          acc.smoke += dt * EF.rate.smoke * Math.min(Math.pow(speed, 0.3), 2.5);
+          acc.smoke += dt * density * EF.rate.smoke * Math.min(Math.pow(speed, 0.3), 2.5);
           while (acc.smoke >= 1) { acc.smoke -= 1; spawnSmoke(s, false); }
         }
         if (en.fire) {
-          acc.fire += dt * EF.rate.fire * Math.min(Math.pow(speed, 0.3), 2.5);
+          acc.fire += dt * density * EF.rate.fire * Math.min(Math.pow(speed, 0.3), 2.5);
           while (acc.fire >= 1) { acc.fire -= 1; spawnFlame(s); }
         }
       } else { acc.chip = acc.spark = acc.smoke = acc.fire = 0; }
       if (coolOn) {
-        acc.cool += dt * EF.rate.jet;
+        acc.cool += dt * density * EF.rate.jet;
         while (acc.cool >= 1) { acc.cool -= 1; spawnJet(Math.random() * dt); }
       } else acc.cool = 0;
 
       if (nozzle) {
-        nozzle.visible = hasPos && en.coolant && en.nozzle && !!s.coolant;
+        nozzle.visible = hasPos && en.coolant && en.nozzle && !!s.coolant && density === 1;      // a small screen shows only its loose end, over the readings
         if (nozzle.visible) {
           nozzle.position.set(cool.nx, cool.ny, cool.nz);
           tmpV.set(cool.ax - cool.nx, cool.ay - cool.ny, cool.az - cool.nz).normalize();
@@ -1357,9 +1359,11 @@ var TNC_FX = (function () {
       }
     };
 
+    var density = 1;
     fx.set = function (o) {
       if (!o) return;
       for (var key in en) if (Object.prototype.hasOwnProperty.call(o, key)) en[key] = !!o[key];
+      if (o.density > 0) density = Math.min(1, +o.density);          // how much of it is drawn: less on a small screen (ui.js), so the cut stays in sight
     };
 
     fx.setMaterial = function (preset) {

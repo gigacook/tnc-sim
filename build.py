@@ -93,7 +93,7 @@ def vendor():
 
 def playwalk():
     """Play's tool walk (web/src/play/game: machine.ts, actions.ts, strings.ts) as one classic script (window.TNC_PLAYWALK)
-    for the free tier's tool change by hand (sim/hand.js). Built on every run: the source is this repo's own."""
+    for the tool change by hand (sim/hand.js). Built on every run: the source is this repo's own."""
     return esbuild(d / 'web' / 'src' / 'play' / 'game' / 'hand-entry.ts', '--target=es2020').decode('utf-8').replace('\r\n', '\n').strip()
 
 # (cache file, url, label) — fetched once into .libcache/
@@ -116,7 +116,8 @@ ENGINE = ('engine.js', 'TNC engine: interpreter, checks, material model (Rust, s
 # (file, label) — project modules, in load order. ui.js must stay last.
 MODULES = [
     ('settings.js',  'Presentation settings (tnc.settings.v1) and the edition flag'),
-    ('tier.js',      'The plan tier: free (the old machine: real time, tools by hand) or paid; set by the host from the account kit (P3 part 2)'),
+    ('parts.js',     'The shared controls: tiles, switch, the "?" help, the key-hint rule, flowing log text (docs/UI-STANDARD.md)'),
+    ('tier.js',      'The plan tier: free (the old machine: real time) or paid; set by the host from the account kit (P3 part 2)'),
     ('unlock.js',    'A personal code on this browser: the paid simulator everywhere (tier.js source "code"; a courtesy lock, not security)'),
     ('machines.js',  'Machine parameters (shared with the server engine)'),
     ('programs.js',  'Programs on the control'),
@@ -164,7 +165,7 @@ MODULES = [
     ('jobs/job19.js',   'Job 19'),
     ('jobs/job20.js',   'Job 20: the exam job, turbine blade root'),
     ('jobs/jobs-ui.js', 'Jobs: the Jobs tab, the job sheet and the job bar'),
-    ('hand.js',      'Free tier: the tool change by hand, on Play\'s own walk (TNC_PLAYWALK)'),
+    ('hand.js',      'The tool change by hand (a setting), on Play\'s own walk (TNC_PLAYWALK)'),
     ('i18n.js',      'i18n: language strings (en/sv)'),
     ('autosave.js',  'Autosave drafts for text boxes (data-autosave)'),
     ('ui.js',        'Simulator UI'),
@@ -202,7 +203,7 @@ body = split + body
 
 scripts = tag('three.js r186 + addons (MIT, three.js authors) + three.quarks (MIT, Alchemist0823)', vendor())
 scripts += ''.join(tag(label, lib(n, u)) for n, u, label in LIBS)
-scripts += tag("Play's tool walk (web/src/play/game) for the free tier's tool change by hand", playwalk())
+scripts += tag("Play's tool walk (web/src/play/game) for the tool change by hand", playwalk())
 for name, var in TEXTS:
     f = d / name
     if f.exists():

@@ -9,7 +9,7 @@
   --gc-canvas:#0B0B0D; --gc-surface:#141416; --gc-hover:#1C1C1F; --gc-elevated:#1F1F22; --gc-fill:#26262A;
   --gc-line-subtle:#1F1F23; --gc-line:#2E2E33; --gc-line-strong:#8E8E93; --gc-scroll-thumb:#3A3A40;
   --gc-ink:#F5F5F7; --gc-ink-2:#D1D1D6; --gc-muted:#98989D;
-  --gc-accent:#2997FF; --gc-accent-fill:#0066CC; --gc-accent-fill-hover:#0058B0; --gc-on-accent:#FFFFFF;
+  --gc-accent-base:#2997FF; --gc-accent:var(--gc-accent-base); --gc-accent-fill:#0066CC; --gc-accent-fill-hover:#0058B0; --gc-on-accent:#FFFFFF;
   --gc-accent-soft:#0B2540; --gc-focus:#2997FF;
   --gc-success:#30D158; --gc-warning:#FF9F0A; --gc-danger:#FF6961;
   --gc-scrim:rgb(0 0 0 / .6); --gc-shade:rgb(0 0 0 / .5);
@@ -17,7 +17,7 @@
   --gc-shadow-3:0 24px 64px rgb(0 0 0 / .7),0 0 0 1px rgb(255 255 255 / .12);
   --gc-font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
   --gc-font-mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono","Consolas",monospace;
-  --gc-radius-xs:1px; --gc-radius-btn:2px; --gc-radius-md:3px; --gc-radius-xl:5px;
+  --gc-radius-xs:1px; --gc-radius-btn:2px; --gc-radius-md:3px; --gc-radius-xl:5px; --gc-radius-pill:999px;
   --gc-ease:cubic-bezier(.25,.1,.25,1); --gc-dur-2:200ms;
   /* light column (--gcl-*): the program screen */
   --gcl-canvas:#FAF9F6; --gcl-surface:#F4F3EF; --gcl-elevated:#FFFFFF; --gcl-fill:#E7E6E0; --gcl-line:#DAD9D3; --gcl-line-strong:#86868B;
@@ -44,15 +44,17 @@
   --scene-bg:var(--gc-canvas); --scene-grid:var(--gc-line); --scene-grid-2:var(--gc-line-subtle); --scene-tint:var(--gc-accent);
   /* aliases the scripts still read */
   --cyan:var(--gc-accent); --mono:var(--gc-font-mono);
+  /* the mark of the chosen one (tile, switch, tab): the same in every environment (docs/UI-STANDARD.md, rule 4) */
+  --chosen:var(--gc-accent-base);
   --bar-h:48px;
   /* simulator-local tokens (not in tokens.css): edge marks, rings and split radii built from the values above */
   --gc-inset-b1-accent:inset 0 -1px 0 var(--gc-accent);
-  --gc-inset-b2-accent:inset 0 -2px 0 var(--gc-accent);
-  --gc-inset-b3-accent:inset 0 -3px 0 var(--gc-accent);
+  --gc-inset-b2-accent:inset 0 -2px 0 var(--chosen);
+  --gc-inset-b3-accent:inset 0 -3px 0 var(--chosen);
   --gc-inset-in0-2-4-shade:inset 0 2px 4px var(--gc-shade);
   --gc-inset-l1-scr-line-strong-r1-scr-line-strong:inset 1px 0 0 var(--scr-line-strong),inset -1px 0 0 var(--scr-line-strong);
-  --gc-inset-l2-accent:inset 2px 0 0 var(--gc-accent);
-  --gc-inset-l3-accent:inset 3px 0 0 var(--gc-accent);
+  --gc-inset-l2-accent:inset 2px 0 0 var(--chosen);
+  --gc-inset-l3-accent:inset 3px 0 0 var(--chosen);
   --gc-inset-l3-scr-accent:inset 3px 0 0 var(--scr-accent);
   --gc-inset-l3-scr-ink:inset 3px 0 0 var(--scr-ink);
   --gc-inset-l3-scr-success:inset 3px 0 0 var(--scr-success);
@@ -66,7 +68,7 @@
   --gc-radius-md-md-0-0:var(--gc-radius-md) var(--gc-radius-md) 0 0;
   --gc-radius-xl-xl-0-0:var(--gc-radius-xl) var(--gc-radius-xl) 0 0;
   --gc-shadow-out0-10-24-shade:0 -10px 24px var(--gc-shade);
-  --gc-shadow-ring1-accent:0 0 0 1px var(--gc-accent);
+  --gc-shadow-ring1-chosen:0 0 0 1px var(--chosen);
   --gc-shadow-ring2-danger:0 0 0 2px var(--gc-danger);
   --gc-dur-alarm:500ms; --gc-dur-spin:700ms;
 }
@@ -143,11 +145,51 @@ h1.ttlbox{margin:0;font:inherit}
 .rb[aria-disabled="true"]{opacity:.55}
 .rb .lb{display:none}
 .rb.go .lb{display:inline}
-.seg{display:inline-flex;border:1px solid var(--gc-line);border-radius:var(--gc-radius-btn)}
-.seg button{background:transparent;border:0;border-right:1px solid var(--gc-line);color:var(--gc-ink-2);font-size:13px;line-height:18px;padding:0 11px;min-height:30px;font-variant-numeric:tabular-nums}
-.seg button:last-child{border-right:0}
-.seg button:hover{background:var(--gc-hover)}
-.seg button[aria-pressed="true"],.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--gc-fill);color:var(--gc-ink);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
+/* ---- one component per job (sim/parts.js; docs/UI-STANDARD.md, rules 3, 4 and 6) ---- */
+/* pick one of a few: equal rectangles; the chosen one has a border and a tick in its corner, never a wider label */
+.tiles{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;width:100%}
+.tile{position:relative;display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:6px 22px 6px 10px;text-align:left;font-size:13px;line-height:18px;
+  background:transparent;color:var(--gc-ink);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);font-variant-numeric:tabular-nums}
+.tile:hover{background:var(--gc-hover)}
+.tile .nm{min-width:0;overflow-wrap:anywhere}
+.tile .ex{margin-left:auto;font-family:var(--gc-font-mono);font-size:12.5px;color:var(--gc-ink-2);white-space:nowrap}
+.tile[aria-checked="true"],.tile[aria-pressed="true"]{border-color:var(--chosen);box-shadow:var(--gc-shadow-ring1-chosen);background:var(--gc-fill)}
+.tile[aria-checked="true"]::after,.tile[aria-pressed="true"]::after{content:"\2713";position:absolute;top:50%;right:7px;transform:translateY(-50%);font-size:13px;line-height:1;font-weight:700;color:var(--chosen)}
+.tile:disabled{opacity:.45;cursor:default}
+.tiles.pic .tile{flex-direction:column;align-items:stretch;gap:6px;padding:8px}
+.tiles.pic .tile::after{top:auto!important;bottom:4px;transform:none!important}
+.tile .pv{height:44px;border:1px solid var(--gc-line);display:grid;gap:2px;padding:4px}
+@media (max-width:600px){   /* labels that do not fit a third of the screen: one full-width row each, all of one height */
+  .tiles.long{grid-template-columns:1fr}
+  .tiles.long.pic .tile{flex-direction:row;align-items:center;padding:6px 26px 6px 6px}
+  .tiles.long.pic .tile .pv{width:76px;height:36px;flex:none}
+  .tiles.long.pic .tile::after{top:50%!important;bottom:auto;transform:translateY(-50%)!important}
+}
+/* on and off: a switch, the label inside it */
+.switch{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;padding:0;text-align:left;font-size:13px;line-height:18px;font-weight:500;background:none;border:0;color:var(--gc-ink)}
+.switch .nm{flex:1;min-width:0}
+.switch .knob{flex:none;width:40px;height:22px;border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-pill);background:var(--gc-canvas);position:relative}
+.switch .knob::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--gc-line-strong);transition:left var(--gc-dur-2) var(--gc-ease)}
+.switch[aria-checked="true"] .knob{background:var(--gc-accent-fill);border-color:var(--chosen)}
+.switch[aria-checked="true"] .knob::after{left:21px;background:var(--gc-on-accent)}
+/* an explanation: a "?" and its box */
+.qw{display:inline-flex;vertical-align:middle;flex:none}
+.q{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;background:none;border:0;border-radius:50%;color:var(--gc-ink-2);cursor:help}
+.q svg.ic{width:18px;height:18px;border:1px solid currentColor;border-radius:50%;padding:1px;stroke-linecap:round}
+.q:hover,.q[aria-expanded="true"]{color:var(--gc-ink);background:var(--gc-hover)}
+.q:focus-visible{outline:2px solid var(--gc-focus);outline-offset:-2px}
+@media (pointer:coarse),(max-width:900px){ .q{width:44px;height:44px;margin:-8px 0} }
+.qpop{position:fixed;z-index:96;width:max-content;max-width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:10px 12px;background:var(--gc-elevated);color:var(--gc-ink);
+  border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);box-shadow:var(--gc-shadow-2);font-size:13px;line-height:19px;overflow-wrap:anywhere}
+.qpop p{margin:0}.qpop p+p{margin-top:6px}
+/* key words: hints and legends for a keyboard, only where one is in use (data-keys, parts.js) */
+html:not([data-keys]) :is(.kh,.khint,.mhead .x small,.skpath .back,.lgd .hint){display:none!important}
+html[data-tips="off"] .khint,html:not([data-keys]) .khint-row{display:none}
+/* close: the word and its key where there is a keyboard, an X on touch */
+.x .xi{display:none}
+html:not([data-keys]) .mhead .x{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0}
+html:not([data-keys]) .mhead .x .xi{display:block}
+html:not([data-keys]) .mhead .x span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lbl-w{display:none}
 @media (min-width:1500px){ .mode .lg{display:inline} .mode .sm{display:none} .lbl-w{display:inline} .rb .lb{display:inline} .rb{padding:0 11px} }
 @media (max-width:1180px){ .bar .ttlbox .sub-ttl{display:none} }
@@ -161,7 +203,8 @@ body.focus .main{grid-template-columns:minmax(380px,1fr) minmax(480px,1.9fr)}
 .ch .rt{font-family:var(--gc-font-mono);color:var(--gc-ink-2);font-weight:400}
 .chb{font-size:12px;line-height:16px;background:transparent;color:var(--gc-ink);border:1px solid var(--gc-line);padding:0 9px;border-radius:var(--gc-radius-btn);min-height:26px}
 .chb:hover{border-color:var(--gc-line-strong);background:var(--gc-hover)}
-.chb[aria-pressed="true"]{background:var(--gc-fill);border-color:var(--gc-line-strong);font-weight:600}
+.chb[aria-pressed="true"]{background:var(--gc-fill);border-color:var(--chosen);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
+.chb.ico{display:inline-flex;align-items:center;justify-content:center;min-width:32px;padding:0 6px}
 
 /* ================= program screen: light, dark monospaced text ================= */
 .col-pgm{background:var(--steel);padding:0 8px 8px}
@@ -191,6 +234,9 @@ body.focus .main{grid-template-columns:minmax(380px,1fr) minmax(480px,1.9fr)}
 .mgt{font-family:var(--gc-font-mono);font-size:14px;line-height:1.6;padding:8px 0;color:var(--scr-ink)}
 .mhd,.mrow{display:grid;grid-template-columns:minmax(0,1fr) 72px 60px minmax(0,.8fr);gap:10px;padding:3px 12px;white-space:pre}
 .mhd{color:var(--scr-muted);border-bottom:1px solid var(--scr-line-strong);margin-bottom:4px;font-size:12.5px}
+/* the screen's own ink on the screen's own paper */
+.mgt .q{color:var(--scr-ink-2)}.mgt .q:hover,.mgt .q[aria-expanded="true"]{color:var(--scr-ink);background:var(--scr-hi)}
+.mgt :is(.cbtn,select,.fld input){background:var(--scr-hi);border-color:var(--scr-line-strong);color:var(--scr-ink)}.mgt .fld,.mgt .fld span,.tthold{color:var(--scr-ink)}
 .mrow{cursor:pointer;border-bottom:1px solid var(--scr-line)}
 .mrow:hover{background:var(--scr-hi)}
 .mrow.sel{background:var(--scr-accent-soft);box-shadow:var(--gc-inset-l3-scr-accent);font-weight:600}
@@ -229,6 +275,13 @@ textarea#raw:focus{outline:2px solid var(--scr-accent);outline-offset:-2px}
   box-shadow:var(--gc-inset-l1-scr-line-strong-r1-scr-line-strong);padding:5px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .skpath b{color:var(--scr-ink);font-weight:600}.skpath .back{margin-left:auto;color:var(--scr-muted)}
 
+/* the current block as a small drawing over the listing (docs/UI-STANDARD.md, rule 10) */
+.pathbox{flex:none;display:flex;align-items:center;gap:10px;height:104px;margin-top:8px;padding:4px 10px;background:var(--gc-canvas);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md)}
+.pathbox .pd{flex:0 0 44%;height:96px;display:flex;align-items:center;justify-content:center}.pathbox .pd svg{display:block;max-width:100%;max-height:96px}
+.pathbox .pt{flex:1;min-width:0;font-size:12.5px;line-height:17px;color:var(--gc-ink-2);max-height:92px;overflow:hidden}
+.pathbox .pt b{display:block;font-size:13px;line-height:18px;color:var(--gc-ink);font-weight:600}
+.pathbox .pt .sub{font-family:var(--gc-font-mono);overflow-wrap:anywhere}
+
 /* soft keys: 8 per row; the label shrinks instead of wrapping into another row */
 .sks{flex:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:6px 0 0}
 .sk{font-family:var(--gc-font-mono);font-size:clamp(9.5px,0.78vw,12px);line-height:1.2;text-align:center;min-width:0;overflow:hidden;overflow-wrap:break-word;
@@ -237,7 +290,8 @@ textarea#raw:focus{outline:2px solid var(--scr-accent);outline-offset:-2px}
 .sk:active{transform:translateY(1px)}
 .sk:empty{visibility:hidden}
 .sk .kh{display:block;font-size:.74em;color:var(--gc-muted);margin-top:2px;font-weight:400}
-html[data-tips="off"] .sk .kh{display:none}
+html[data-tips="off"] :is(.sk,.switch,.srow) .kh{display:none}
+.switch .kh,.srow .kh{font-family:var(--gc-font-mono);font-size:11px;color:var(--gc-muted)}
 .sk.go{border-color:var(--gc-accent);box-shadow:var(--gc-inset-t3-accent-fill)}
 .sk.go::before{content:"\25B6\00A0";font-size:.8em}
 .sk.stop::before{content:"\25A0\00A0";font-size:.8em}
@@ -299,6 +353,7 @@ html[data-skin="430"] .mode[aria-checked="true"]{box-shadow:none;border-color:va
 .ovl-dro{left:10px;bottom:34px;display:flex;flex-wrap:wrap;gap:2px 14px;background:color-mix(in srgb,var(--gc-canvas) 82%,transparent);padding:5px 10px;
   border-radius:var(--gc-radius-md);border:1px solid var(--gc-line);pointer-events:none;max-width:calc(100% - 20px)}
 .ovl-dro .drow{display:flex;gap:6px;align-items:baseline;font-family:var(--gc-font-mono);font-size:14px}
+.ovl-dro .tech{display:flex;flex-wrap:wrap;gap:2px 14px}
 .ovl-dro .ax{font-weight:700;color:var(--gc-ink-2)}
 .ovl-dro .val{color:var(--gc-ink);font-variant-numeric:tabular-nums}
 
@@ -345,38 +400,20 @@ html[data-motion="full"] .alarm.crash{animation:alarmflash var(--gc-dur-alarm) s
 .qlist .new{box-shadow:var(--gc-inset-l3-scr-accent)} .qlist .new dd:not(.qn){font-weight:700}
 .qlist .qn{margin-left:1ch;color:var(--gc-ink-2)} .qlist .qn span{display:inline-block;min-width:1ch}
 body[data-mode="edit"] .qbar{display:none}
-.tb{font-size:13px;font-weight:500;background:transparent;color:var(--gc-ink);border:1px solid var(--gc-line);padding:0 11px;border-radius:var(--gc-radius-btn);min-height:30px}
-.tb:hover{border-color:var(--gc-line-strong);background:var(--gc-hover)}
-.tb[data-on="1"],.tb[aria-pressed="true"]{background:var(--gc-fill);border-color:var(--gc-line-strong)}
-.tb[data-on="1"]::before,.tb[aria-pressed="true"]::before{content:"\2713\00A0";color:var(--gc-accent)}
-.tb small{color:var(--gc-muted);margin-left:6px;font-size:11px;font-family:var(--gc-font-mono)}
-html[data-tips="off"] .tb small{display:none}
 /* the run position: a ruler with a tick every tenth */
 .scrub{width:100%;accent-color:var(--gc-accent);margin:0;height:18px;
   background:repeating-linear-gradient(90deg,var(--gc-line-strong) 0 1px,transparent 1px 10%) 0 100%/100% 4px no-repeat}
 @media (pointer:coarse){.scrub{height:44px}}  /* a finger-sized run-position slider on touch screens */
-.spd{display:flex;gap:1px;margin-left:auto}
-.spd button{font-family:var(--gc-font-mono);font-size:12.5px;padding:0 9px;background:transparent;border:1px solid var(--gc-line);color:var(--gc-ink-2);border-radius:var(--gc-radius-btn);min-height:28px}
-.spd button[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.spd{--n:5;flex:1;max-width:420px}
+.spd .tile{justify-content:center;padding:4px 16px 4px 4px;font-family:var(--gc-font-mono);font-size:12.5px;min-height:32px}
+.spd .tile::after{right:5px!important;font-size:11px!important}
+.spd .tile[aria-disabled="true"]{color:var(--gc-muted);border-style:dashed;border-color:var(--gc-line-strong);cursor:not-allowed}
 .scrub[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 html[data-tier="free"] #zcard .zmap,html[data-tier="free"] #zcard .zleg,html[data-tier="free"] #zcard .zbar .zv{display:none}
-html:not([data-tier="free"]) #z-tier{display:none}
 .tier-line{margin:0;font-size:12.5px;line-height:1.45;color:var(--gc-ink-2);overflow-wrap:anywhere}
-.spd button[data-on="1"]{background:var(--gc-fill);border-color:var(--gc-line-strong);color:var(--gc-ink);font-weight:600;box-shadow:var(--gc-inset-b2-accent)}
-.tp-state{font-family:var(--gc-font-mono);font-size:12px;color:var(--gc-muted);align-self:center;margin-right:auto}
-/* tool holder and background, always in view under the 3-D view (not folded into Effects and view): label + radio group each */
-.vlook{gap:6px 14px}
-.vlook .vg{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.vlook .vl{font-size:12px;color:var(--gc-ink-2)}
-.vlook .seg{border-color:var(--gc-line-strong)}
-.vlook .seg button{font-size:12.5px;min-height:28px;padding:0 9px;color:var(--gc-ink)}
-.vlook .seg button[aria-checked="true"]::before{content:"\2713\00A0";color:var(--gc-accent)}
-@media (pointer:coarse),(max-width:900px){ .vlook .vg{width:100%} .vlook .seg{flex:1} .vlook .seg button{flex:1;min-width:44px;min-height:44px} }
-.fxmenu>summary{cursor:pointer;font-size:12px;color:var(--gc-ink-2);padding:2px;list-style:none}
-.fxmenu>summary::before{content:'\25B8  '}.fxmenu[open]>summary::before{content:'\25BE  '}
-.fxmenu[open]>summary{margin-bottom:6px}
+.tp-state{font-family:var(--gc-font-mono);font-size:12px;color:var(--gc-muted)}
 .tp .coach{margin:0}
-.tp.lesson>.tp-row,.tp.lesson>.fxmenu{display:none!important}
+.tp.lesson>.tp-row{display:none!important}
 .tp.lesson .coach-bd{max-height:26vh;overflow:auto}
 
 /* ================= inspector (right pane) ================= */
@@ -389,7 +426,7 @@ body.focus .col-side{display:none}
 .stabs{display:flex;gap:0;padding:0 6px;background:var(--gc-surface);border-bottom:1px solid var(--gc-line);position:sticky;top:0;z-index:2}
 .stabs button{flex:1;font-size:12.5px;background:transparent;color:var(--gc-ink-2);border:0;border-bottom:2px solid transparent;padding:0 4px;min-height:36px}
 .stabs button:hover{color:var(--gc-ink)}
-.stabs button[aria-selected=true]{color:var(--gc-ink);font-weight:600;border-bottom-color:var(--gc-accent)}
+.stabs button[aria-selected=true]{color:var(--gc-ink);font-weight:600;border-bottom-color:var(--chosen)}
 .card{border-bottom:1px solid var(--gc-line)}
 .card>h3{margin:0;padding:8px 12px 2px;font-size:12px;line-height:16px;font-weight:600;color:var(--gc-ink-2);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card>h3 .tagx{font-family:var(--gc-font-mono);font-weight:400;color:var(--gc-ink)}
@@ -437,15 +474,18 @@ body.focus .col-side{display:none}
 .zbar[data-s=over] .zf{background:var(--gc-danger)}.zbar[data-s=over] .zb{background:repeating-linear-gradient(135deg,var(--gc-danger) 0 2px,transparent 2px 5px)}
 .zbar[data-s=unknown] .zt{background:repeating-linear-gradient(90deg,var(--gc-fill) 0 4px,transparent 4px 7px)}
 .zwhy{min-height:1.5em}.zwhy b{font-weight:600;color:var(--gc-ink)}
-.zdata{margin-top:8px;font-size:12.5px}.zdata summary{cursor:pointer;color:var(--gc-ink-2);min-height:30px;display:flex;align-items:center}
-.zdata summary::before{content:"\25B8";margin-right:6px}.zdata[open] summary::before{content:"\25BE"}
-.zdata .zr{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:4px;align-items:center;margin-top:4px;color:var(--gc-ink-2)}
-.zdata .zr.one{grid-template-columns:minmax(0,1fr) 64px}
-.zdata input{min-width:0;background:var(--gc-canvas);color:var(--gc-ink);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);padding:4px 6px;font:12.5px var(--gc-font-mono);min-height:30px}
-@media (pointer:coarse){ .zdata input,.zdata summary{min-height:44px} }
+.zdata .zr{display:grid;grid-template-columns:minmax(0,1fr) 80px 80px;gap:8px;align-items:center;padding:4px 0;font-size:13px;line-height:18px;color:var(--gc-ink)}
+.zdata .zr.one{grid-template-columns:minmax(0,1fr) 80px}
+.zdata input{min-width:0;background:var(--gc-canvas);color:var(--gc-ink);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);padding:4px 6px;font:13px var(--gc-font-mono);min-height:44px}
 .refbar{padding:6px 12px;border-bottom:1px solid var(--gc-line)}
-.refbar select,.fld select{appearance:auto}
-.refbar select{width:100%;background:var(--gc-canvas);color:var(--gc-ink);border:1px solid var(--gc-line-strong);padding:5px 6px;font-size:13px;border-radius:var(--gc-radius-md)}
+.fld select{appearance:auto}
+/* closed section: Compare two runs, at the end of Diagnostics */
+#cmp-box>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;font-size:12px;font-weight:600;color:var(--gc-ink-2)}
+.card-compare{position:relative}.cmpq{position:absolute;right:8px;top:8px}#cmp-box>summary{padding-right:56px}
+#cmp-box>summary::-webkit-details-marker{display:none}
+#cmp-box>summary::before{content:'\25B8'}#cmp-box[open]>summary::before{content:'\25BE'}
+#cmp-box>summary .tagx{margin-left:auto;font-family:var(--gc-font-mono);font-weight:400;color:var(--gc-ink)}
+.refmore{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-top:1px solid var(--gc-line);font-size:12.5px;color:var(--gc-ink-2)}
 .refbody{padding:10px 12px;font-size:13px;line-height:1.5;color:var(--gc-ink)}
 .refbody table{border-collapse:collapse;width:100%;font-family:var(--gc-font-mono);font-size:12px}.refbody td,.refbody th{padding:3px 5px;border-bottom:1px solid var(--gc-line);text-align:left;vertical-align:top}
 .refbody th{color:var(--gc-ink-2);font-weight:600} .refbody td.k{color:var(--gc-ink);font-weight:600;white-space:nowrap}
@@ -458,9 +498,6 @@ body.focus .col-side{display:none}
 .uplist table{width:100%;border-collapse:collapse;font-family:var(--gc-font-mono);font-size:12px}.uplist td,.uplist th{padding:4px 6px;border-bottom:1px solid var(--gc-line);text-align:left}
 .uplist th{color:var(--gc-ink-2);font-weight:500}
 .uplist tr.pg{cursor:pointer}.uplist tr.pg:hover{background:var(--gc-hover)}.uplist tr.cur td:first-child{font-weight:700;box-shadow:var(--gc-inset-l2-accent)}
-.copy{padding:12px;border-top:1px solid var(--gc-line)}
-.copy .c1{font-weight:600;font-size:12.5px;color:var(--gc-ink)}
-.copy .c2{font-size:12px;color:var(--gc-ink-2);margin-top:4px;line-height:1.5}
 
 /* ================= status bar (bottom): settings gear, run state, checks ================= */
 .sbar{flex:none;display:flex;align-items:center;gap:10px;min-height:30px;padding:0 10px 0 4px;background:var(--gc-surface);border-top:1px solid var(--gc-line);
@@ -476,7 +513,6 @@ body.focus .col-side{display:none}
 .sb-skip b{color:var(--gc-ink);font-weight:600}
 .sb-lock{color:var(--gc-warning);font-weight:600}
 .sb-hint{font-family:var(--gc-font-mono);color:var(--gc-muted)}
-html[data-tips="off"] .sb-hint{display:none}
 
 /* ================= overlays ================= */
 .toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:80;background:var(--gc-elevated);box-shadow:var(--gc-shadow-2);
@@ -486,7 +522,8 @@ html[data-tips="off"] .sb-hint{display:none}
 .tip{position:fixed;z-index:95;max-width:260px;background:var(--gc-elevated);color:var(--gc-ink);box-shadow:var(--gc-shadow-2);border-radius:var(--gc-radius-md);
   padding:5px 8px;font-size:12px;line-height:16px;pointer-events:none}
 .tip kbd{font-family:var(--gc-font-mono);color:var(--gc-ink-2);margin-left:6px}
-.modal{position:fixed;inset:0;z-index:60;background:var(--gc-scrim);display:grid;place-items:center;padding:16px}
+.modal{position:fixed;inset:0;z-index:60;background:var(--gc-scrim);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px}
+.mcard>*{min-width:0;max-width:100%}
 .mcard{width:min(880px,100%);max-height:min(88vh,100%);display:flex;flex-direction:column;min-height:0;
   background:var(--gc-elevated);border-radius:var(--gc-radius-xl);box-shadow:var(--gc-shadow-3)}
 .mcard.sm{width:min(640px,100%)}
@@ -495,15 +532,26 @@ html[data-tips="off"] .sb-hint{display:none}
 .mhead .x{margin-left:auto;font-size:13px;background:transparent;color:var(--gc-ink);border:1px solid var(--gc-line-strong);padding:0 12px;border-radius:var(--gc-radius-btn);min-height:32px}
 .mhead .x:hover{background:var(--gc-hover)}
 .mhead .x small{color:var(--gc-ink-2);margin-left:4px;font-size:11px;font-family:var(--gc-font-mono)}
-.mtabs2{display:flex;gap:0;padding:0 12px;border-bottom:1px solid var(--gc-line);flex-wrap:wrap}
+.mtabs2{display:flex;gap:0;padding:0 12px;border-bottom:1px solid var(--gc-line);flex:none}
+/* tabs of a dialog: one row that scrolls sideways when it does not fit; the edge it goes on past fades */
+.mtabs2,.setnav{scrollbar-width:none}.mtabs2::-webkit-scrollbar,.setnav::-webkit-scrollbar{display:none}
+.mtabs2{overflow-x:auto;overscroll-behavior-x:contain}
+.mtabs2 button,.setnav button{flex:none;white-space:nowrap}
+[data-more~="r"]{mask-image:linear-gradient(90deg,var(--gc-canvas) calc(100% - 40px),transparent)}
+[data-more~="l"]{mask-image:linear-gradient(270deg,var(--gc-canvas) calc(100% - 40px),transparent)}
+[data-more="l r"]{mask-image:linear-gradient(90deg,transparent,var(--gc-canvas) 40px calc(100% - 40px),transparent)}
 .mtabs2 button{font-size:13px;background:none;border:0;border-bottom:2px solid transparent;color:var(--gc-ink-2);padding:0 12px;min-height:38px}
 .mtabs2 button:hover{color:var(--gc-ink)}
-.mtabs2 button[aria-selected="true"]{color:var(--gc-ink);font-weight:600;border-bottom-color:var(--gc-accent)}
+.mtabs2 button[aria-selected="true"]{color:var(--gc-ink);font-weight:600;border-bottom-color:var(--chosen)}
 .mbody{overflow:auto;min-height:0;padding:16px;background:var(--gc-surface);border-radius:var(--gc-radius-0-0-xl-xl)}
 .mbody pre{margin:0;font-family:var(--gc-font-mono);font-size:13px;line-height:1.55;color:var(--gc-ink);white-space:pre}
+.docs{overflow-wrap:anywhere;white-space:normal}
+.docs h3{font-size:15px;line-height:21px;font-weight:600;margin:0 0 8px}.docs section{border-top:1px solid var(--gc-line);padding:14px 0 6px}
+.docs h4{font-size:12.5px!important;color:var(--gc-ink-2)!important}.docs p,.docs li{font-size:14px;line-height:21px}
+.docs:focus-visible{outline-offset:4px}
 .prose{max-width:72ch;font-size:15px;line-height:1.55;color:var(--gc-ink)}
-.prose h4{font-size:15px;font-weight:600;margin:1.2em 0 .4em;color:var(--gc-ink)}
-.prose h4:first-child{margin-top:0}
+.prose h4,.prose:not(.docs)>h3:not(.sech){font-size:15px;font-weight:600;margin:1.2em 0 .4em;color:var(--gc-ink)}
+.prose h4:first-child,.prose:not(.docs)>h3:first-child{margin-top:0}
 .prose p{margin:0 0 .7em}.prose ul,.prose ol{margin:0 0 .8em;padding-left:1.3em}.prose li{margin:.2em 0}
 .prose .warnbox{border:1px solid var(--gc-line-strong);padding:8px 12px;margin:0 0 .9em;border-radius:var(--gc-radius-md)}
 .tblw{overflow-x:auto;margin:0 0 1em}
@@ -513,6 +561,10 @@ html[data-tips="off"] .sb-hint{display:none}
 .tblw td{font-family:var(--gc-font-mono);font-size:12.5px}
 .sech{font-weight:600;font-size:13px;margin:20px 0 8px;color:var(--gc-ink)}
 .sech small{color:var(--gc-ink-2);font-weight:400}
+.ttview .mhd{white-space:normal}.tthold .grow{flex:1}
+#z-why:empty{display:none}
+.tthold{display:grid;gap:4px;padding:10px;white-space:normal}.tthold .hd{display:flex;align-items:center;gap:4px;font-size:13px}.tthold select{width:100%;max-width:460px;min-height:36px}
+@media (max-width:900px),(pointer:coarse){.tthold select{min-height:44px}}
 .ttab{border-collapse:collapse;font-family:var(--gc-font-mono);font-size:13px}
 .ttab th{text-align:left;color:var(--gc-ink-2);font-weight:500;padding:5px 9px;border-bottom:1px solid var(--gc-line-strong)}
 .ttab td{padding:3px 7px;border-bottom:1px solid var(--gc-line)}
@@ -545,6 +597,7 @@ html[data-tips="off"] .sb-hint{display:none}
 .fld input:focus-visible,.fld select:focus-visible,.fld textarea:focus-visible{outline:2px solid var(--gc-focus);outline-offset:1px;border-color:var(--gc-accent)}
 .fld textarea{min-height:92px;resize:vertical;font-family:var(--gc-font-sans);font-size:15px;line-height:1.5}
 .fld.wide{grid-column:1/-1}
+.lh{display:flex;align-items:center;gap:4px}
 .fld.chk{flex-direction:row;align-items:center;gap:8px;color:var(--gc-ink);font-size:13px}
 .fld.chk input{accent-color:var(--gc-accent-fill);min-height:0}
 .actrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
@@ -558,17 +611,17 @@ html[data-tips="off"] .sb-hint{display:none}
 .setnav button:hover{background:var(--gc-hover);color:var(--gc-ink)}
 .setnav button[aria-selected="true"]{background:var(--gc-fill);color:var(--gc-ink);font-weight:600;box-shadow:var(--gc-inset-l2-accent)}
 .setgrid .mbody{border-radius:var(--gc-radius-0-0-xl-0)}
-.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--gc-line)}
-.srow:first-child{padding-top:0}
-.srow .sl{font-size:13px;font-weight:500;color:var(--gc-ink)}
-.srow .sd{font-size:12px;line-height:16px;color:var(--gc-ink-2);grid-column:1}
-.srow .sc{grid-row:1/3;grid-column:2;justify-self:end}
-.srow.col{grid-template-columns:1fr}.srow.col .sc{grid-row:auto;grid-column:1;justify-self:start}
-.swatch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
-.swatch button{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:left;background:transparent;border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);padding:8px;color:var(--gc-ink);font-size:13px}
-.swatch button[aria-checked="true"]{border-color:var(--gc-accent);box-shadow:var(--gc-shadow-ring1-accent);font-weight:600}
-.swatch button[aria-checked="true"] .nm::before{content:"\2713  ";color:var(--gc-accent)}
-.swatch .pv{height:44px;border:1px solid var(--gc-line);display:grid;gap:2px;padding:4px}
+.srow{padding:12px 0;border-bottom:1px solid var(--gc-line)}
+.spg>.srow:first-child,.spg>.dyn:first-child>.srow:first-child{padding-top:0}
+.srow.sw{padding:2px 0}
+.srow .sh{display:flex;align-items:center;gap:4px;min-height:28px;margin-bottom:6px}
+.srow.sw{display:flex;align-items:center;gap:4px}
+.srow .sl{font-size:13px;line-height:18px;font-weight:500;color:var(--gc-ink)}
+.srow .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srow select{width:100%;min-height:44px;background:var(--gc-canvas);color:var(--gc-ink);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);padding:4px 8px;font-size:14px;appearance:auto}
+.srow.lr{display:flex;align-items:center;gap:4px;padding:6px 0}.srow.lr .sl{flex:0 1 auto}.srow.lr .sc{margin-left:auto}
+.spg .sech{margin:22px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--gc-line-strong)}
+.spg>.sech:first-child,.spg>.dyn:first-child>.sech:first-child{margin-top:0}
 .pv.s426{background:var(--steel);grid-template-rows:1fr 9px;padding:6px}.pv.s426 i{background:var(--gcl-surface)}.pv.s426 u{background:repeating-linear-gradient(90deg,var(--gcl-fill) 0 10%,transparent 10% 12.5%)}
 .pv.s430{background:var(--steel-lo);grid-template-columns:1.6fr 1fr;padding:3px}.pv.s430 i{background:var(--scene-bg);border:1px solid var(--gc-line)}.pv.s430 u{background:var(--gcl-elevated)}
 .pv.ecs{--pv-a:var(--gcc-canvas);--pv-b:var(--gcc-line)}
@@ -580,22 +633,21 @@ html[data-tips="off"] .sb-hint{display:none}
 .diag{font-family:var(--gc-font-mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;background:var(--gc-canvas);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:9px 11px;margin:0 0 10px;user-select:text}
 /* first-run setup: a compact card over the open workspace */
 .setup{position:fixed;right:16px;bottom:46px;z-index:50;width:min(380px,calc(100% - 32px));background:var(--gc-elevated);border-radius:var(--gc-radius-xl);box-shadow:var(--gc-shadow-3);display:flex;flex-direction:column}
-.setup-hd{display:flex;align-items:baseline;gap:8px;padding:12px 14px 0}
+.setup-hd{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 14px 0}
 .setup-hd .st{font-weight:600;font-size:15px;flex:1}
 .setup-hd .sn{font-family:var(--gc-font-mono);font-size:12px;color:var(--gc-ink-2)}
-.setup-bd{padding:8px 14px 4px;display:grid;gap:8px}
-.setup-bd p{margin:0;font-size:13px;line-height:18px;color:var(--gc-ink-2)}
-.setup-bd .seg{align-self:start;justify-self:start}
-.setup-bd .olist{display:grid;gap:0;border-top:1px solid var(--gc-line)}
-.setup-bd .olist button{text-align:left;background:transparent;border:0;border-bottom:1px solid var(--gc-line);color:var(--gc-ink);font-family:var(--gc-font-mono);font-size:13px;min-height:36px;padding:0 4px}
-.setup-bd .olist button:hover{background:var(--gc-hover)}
-.setup-bd .olist button[aria-pressed="true"]{font-weight:700;box-shadow:var(--gc-inset-l2-accent)}
-.setup-ft{display:flex;gap:8px;align-items:center;padding:10px 14px 12px}
+.setup-hd .st{display:flex;align-items:center;gap:4px}
+.setup-bd{padding:6px 14px 4px;height:154px;overflow:auto;display:flex;flex-direction:column;gap:6px;justify-content:center}   /* one height for all four steps: nothing jumps */
+.setup-bd .gl{font-size:12px;line-height:16px;color:var(--gc-ink-2)}
+.setup-bd .tiles[data-pgms] .tile{font-family:var(--gc-font-mono);font-size:12px;line-height:15px}
+.setup-ft{display:flex;gap:8px;align-items:center;padding:8px 14px 10px}
 .setup-ft .grow{flex:1}
-.setup-nt{font-size:12px;line-height:16px;color:var(--gc-ink-2);padding:0 14px 12px;margin:0}
+.setup-nt{font-size:12px;line-height:16px;min-height:32px;color:var(--gc-ink-2);padding:0 14px;margin:0 0 12px}
+/* while it is open the picture behind it is calm: the part and the position, no labels */
+body.setup-on :is(.callouts,.vlab,.tnc-callouts){display:none!important}
 html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 
-.mtabs,.hdr-m,.hdr-menu,.dhead,.dock,.skpager,.gear-row{display:none}
+.mk,.mtabs,.hdr-m,.hdr-menu,.dhead,.dock,.skpager,.gear-row,.dlinks{display:none}
 .tbadge{display:inline-block;min-width:1.6em;padding:0 .4em;margin-left:4px;border-radius:var(--gc-radius-btn);border:1px solid var(--gc-danger);color:var(--gc-ink);
   font-family:var(--gc-font-mono);font-size:12px;line-height:1.5}
 .tbadge::before{content:"! "}
@@ -605,12 +657,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .hdr-err.bad{border-color:var(--gc-danger)}
 .hdr-stat{min-width:0;flex:1 1 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--gc-font-mono);font-size:12.5px;color:var(--gc-ink-2)}
 .hdr-stat b{color:var(--gc-ink);font-weight:600}
-/* the program name wins: the state text gives way (and ellipsises) first */
+/* two lines: the program, under it the run state */
 .hdr-stat>b,.hdr-stat>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hdr-stat>b{flex:0 1 auto}.hdr-stat>span{flex:0 1000 auto}
 /* keyboard focus must always show, also on pressed keys */
-.sk:focus-visible,.mode:focus-visible,.hbtn:focus-visible,.chb:focus-visible,.mtabs button:focus-visible,.stabs button:focus-visible,.rb:focus-visible,.seg button:focus-visible,
-.tb:focus-visible,.spd button:focus-visible,.skpager button:focus-visible,.modal [role=tablist] button:focus-visible,.gear:focus-visible{outline:2px solid var(--gc-focus);outline-offset:-2px}
+.sk:focus-visible,.mode:focus-visible,.hbtn:focus-visible,.chb:focus-visible,.mtabs button:focus-visible,.stabs button:focus-visible,.rb:focus-visible,.tile:focus-visible,.switch:focus-visible,
+.skpager button:focus-visible,.modal [role=tablist] button:focus-visible,.gear:focus-visible{outline:2px solid var(--gc-focus);outline-offset:-2px}
+.tile:focus-visible,.chb.ico:focus-visible{outline-offset:1px}   /* their chosen border is blue too: the ring stands outside it */
 .rb.go:focus-visible,.hbtn.pri:focus-visible,.cbtn.pri:focus-visible{outline-color:var(--gc-on-accent);outline-offset:-4px}
 
 /* ================= tablets and narrow desktops: the inspector drops under the two views ================= */
@@ -621,10 +673,9 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .col-side{grid-column:1/-1;max-height:310px}
 }
 @media (pointer:coarse){
-  .hbtn,.mode,.chb,.stabs button,.tb,.mhead .x,.alarm button,.cbtn,.rb,.seg button,.gear,.xbtn,.mini,.setnav button,.mtabs2 button,.sb-chk,.setup-bd .olist button{min-height:44px}
-  .spd button,.alarm button,.rb,.gear,.xbtn,.coach-hd button,.prow button,.ttab button,.seg button,.setnav button,.mtabs2 button{min-width:44px;min-height:44px}
-  .pgroup>summary,.fxmenu>summary,.help-manual summary{min-height:44px;display:flex;align-items:center}
-  .lgd span.hint{display:none}
+  .hbtn,.mode,.chb,.stabs button,.mhead .x,.alarm button,.cbtn,.rb,.gear,.xbtn,.mini,.setnav button,.mtabs2 button,.sb-chk{min-height:44px}
+  .spd .tile,.alarm button,.rb,.gear,.xbtn,.coach-hd button,.prow button,.ttab button,.setnav button,.mtabs2 button{min-width:44px;min-height:44px}
+  .pgroup>summary,.help-manual summary{min-height:44px;display:flex;align-items:center}
 }
 /* iOS zooms into inputs under 16px; keep 16px wherever a finger types (pinch zoom stays on) */
 @media (max-width:900px),(pointer:coarse){
@@ -641,7 +692,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   /* header: program and state · checks · run · MENU, then the four modes */
   .bar{gap:6px 6px;padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px))}
   .brand,.bar .ttlbox{display:none}
-  .hdr-stat{display:flex;align-items:baseline;order:2}
+  .hdr-stat{display:grid;align-content:center;line-height:1.35;order:2}
   .hdr-err{display:inline-flex;order:3}
   .bar .runbox{order:4;gap:2px}
   .rb,.rb.go{min-width:44px;min-height:44px;padding:0}
@@ -652,20 +703,22 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .mode .lg,.mode b{display:none}.mode .sm{display:inline}
   /* the drawer: everything furthest from the machine code */
   .hmore{display:flex;flex-direction:column;align-items:stretch;gap:8px;position:fixed;top:0;right:0;bottom:0;z-index:55;
-    width:min(330px,88vw);padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) 14px;
-    background:var(--gc-elevated);border-left:1px solid var(--gc-line-strong);box-shadow:var(--gc-shadow-3);overflow-y:auto;overscroll-behavior:contain;
+    width:100%;padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));
+    background:var(--gc-surface);overflow-y:auto;overscroll-behavior:contain;
     transform:translateX(105%);visibility:hidden;transition:transform var(--gc-dur-2) var(--gc-ease),visibility 0s linear var(--gc-dur-2)}
   .hmore.open{transform:none;visibility:visible;transition:transform var(--gc-dur-2) var(--gc-ease)}
   .hmore>*{order:0}
   .hmore>#b-new{margin-left:0}
   .hmore .hbtn{width:100%;max-width:none;text-align:left;min-height:48px;display:flex}
-  .hmore .seg{display:flex}.hmore .seg button{flex:1;min-height:48px}
+  .hmore .mk{display:inline;color:var(--gc-ink-2);font-weight:400;white-space:pre}
+  .dlinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .dlinks .hbtn{white-space:normal;overflow-wrap:anywhere;color:var(--gc-ink-2)}
   .hmore #b-insp{display:none}                  /* phones: the inspector is the Status workspace */
   .hmore .lbl-w{display:inline}
   .dhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
   .dtitle{flex:1;font-weight:600;color:var(--gc-ink-2)}
-  .hmore .dclose{width:auto}
-  .gear-row{display:block;margin-top:auto;padding-top:8px;border-top:1px solid var(--gc-line)}
+  .hmore .dclose{width:44px;min-width:44px;justify-content:center;padding:0}
+  .gear-row{display:block;margin-top:8px;padding-top:16px;border-top:1px solid var(--gc-line)}
   .gear-row .gear{width:100%;justify-content:flex-start;min-height:48px;border-color:var(--gc-line);padding:0 12px}
   .gear-row .gear .lb{display:inline;font-size:13px;font-weight:500}
   .sbar{display:none}
@@ -685,9 +738,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .col{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
   .col-pgm,html[data-skin="426"] .col-pgm,html[data-skin="430"] .col-pgm{padding:0}
   .col-pgm>.ch,html[data-skin="426"] .col-pgm>.ch,html[data-skin="430"] .col-pgm>.ch{margin:0}
-  .col-pgm>.ch{flex-wrap:nowrap;padding:4px 8px}
-  .col-pgm>.ch>span:first-child,.col-pgm>.ch>.grow{display:none}
-  .col-pgm>.ch>.rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .col-pgm>.ch{flex-wrap:nowrap;padding:4px 8px;gap:6px}
+  .col-pgm>.ch>.rt,.col-pgm>.ch>.grow{display:none}
+  .col-pgm>.ch>.chb{flex:1 1 auto;min-width:44px;min-height:44px;padding:0 6px}
+  /* over the listing, in sight while it scrolls */
+  .pathbox{position:sticky;top:var(--tabs-h,48px);z-index:3;margin:0;border-width:0 0 1px;border-radius:0}
+  .col-pgm>.ch>span:first-child{display:none}
   .crt,html[data-skin="426"] .crt{flex:none;overflow-x:auto;overflow-y:hidden;min-height:40vh;margin-top:0;border-radius:0}
   .scan{min-height:0}
   .blk{white-space:pre-wrap;overflow-wrap:anywhere;grid-template-columns:36px 1fr;gap:6px;padding:1px 8px}   /* phones: long blocks wrap, no sideways reading */
@@ -696,6 +752,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .gfx{flex:none;height:56vh;height:max(240px,min(62svh,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 150px - var(--q-h,0px))))}   /* the Q line above it takes its height from the view: the position display stays above the soft keys */
   .qbar{padding:2px 6px} .qbar .vl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* every entry says Q */
   .stabs{top:var(--tabs-h,48px)}
+  .stabs~.spane{scroll-margin-top:calc(var(--tabs-h,48px) + 48px)}
   /* a control the keyboard focuses is scrolled into view clear of the bars pinned to the screen: the workspace tabs (and, in Status, the
      status tabs) above, the soft-key dock below */
   :is(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible{scroll-margin-top:calc(var(--tabs-h,48px) + 8px);scroll-margin-bottom:calc(var(--dock-h,120px) + 8px)}
@@ -703,15 +760,25 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .scrub{height:44px}   /* a finger-sized run-position slider on every phone-width screen, not only where the browser reports a coarse pointer */
   .stabs button{min-height:44px}
   .toast{bottom:calc(var(--dock-h,0px) + 12px)}
-  .tb small{display:none}
-  .spd{margin-left:0;width:100%}.spd button{flex:1;min-height:44px}
+  .spd{max-width:none}.spd .tile{min-height:44px}
   .fgrid{grid-template-columns:1fr}
+  .ttview .tblw{overflow:visible}.ttview .actrow{padding:0 10px}
+  .ttview [data-tt=missing],.ttview [data-tt=import],.ttview [data-tt=export]{display:none}   /* they are soft keys right under the table */
+  .mhd>span:nth-child(3){visibility:hidden}
+  .ttab{width:100%;table-layout:fixed}
+  .ttab th,.ttab td{padding:3px 4px;vertical-align:middle}
+  .ttab th:nth-child(1){width:42px}.ttab th:nth-child(3),.ttab th:nth-child(4){width:21.5%}.ttab th:nth-child(5){width:0;padding:0}
+  .ttab:has(tr.mine) th:nth-child(5){width:44px}.ttab tr:not(.mine) td:nth-child(5){padding:0}
+  .ttab input,.ttab td:nth-child(2) input{width:100%;min-width:0;padding:4px 5px;min-height:44px;font-size:clamp(12.5px,3.7vw,16px)!important;letter-spacing:-.02em}
+  .mhd,.mrow{grid-template-columns:minmax(0,2.4fr) 48px 22px minmax(0,1fr);gap:8px}
+  .mrow{align-items:center;min-height:44px}.mrow span:first-child{overflow-wrap:anywhere;white-space:normal}
   .mbody pre{font-size:11.5px}
-  .lgd span.hint{display:none}
   /* the dock: soft keys (and the block line in PRG EDIT) under every workspace, above the software keyboard */
   .dock{display:block;position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:30;background:var(--steel);border-top:1px solid var(--gc-line-strong);
     padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-shadow:var(--gc-shadow-out0-10-24-shade)}
-  .dock .sks,html[data-skin] .dock .sks{grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;gap:3px}
+  /* twelfths: a row of 1, 2, 3 or 4 keys always fills the width (ui.js pageSK), so no key is left alone in a corner */
+  .dock .sks,html[data-skin] .dock .sks{grid-template-columns:repeat(12,minmax(0,1fr));padding:4px;gap:3px}
+  .dock .sk{grid-column:span var(--w,3)}
   .dock .sk,html[data-skin] .dock .sk{min-height:48px;font-size:12.5px;padding:4px 2px;margin:0}
   .dock .sk .kh{display:none}
   .dock .sks .sk.wide,html[data-skin] .dock .sks .sk.wide{min-height:44px}
@@ -730,18 +797,22 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .mbody pre{white-space:pre-wrap;word-break:break-word}
   .setgrid{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .setnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--gc-line);padding:4px 8px}
-  .setnav button{white-space:nowrap;min-height:44px}
+  .setnav button{min-height:44px}
   .setnav button[aria-selected="true"]{box-shadow:var(--gc-inset-b2-accent)}
-  .swatch{grid-template-columns:1fr 1fr}
   /* the dialog's main action stays on screen (and above the keyboard) while the form scrolls */
   #new-scratch>.actrow{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom,0px));z-index:2;background:var(--gc-surface);margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--gc-line)}
-  .setup{right:8px;left:8px;width:auto;bottom:calc(var(--dock-h,0px) + 8px)}
+  /* the first-run card: the bottom of the screen, always the same place and size; the view ends where it begins and the soft keys wait */
+  .setup{right:0;left:0;width:auto;bottom:0;border-radius:var(--gc-radius-xl-xl-0-0);padding-bottom:env(safe-area-inset-bottom,0px)}
+  body.setup-on .dock,body.setup-on .tp,body.setup-on .qbar{display:none}
+  body.setup-on .gfx{height:max(150px,calc(100svh - var(--setup-h,310px) - var(--tabs-h,48px) - var(--bar-h2,106px) - 40px))}
   /* the 3-D view's text stays small so the blank and tool keep most of the view; nothing is dropped */
   .col-gfx .ovl{font-size:12px;line-height:1.45}
   .ovl-tl{top:5px;left:6px}.ovl-tr{top:5px;right:6px}
-  .ovl-dro{left:6px;bottom:24px;max-width:calc(100% - 12px);gap:2px 8px;padding:3px 6px}
-  .ovl-dro .drow{font-size:12.5px;gap:3px;padding:0 0 0 4px;background:none}
-  .lgd{bottom:4px;left:6px;font-size:12px}
+  /* one row for the position, at 320 px with five axes too; spindle, feed and tool stand under it, right of the legend */
+  .ovl-dro{left:6px;right:6px;bottom:24px;max-width:none;flex-wrap:nowrap;justify-content:space-between;gap:0 2px;padding:3px 6px;white-space:nowrap}
+  .ovl-dro .drow{font-size:min(12.5px,3.15vw);gap:2px;padding:0;background:none}
+  .ovl-dro .tech{position:absolute;right:0;top:calc(100% + 1px);display:flex;gap:8px}
+  .lgd{bottom:4px;left:6px;font-size:12px;gap:8px}
 }
 @media (max-width:600px){ .hdr-menu [data-i18n="btn.menu"]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} .hdr-menu{min-width:48px;justify-content:center} }
 @media (min-width:601px) and (max-width:900px){
@@ -752,7 +823,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .mode{min-height:40px}
   .gfx{height:max(180px,calc(100svh - var(--dock-h,60px) - var(--tabs-h,44px) - var(--bar-h2,50px) - var(--q-h,0px) - 2px))}   /* whole view above the soft keys on first sight */
   .mtabs button{min-height:44px}
-  .dock .sks,html[data-skin] .dock .sks{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .dock .sks,html[data-skin] .dock .sks{grid-template-columns:repeat(24,minmax(0,1fr))}
   .dock .sk,html[data-skin] .dock .sk{min-height:44px;font-size:11.5px}
   .col-gfx>.ch{display:none}
 }
@@ -781,14 +852,20 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
    <!-- program, machine, inspector, help, profile: in the bar on wide screens, a drawer (MENU) on phones -->
    <div class="hmore" id="hmore" aria-labelledby="hmore-t">
    <div class="dhead"><span class="dtitle" id="hmore-t" data-i18n="drawer.title">Meny</span>
-     <button class="hbtn dclose" id="hmore-x" type="button" data-i18n="btn.close">Stäng</button></div>
+     <button class="hbtn dclose" id="hmore-x" type="button" aria-label="Stäng" data-i18n-label="btn.close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
    <button class="hbtn" id="b-new" type="button" aria-haspopup="dialog" data-i18n-tip="tip.new" data-key="N"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span data-i18n="btn.new">Nytt program</span></button>
-   <div class="seg" id="mach-seg" role="group" aria-label="Maskin" data-i18n-label="aria.machine"></div>
+   <button class="hbtn" id="b-mach" type="button" aria-haspopup="dialog" data-i18n-tip="set.machine">TNC 426</button><!-- opens Settings › Machine and tools, where the machine is chosen -->
    <button class="hbtn" id="b-insp" type="button" aria-pressed="false" aria-controls="ws-side" aria-label="Inspektör" data-i18n-label="btn.insp" data-i18n-tip="tip.insp" data-key="F"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM10 3v10"/></svg><span class="lbl-w" data-i18n="btn.insp">Inspektör</span></button>
    <button class="hbtn" id="b-help" type="button" aria-haspopup="dialog" aria-label="Hjälp" data-i18n-label="btn.help" data-i18n-tip="tip.help" data-key="H"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M6.3 6.2a1.8 1.8 0 1 1 2.6 1.7c-.6.3-.9.7-.9 1.4M8 11.6v.2"/></svg><span class="lbl-w" data-i18n="btn.help">Hjälp</span></button>
    <button class="hbtn prof" id="b-prof" type="button" aria-haspopup="dialog" data-i18n-tip="tip.prof">Profil</button>
    <button class="hbtn" id="b-exit" type="button" hidden><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3H3v10h6M7 8h7M11.5 5.5L14 8l-2.5 2.5"/></svg><span data-i18n="btn.exit">Till verkstaden</span></button>
+   <!-- phones: into Settings and Help, page by page; links, no copies -->
    <div class="gear-row" id="gear-row"></div>
+   <div class="dlinks" id="dlinks">
+     <button class="hbtn" type="button" data-set-tab="general" data-i18n="set.general">Allmänt</button><button class="hbtn" type="button" data-set-tab="look" data-i18n="set.look">Utseende</button>
+     <button class="hbtn" type="button" data-set-tab="view" data-i18n="set.view">Vy och effekter</button><button class="hbtn" type="button" data-set-tab="mach" data-i18n="set.mach">Maskin och verktyg</button>
+     <button class="hbtn" type="button" data-set-tab="adv" data-i18n="set.adv">Avancerat</button><button class="hbtn" type="button" data-set-tab="about" data-i18n="set.about">Om</button>
+   </div>
    </div>
    <h1 class="ttlbox"><span class="ttl">TNC 426</span><span class="sub-ttl">NC SW 280 476-17</span></h1>
    <button class="hbtn hdr-menu" id="b-menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hmore"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg> <span data-i18n="btn.menu">Meny</span></button>
@@ -811,7 +888,10 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
        <button class="chb" id="b-mgt" type="button" data-i18n="btn.pgmmgt" data-i18n-tip="tip.pgmmgt" data-key="M">Program</button>
        <button class="chb" id="b-tools" type="button" data-i18n="btn.tools" data-i18n-tip="tip.tools" data-key="T">Verktyg</button>
        <button class="chb" id="b-save" type="button" data-i18n="btn.save" data-i18n-tip="tip.save" data-key="CTRL S">Spara .H</button>
+       <button class="chb ico" id="b-path" type="button" aria-pressed="false" aria-controls="pathbox" aria-label="Banritning" data-i18n-label="set.path" data-i18n-tip="set.path" data-key="J"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 12.500V7h5v5.500h6V4M11.500 5.800l2-2 2 2"/><circle cx="2.500" cy="12.500" r="1.200"/></svg></button>
+       <button class="chb ico" id="b-view" type="button" aria-pressed="false" aria-label="Flödesvy" data-i18n-label="btn.flow" data-i18n-tip="tip.flow" data-key="V"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8v3H4zM4 11h8v3H4zM8 5v6"/></svg></button>
      </div>
+     <div class="pathbox" id="pathbox" role="group" aria-label="Banritning" data-i18n-label="set.path" hidden><div class="pd" id="path-d"></div><div class="pt" id="path-t"></div></div>
      <div class="crt" id="crt" tabindex="0" role="region" aria-label="Programlista" data-i18n-label="aria.listing">
        <div class="plist scan" id="plist"></div>
        <div class="mgt scan" id="mgt" hidden></div>
@@ -861,25 +941,13 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
      <div class="tp">
        <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Körposition" data-i18n-label="aria.scrub">
        <div class="tp-row">
-         <span class="tp-state" id="tp-state"></span>
-         <div class="spd" id="spd" role="group" aria-label="Hastighet" data-i18n-label="aria.speed">
-           <button type="button" data-s="1">1&times;</button><button type="button" data-s="4">4&times;</button>
-           <button type="button" data-s="16">16&times;</button><button type="button" data-s="50">50&times;</button>
-           <button type="button" data-s="0">MAX</button>
+         <div class="tiles spd" id="spd" role="group" aria-label="Hastighet" data-i18n-label="aria.speed">
+           <button class="tile" type="button" data-s="1">1&times;</button><button class="tile" type="button" data-s="4">4&times;</button>
+           <button class="tile" type="button" data-s="16">16&times;</button><button class="tile" type="button" data-s="50">50&times;</button>
+           <button class="tile" type="button" data-s="0">MAX</button>
          </div>
+         <span data-hn="aria.speed" data-help="speed.d tier.speed!free"></span>
        </div>
-       <p class="tier-line" id="spd-note" hidden><span data-i18n="tier.speed">Gratis: realtid, som vid maskinen. Betald: snabbspola till 50× och hoppa till ett block.</span></p>
-       <div class="tp-row vlook" id="vlook"><!-- ui.js vlookRender(): Tool holder (settings holder) and Background (settings env) --></div>
-       <details class="fxmenu" id="fxmenu"><summary data-i18n="btn.effects">Effekter och vy</summary>
-       <div class="tp-row">
-         <button class="tb fx" id="b-view" type="button" aria-pressed="false" data-i18n-tip="tip.flow" data-key="V"><span data-i18n="btn.flow">Flödesvy</span></button>
-         <button class="tb fx" id="b-fx" type="button"><span data-i18n="btn.fx">Spån</span><small>P</small></button>
-         <button class="tb fx" id="b-cool" type="button"><span data-i18n="btn.cool">Kylvätska</span><small>K</small></button>
-         <button class="tb fx" id="b-fire" type="button"><span data-i18n="btn.fire">Rök</span><small>B</small></button>
-         <button class="tb fx" id="b-labels" type="button"><span data-i18n="btn.labels">Etiketter</span><small>L</small></button>
-         <span class="vlook" id="vicebox"><!-- ui.js vlookRender(): Vice (settings vice): Auto, On, Off --></span>
-         <span id="fx-slot" hidden></span><!-- plugins put their controls after this mark: stock material (materials.js), click to pick and axis vectors (viz.js) -->
-       </div></details>
      </div>
    </section>
 
@@ -895,7 +963,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
      <div class="spane" id="sp-diag" role="tabpanel" aria-labelledby="st-diag">
      <div class="card card-run"><h3><span data-i18n="panel.run">Körning</span> <span class="tagx" id="run-state">READY</span></h3>
        <div class="in"><dl class="kv" id="runkv"></dl></div></div>
-     <div class="card card-zone" id="zcard"><h3><span data-i18n="panel.zone">Cutting forces</span> <span class="tagx ztag" id="z-tag" data-z="unknown">--</span></h3>
+     <div class="card card-zone" id="zcard"><h3><span class="lh"><span data-i18n="panel.zone">Cutting forces</span><span data-hn="panel.zone" data-help="zone.d zone.idle tier.force!free"></span></span><span class="tagx ztag" id="z-tag" data-z="unknown">--</span></h3>
        <div class="in">
          <canvas class="zmap" id="z-map" width="320" height="200" tabindex="0" role="img" aria-label="Speed × feed map" data-i18n-label="zone.map"></canvas>
          <ul class="zleg" aria-hidden="true">
@@ -906,26 +974,20 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
          <p class="note zwhy" id="z-why" aria-live="polite"></p>
          <p class="note zchip" id="z-chip"></p>
          <div class="zbars" id="z-bars"></div>
-         <p class="tier-line" id="z-tier" data-i18n="tier.force">Gratis: belastningsstaplarna. Betald: talen och zonkartan.</p>
-         <details class="zdata" id="z-data"><summary data-i18n="zone.data">Your machine and tool data</summary>
-           <label class="zr one"><span data-i18n="zone.kw">Spindle power, kW</span><input id="z-kw" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke"></label>
-           <label class="zr one"><span data-i18n="zone.nm">Spindle torque, Nm</span><input id="z-nm" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke"></label>
-           <label class="zr one"><span id="z-n-l" data-i18n="zone.n">Breaking load of this tool, N</span><input id="z-n" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke"></label>
-           <div class="zr" role="group" aria-labelledby="z-vc-l"><span id="z-vc-l" data-i18n="zone.vc">Tool maker's vc, m/min (from, to)</span><input id="z-vc0" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="vc from" data-i18n-label="zone.from"><input id="z-vc1" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="vc to" data-i18n-label="zone.to"></div>
-           <div class="zr" role="group" aria-labelledby="z-fz-l"><span id="z-fz-l" data-i18n="zone.fz">Tool maker's fz, mm (from, to)</span><input id="z-fz0" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="fz from" data-i18n-label="zone.from"><input id="z-fz1" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="fz to" data-i18n-label="zone.to"></div>
-           <p class="note" data-i18n="zone.data.note">Empty means unknown. The simulator holds no spindle or tool limits of its own: type them from the machine plate and the tool maker's data. Kept in this browser.</p>
-         </details>
+         <p class="note" id="c-why" aria-live="polite"></p>
+         <button class="mini" id="z-open" type="button" data-i18n="zone.data">Your machine and tool data</button>
        </div></div>
      <div class="card card-checks"><h3><span data-i18n="panel.checks">Kontroller</span> <span class="tagx" id="errc">0</span></h3>
        <div class="in"><div class="elist" id="elist"></div></div></div>
-     <div class="card card-compare"><h3><span data-i18n="panel.compare">Jämför</span> <span class="tagx" id="cmp-t"></span></h3>
+     <div class="card card-compare"><span class="cmpq" data-hn="panel.compare" data-help="cmp.d"></span><details id="cmp-box"><summary><span data-i18n="panel.compare">Jämför två körningar</span><span class="tagx" id="cmp-t"></span></summary>
        <div class="in"><div class="cmp" id="cmp"></div>
          <button class="mini" id="b-snap" type="button" data-i18n="btn.snap">Spara färdig körning som referens A</button>
-         <button class="mini" id="b-restore" type="button" data-i18n="btn.restore">Öppna referensprogrammet</button></div></div>
+         <button class="mini" id="b-restore" type="button" data-i18n="btn.restore">Öppna referensprogrammet</button></div></details></div>
      </div>
      <div class="spane" id="sp-ref" role="tabpanel" aria-labelledby="st-ref" hidden>
-       <div class="refbar"><select id="ref-sel" aria-label="Visa" data-i18n-label="aria.refsel"></select></div>
+       <div class="refbar" id="ref-pick"></div>
        <div class="refbody" id="ref-body"></div>
+       <div class="refmore"><span data-i18n="ref.also">I Hjälp</span><button class="cbtn" type="button" id="ref-man" data-i18n="help.manual">Handbok</button><button class="cbtn" type="button" id="ref-keys" data-i18n="help.keys">Kortkommandon</button></div>
      </div>
      <div class="spane" id="sp-progs" role="tabpanel" aria-labelledby="tab-progs" hidden>
        <details class="pgroup" id="up-box"><summary><span id="up-t">Program</span> <span class="cnt" id="up-n">0</span></summary>
@@ -933,13 +995,9 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
        <details class="pgroup" id="pj-box"><summary><span data-i18n="panel.projects">Projekt</span> <span class="cnt" id="proj-t"></span></summary>
          <div class="in"><div class="proj" id="proj"></div>
          <div class="pnew"><input id="proj-name" data-autosave placeholder="Nytt projektnamn" maxlength="40" aria-label="Nytt projektnamn" data-i18n-label="proj.newname" data-i18n-ph="proj.newname">
-           <button id="b-proj-new" type="button" data-i18n="proj.create">Skapa</button></div>
+           <button id="b-proj-new" type="button" data-i18n="proj.create">Skapa</button><span data-hn="panel.projects" data-help="proj.note"></span></div>
          <button class="mini" id="b-proj-add" type="button" data-i18n="btn.projadd">Lägg aktuellt program i aktivt projekt</button>
-         <p class="note" data-i18n="proj.note">Ett projekt är en namngiven mapp med program. Nya program hamnar i det aktiva projektet; ZIP hämtar mappen som .H-filer.</p></div></details>
-     </div>
-     <div class="copy">
-       <div class="c1">&copy; 2026 TNC 426 Simulator</div>
-       <div class="c2" data-i18n="about.notice">Inte knuten till DR. JOHANNES HEIDENHAIN GmbH. &rdquo;HEIDENHAIN&rdquo; och &rdquo;TNC&rdquo; är deras varumärken.</div>
+</div></details>
      </div>
    </aside>
  </main>
@@ -952,7 +1010,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
    <span class="sb-skip" id="sb-skip"></span>
    <span class="sb-lock" id="sb-lock" hidden></span>
    <span class="grow"></span>
-   <span class="sb-hint" id="sb-hint" aria-hidden="true"></span>
+   <span class="tp-state khint" id="tp-state"></span><span class="sb-hint khint" id="sb-hint" aria-hidden="true"></span>
  </footer>
 
  <!-- phones: the soft keys (and the block line in PRG EDIT) live here, under every workspace -->
@@ -966,7 +1024,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 
 <!-- ================= FIRST-RUN SETUP (skippable; never asks for a key) ================= -->
 <section class="setup" id="setup" role="dialog" aria-modal="false" aria-labelledby="setup-t" hidden>
-  <div class="setup-hd"><span class="st" id="setup-t"></span><span class="sn" id="setup-n"></span></div>
+  <div class="setup-hd"><span class="st"><span id="setup-t"></span><span id="setup-q"></span></span><span class="sn" id="setup-n"></span></div>
   <div class="setup-bd" id="setup-bd"></div>
   <div class="setup-ft">
     <button class="cbtn" id="setup-skip" type="button" data-i18n="setup.skip">Hoppa över</button><span class="grow"></span>
@@ -979,16 +1037,15 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 <!-- ================= NEW PROGRAM: one dialog, Manual or AI ================= -->
 <div class="modal" id="m-new" hidden>
  <div class="mcard sm" role="dialog" aria-modal="true" aria-labelledby="m-new-t">
-  <div class="mhead"><span class="mt" id="m-new-t" data-i18n="title.newprogram">Nytt program</span>
-    <button class="x" type="button" data-close><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
+  <div class="mhead"><span class="mt" role="heading" aria-level="2" id="m-new-t" data-i18n="title.newprogram">Nytt program</span>
+    <button class="x" type="button" data-close><svg class="ic xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
   <div class="mtabs2" role="tablist" id="new-tabs" aria-label="Nytt program" data-i18n-label="title.newprogram">
     <button role="tab" type="button" id="new-t-scratch" data-go="scratch" aria-controls="new-scratch" aria-selected="true" data-i18n="new.manual">Manuellt</button>
     <button role="tab" type="button" id="new-t-ai" data-go="ai" aria-controls="new-ai" aria-selected="false" data-i18n="new.ai">AI</button>
   </div>
   <div class="mbody">
     <div id="new-scratch" role="tabpanel" aria-labelledby="new-t-scratch">
-      <label class="fld wide"><span data-i18n="new.name">Programnamn (A&ndash;Z, 0&ndash;9, _)</span><input id="ns-name" data-autosave value="MY_PART" maxlength="16"></label>
-      <p class="note" data-i18n="new.manual.note">MM. Styrsystemet skapar BEGIN PGM och END PGM; resten skriver du block för block.</p>
+      <div class="fld wide"><span class="lh"><label for="ns-name" data-i18n="new.name">Programnamn (A&ndash;Z, 0&ndash;9, _)</label><span data-hn="title.newprogram" data-help="new.manual.note"></span></span><input id="ns-name" data-autosave value="MY_PART" maxlength="16"></div>
       <div class="actrow"><button class="cbtn pri" id="ns-go" type="button" data-i18n="new.create">Skapa</button></div>
     </div>
 
@@ -1001,8 +1058,8 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 <!-- ================= HELP AND LESSONS: one drawer ================= -->
 <div class="modal drawer" id="m-help" hidden>
  <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="m-help-t">
-  <div class="mhead"><span class="mt" id="m-help-t" data-i18n="title.help">Hjälp och lektioner</span>
-    <button class="x" type="button" data-close><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
+  <div class="mhead"><span class="mt" role="heading" aria-level="2" id="m-help-t" data-i18n="title.help">Hjälp och lektioner</span><span id="help-q"></span>
+    <button class="x" type="button" data-close><svg class="ic xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
   <div class="mtabs2" role="tablist" id="help-tabs" aria-label="Hjälp" data-i18n-label="btn.help">
     <button role="tab" type="button" data-tab="learn" aria-selected="true" data-i18n="help.learn">Lektioner</button>
     <button role="tab" type="button" data-tab="break" aria-selected="false" data-i18n="help.break">Krascha</button>
@@ -1010,7 +1067,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
     <button role="tab" type="button" data-tab="keys" aria-selected="false" data-i18n="help.keys">Kortkommandon</button>
     <button role="tab" type="button" data-tab="ai" aria-selected="false" data-i18n="help.ai">AI-inställning</button>
   </div>
-  <div class="mbody" id="help-body" role="tabpanel" aria-label="Hjälp" data-i18n-label="btn.help"></div>
+  <div class="mbody" id="help-body" role="tabpanel" tabindex="0"></div>
   <div class="mfoot"><button class="cbtn" id="help-setup" type="button" data-i18n="help.replay">Visa introduktionen igen</button></div>
  </div>
 </div>
@@ -1018,17 +1075,49 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 <!-- ================= SETTINGS ================= -->
 <div class="modal" id="m-set" hidden>
  <div class="mcard set" role="dialog" aria-modal="true" aria-labelledby="m-set-t">
-  <div class="mhead"><span class="mt" id="m-set-t" data-i18n="set.title">Inställningar</span>
-    <button class="x" type="button" data-close><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
+  <div class="mhead"><span class="mt" role="heading" aria-level="2" id="m-set-t" data-i18n="set.title">Inställningar</span>
+    <button class="x" type="button" data-close><svg class="ic xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
   <div class="setgrid">
     <div class="setnav" role="tablist" aria-orientation="vertical" id="set-tabs" aria-label="Inställningar" data-i18n-label="set.title">
       <button role="tab" type="button" data-tab="general" id="set-t-general" aria-selected="true" data-i18n="set.general">Allmänt</button>
       <button role="tab" type="button" data-tab="look" id="set-t-look" aria-selected="false" data-i18n="set.look">Utseende</button>
-      <button role="tab" type="button" data-tab="help" id="set-t-help" aria-selected="false" data-i18n="set.help">Hjälp</button>
+      <button role="tab" type="button" data-tab="view" id="set-t-view" aria-selected="false" data-i18n="set.view">Vy och effekter</button>
+      <button role="tab" type="button" data-tab="mach" id="set-t-mach" aria-selected="false" data-i18n="set.mach">Maskin och verktyg</button>
       <button role="tab" type="button" data-tab="adv" id="set-t-adv" aria-selected="false" data-i18n="set.adv">Avancerat</button>
       <button role="tab" type="button" data-tab="about" id="set-t-about" aria-selected="false" data-i18n="set.about">Om</button>
     </div>
-    <div class="mbody" id="set-body" role="tabpanel" aria-label="Inställningar" data-i18n-label="set.title"></div>
+    <!-- one page per tab. .dyn: drawn by ui.js renderSettings(); the rest stays where it is, so a module's own controls keep their nodes -->
+    <div class="mbody" id="set-body" role="tabpanel">
+     <div class="spg" data-page="general"><div class="dyn"></div>
+       <div class="srow" id="plan-row"><div class="sh"><span class="sl"><span data-i18n="set.plan">Plan</span>: <b id="plan-now"></b></span><span data-hn="set.plan" data-help="tier.speed tier.jobs tier.force tier.mat"></span></div><div class="sc" id="plan-slot"></div></div>
+     </div>
+     <div class="spg" data-page="look" hidden><div class="dyn"></div></div>
+     <div class="spg" data-page="view" hidden>
+       <h3 class="sech" data-i18n="set.g.pic">Bild</h3><div class="dyn"></div>
+       <div class="srow sw"><button class="switch" type="button" role="switch" aria-checked="false" id="b-labels"><span class="nm" data-i18n="btn.labels">Etiketter</span><small class="kh" aria-hidden="true">L</small><span class="knob" aria-hidden="true"></span></button><span data-hn="btn.labels" data-help="set.labels.d"></span></div>
+       <div id="viz-slot"></div><!-- viz.js: axis vectors, click to pick -->
+       <h3 class="sech" data-i18n="set.g.fx">Effekter</h3>
+       <div class="srow sw"><button class="switch" type="button" role="switch" aria-checked="false" id="b-fx"><span class="nm" data-i18n="btn.fx">Spån och gnistor</span><small class="kh" aria-hidden="true">P</small><span class="knob" aria-hidden="true"></span></button><span data-hn="btn.fx" data-help="set.fx.d"></span></div>
+       <div class="srow sw"><button class="switch" type="button" role="switch" aria-checked="false" id="b-cool"><span class="nm" data-i18n="btn.cool">Kylvätska</span><small class="kh" aria-hidden="true">K</small><span class="knob" aria-hidden="true"></span></button><span data-hn="btn.cool" data-help="set.cool.d"></span></div>
+       <div class="srow sw"><button class="switch" type="button" role="switch" aria-checked="false" id="b-fire"><span class="nm" data-i18n="btn.fire">Rök och eld</span><small class="kh" aria-hidden="true">B</small><span class="knob" aria-hidden="true"></span></button><span data-hn="btn.fire" data-help="set.fire.d"></span></div>
+     </div>
+     <div class="spg" data-page="mach" hidden>
+       <div class="dyn"></div>
+       <h3 class="sech" data-i18n="set.g.cut">Skärning</h3>
+       <div id="mat-slot"></div><!-- materials.js: the stock material -->
+       <div id="cool-slot"></div><!-- coolant.js: the coolant at M8, the cut, thin walls -->
+       <h3 class="sech"><span data-i18n="zone.data">Your machine and tool data</span> <span data-hn="zone.data" data-help="zone.data.note"></span></h3>
+       <div class="zdata" id="z-data">
+           <label class="zr one"><span data-i18n="zone.kw">Spindle power, kW</span><input id="z-kw" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke"></label>
+           <label class="zr one"><span data-i18n="zone.nm">Spindle torque, Nm</span><input id="z-nm" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke"></label>
+           <label class="zr one"><span id="z-n-l" data-i18n="zone.n">Breaking load of this tool, N</span><input id="z-n" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke"></label>
+           <div class="zr" role="group" aria-labelledby="z-vc-l"><span id="z-vc-l" data-i18n="zone.vc">Tool maker's vc, m/min (from, to)</span><input id="z-vc0" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="vc from" data-i18n-label="zone.from"><input id="z-vc1" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="vc to" data-i18n-label="zone.to"></div>
+           <div class="zr" role="group" aria-labelledby="z-fz-l"><span id="z-fz-l" data-i18n="zone.fz">Tool maker's fz, mm (from, to)</span><input id="z-fz0" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="fz from" data-i18n-label="zone.from"><input id="z-fz1" inputmode="decimal" autocomplete="off" data-autosave-exempt="zones.js stores every keystroke" aria-label="fz to" data-i18n-label="zone.to"></div>
+       </div>
+     </div>
+     <div class="spg" data-page="adv" hidden><div class="dyn"></div></div>
+     <div class="spg" data-page="about" hidden><div class="dyn"></div></div>
+    </div>
   </div>
  </div>
 </div>
@@ -1036,8 +1125,8 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 <!-- ================= PROFILE ================= -->
 <div class="modal" id="m-prof" hidden>
  <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="m-prof-t">
-  <div class="mhead"><span class="mt" id="m-prof-t" data-i18n="title.profile">Profil</span>
-    <button class="x" type="button" data-close><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
+  <div class="mhead"><span class="mt" role="heading" aria-level="2" id="m-prof-t" data-i18n="title.profile">Profil</span>
+    <button class="x" type="button" data-close><svg class="ic xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
   <div class="mbody" id="prof-body"></div>
  </div>
 </div>
@@ -1045,12 +1134,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 <!-- ================= DEVELOPER LOG (Settings › Advanced) ================= -->
 <div class="modal" id="m-dev" hidden>
  <div class="mcard dev" role="dialog" aria-modal="true" aria-labelledby="m-dev-t">
-  <div class="mhead"><span class="mt" id="m-dev-t" data-i18n="title.dev">Utvecklarlogg</span>
-    <button class="x" type="button" data-close><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
+  <div class="mhead"><span class="mt" role="heading" aria-level="2" id="m-dev-t" data-i18n="title.dev">Utvecklarlogg</span>
+    <button class="x" type="button" data-close><svg class="ic xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span data-i18n="btn.close">Stäng</span> <small aria-hidden="true">ESC</small></button></div>
   <div class="mtabs2" role="tablist" id="dev-tabs" aria-label="Utvecklarlogg" data-i18n-label="title.dev">
     <button role="tab" type="button" data-tab="features" aria-selected="true" data-i18n="dev.features">Funktioner</button>
     <button role="tab" type="button" data-tab="history" aria-selected="false" data-i18n="dev.history">Versionshistorik</button>
   </div>
-  <div class="mbody" role="tabpanel" aria-label="Utvecklarlogg" data-i18n-label="title.dev"><pre id="dev-pre" tabindex="0"></pre></div>
+  <div class="mbody" id="dev-body" role="tabpanel"><div class="prose docs" id="dev-doc" tabindex="0" role="document"></div></div>
  </div>
 </div>

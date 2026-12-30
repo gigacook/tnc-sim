@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The single-file simulator (index.html from build.py), opened from disk with every network request refused:
  *   1. it runs with NO account (P3 0b, rule 3): no login, no account screen, a program runs to its end;
- *   2. hide the tool holder (P3 part 3; always since 2026-12-21): the choice under the 3-D view, the settings panel and the
+ *   2. hide the tool holder (P3 part 3; always since 2026-12-21): the choice in Settings (View and effects) and the
  *      O key; the holder is not drawn ('hide') or drawn as a thin outline ('outline') ALWAYS - stopped, running, single
  *      block, test run - and its label goes with it; a holder crash (engine code HOLDER, server/crates/tnc-core/src/sim.rs)
  *      still fires and stops the machine while the holder is hidden.
@@ -29,8 +29,8 @@ async function open(o = {}) {
   const net = [];
   await ctx.route(/^https?:/, (r) => { net.push(r.request().url()); return r.abort(); }); // offline: nothing leaves the page
   if (o.holder) await ctx.addInitScript((h) => {
-    const s = JSON.parse(localStorage.getItem('tnc.settings.v1') || '{"v":1}');
-    localStorage.setItem('tnc.settings.v1', JSON.stringify({ ...s, setup: 1, lang: 'en', holder: h }));
+    const s = JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}');
+    localStorage.setItem('tnc.settings.v1', JSON.stringify({ ...s, v: 2, setup: 1, lang: 'en', holder: h }));
   }, o.holder);
   else await ctx.addInitScript(() => localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, setup: 1, lang: 'en' })));
   const page = await ctx.newPage();
@@ -133,12 +133,12 @@ try {
     await r.page.evaluate((p) => TNC_UI.open('SAFE', p, {}), SAFE);
     await r.page.waitForTimeout(300); await frameDrawn(r.page);
     const s0 = await holderNow(r.page);
-    c.ok(!s0.running && s0.visible && s0.state === 'solid', `[${w}] shown (default): stopped, the holder is drawn`, JSON.stringify(s0));
+    c.ok(!s0.running && s0.visible && s0.state === 'solid', `[${w}] shown: stopped, the holder is drawn`, JSON.stringify(s0));
     await r.page.evaluate(() => { TNC_UI.state.speed = 1; TNC_UI.exec('start'); });
     await r.page.waitForFunction(() => TNC_UI.state.running && TNC_UI.state.t > 0.2, null, { timeout: 15000 }).catch(() => {});
     await r.page.waitForTimeout(150);
     const s = await holderNow(r.page);
-    c.ok(s.running && s.visible && s.state === 'solid', `[${w}] shown (default): running, the holder is drawn`, JSON.stringify(s));
+    c.ok(s.running && s.visible && s.state === 'solid', `[${w}] shown: running, the holder is drawn`, JSON.stringify(s));
     await r.page.screenshot({ path: join(OUT, `holder-shown-running-${w}.png`) });
     await r.ctx.close();
   }
@@ -152,27 +152,28 @@ try {
     await r.page.keyboard.press('o');
     seq.push(await r.page.evaluate(() => JSON.parse(localStorage.getItem('tnc.settings.v1')).holder));
   }
-  c.ok(seq.join(',') === 'hide,outline,show', 'the O key cycles hidden, outline, shown and keeps it in the settings', seq.join(','));
+  c.ok(seq.join(',') === 'outline,show,hide', 'the O key cycles from hidden (the default) to outline, shown, hidden and keeps it in the settings', seq.join(','));
   await r.page.keyboard.press(',');
   await r.page.waitForTimeout(300);
-  const tab = r.page.locator('#set-tabs [data-tab="look"]');
+  const tab = r.page.locator('#set-tabs [data-tab="view"]');
   if (await tab.count()) await tab.click();
   await r.page.waitForTimeout(200);
   const radios = await r.page.locator('#set-body [data-set="holder"] [role="radio"]').count();
-  c.ok(radios === 3, 'settings, Look: the tool holder switch has three choices', String(radios));
+  c.ok(radios === 3, 'settings, View and effects: the tool holder switch has three choices', String(radios));
   if (radios === 3) {
     await r.page.locator('#set-body [data-set="holder"] [data-v="hide"]').click();
     c.ok(await r.page.evaluate(() => JSON.parse(localStorage.getItem('tnc.settings.v1')).holder === 'hide'), 'settings: choosing Hidden is stored');
     await r.page.screenshot({ path: join(OUT, 'holder-setting-1440.png') });
   }
   await r.page.keyboard.press('Escape'); await r.page.waitForTimeout(200);
-  /* the visible choice under the 3-D view: a labelled radio group, the current one checked, a click stores it and the holder goes */
-  const vg = await r.page.evaluate(() => { const g = document.querySelector('#vlook [data-set="holder"]'), l = g && document.getElementById(g.getAttribute('aria-labelledby'));
-    return g ? { role: g.getAttribute('role'), name: l && l.textContent, shown: !!(g.offsetWidth && g.offsetHeight), radios: [...g.querySelectorAll('[role=radio]')].map((b) => b.dataset.v + ':' + b.getAttribute('aria-checked')).join() } : null; });
-  c.ok(vg && vg.role === 'radiogroup' && vg.name === 'Tool holder' && vg.shown && vg.radios === 'show:false,hide:true,outline:false', 'under the 3-D view: the Tool holder choice is in sight, named, and shows the stored Hidden', JSON.stringify(vg));
-  await r.page.locator('#vlook [data-set="holder"] [data-v="outline"]').click(); await frameDrawn(r.page);
-  const vo = await r.page.evaluate(() => ({ stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder, checked: document.querySelector('#vlook [data-set="holder"] [aria-checked="true"]').dataset.v, state: window.__holder && window.__holder.userData.tncHolderState }));
-  c.ok(vo.stored === 'outline' && vo.checked === 'outline' && vo.state === 'outline', 'under the 3-D view: choosing Outline stores it and draws the outline at once (stopped)', JSON.stringify(vo));
+  /* the choice in Settings is a labelled radio group, the stored one checked; choosing Outline stores it and the holder is drawn so at once */
+  await r.page.evaluate(() => { document.getElementById('b-gear').click(); document.getElementById('set-t-view').click(); });
+  const vg = await r.page.evaluate(() => { const g = document.querySelector('#set-body [data-set="holder"]');
+    return { role: g.getAttribute('role'), name: g.getAttribute('aria-label'), shown: !!(g.offsetWidth && g.offsetHeight), radios: [...g.querySelectorAll('[role=radio]')].map((b) => b.dataset.v + ':' + b.getAttribute('aria-checked')).join() }; });
+  c.ok(vg.role === 'radiogroup' && vg.name === 'Tool holder' && vg.shown && vg.radios === 'show:false,hide:true,outline:false', 'settings: the Tool holder choice is named and shows the stored Hidden', JSON.stringify(vg));
+  await r.page.locator('#set-body [data-set="holder"] [data-v="outline"]').click(); await r.page.keyboard.press('Escape'); await frameDrawn(r.page);
+  const vo = await r.page.evaluate(() => ({ stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder, checked: document.querySelector('#set-body [data-set="holder"] [aria-checked="true"]').dataset.v, state: window.__holder && window.__holder.userData.tncHolderState }));
+  c.ok(vo.stored === 'outline' && vo.checked === 'outline' && vo.state === 'outline', 'settings: choosing Outline stores it and draws the outline at once (stopped)', JSON.stringify(vo));
   await r.page.screenshot({ path: join(OUT, 'holder-view-control-1440.png') });
   c.ok(r.errors.length === 0, 'key and settings: no page errors', r.errors.slice(0, 3).join(' | '));
   await r.ctx.close();

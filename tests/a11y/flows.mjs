@@ -98,7 +98,7 @@ const patterns = {
   id: 'flow.apg-patterns', app: 'sim', title: 'tab lists and radio groups: arrows, Home, End, focus moves with the choice', browsers: both,
   async run(page, x) {
     await start(page, x); const rows = [];
-    const openers = [['', async () => {}], ['Settings', async () => { await page.click('#b-gear'); await page.click('#set-t-look'); }], ['Settings, help', async () => { await page.click('#b-gear'); await page.click('#set-t-help'); }], ['Help', async () => { await page.click('#b-help'); }], ['New program', async () => { await page.click('#b-new'); }], ['Inspector', async () => { await page.click('#b-insp'); }]];
+    const openers = [['', async () => {}], ['Settings', async () => { await page.click('#b-gear'); await page.click('#set-t-look'); }], ['Settings, machine', async () => { await page.click('#b-gear'); await page.click('#set-t-mach'); }], ['Help', async () => { await page.click('#b-help'); }], ['New program', async () => { await page.click('#b-new'); }], ['Inspector', async () => { await page.click('#b-insp'); }]];
     for (const [where, go] of openers) {
       await go(); await settle(page, 200);
       const groups = await page.evaluate(() => { const d = window.__a11y.dialog() || document; return [...d.querySelectorAll('[role=tablist],[role=radiogroup]')].filter((g) => window.__a11y.vis(g)).map((g) => ({ sel: window.__a11y.sel(g), next: g.getAttribute('aria-orientation') === 'vertical' ? 'ArrowDown' : 'ArrowRight', item: g.getAttribute('role') === 'tablist' ? '[role=tab]' : '[role=radio]', state: g.getAttribute('role') === 'tablist' ? 'aria-selected' : 'aria-checked' })); });
@@ -187,7 +187,7 @@ const shortcuts = {
     }
     // on a focused button a letter still works as a shortcut: allowed only when it can be turned off or changed
     await up(page); await page.focus('#b-gear'); const a = await at(page); await press(page, 'm'); const fires = (await at(page)).mgt !== a.mgt; await press(page, 'Escape');
-    await page.click('#b-gear'); let sw = 0; for (const t of ['general', 'look', 'help', 'adv']) { await page.click('#set-t-' + t); sw += await page.evaluate(() => [...document.querySelectorAll('#set-body [data-set],#set-body label,#set-body button')].filter((e) => /shortcut|single[- ]key|keyboard/i.test(e.textContent + ' ' + (e.getAttribute('aria-label') || '')) && /off|disable|turn|on\b/i.test(e.textContent)).length); }
+    await page.click('#b-gear'); let sw = 0; for (const t of ['general', 'look', 'view', 'mach', 'adv']) { await page.click('#set-t-' + t); sw += await page.evaluate(() => [...document.querySelectorAll('#set-body [data-set],#set-body label,#set-body button')].filter((e) => /shortcut|single[- ]key|keyboard/i.test(e.textContent + ' ' + (e.getAttribute('aria-label') || '')) && /off|disable|turn|on\b/i.test(e.textContent)).length); }
     const tips = await page.evaluate(async () => { TNC_SETTINGS.set({ tips: false }); return true; }); await press(page, 'Escape'); await page.evaluate(() => document.activeElement?.blur()); await settle(page, 150); const c = await at(page); await press(page, 'm'); const still = tips && (await at(page)).mgt !== c.mgt;
     if (fires && still) rows.push(bad('single-key-no-switch', '2.1.4', 'serious', 'document (ui.js keydown)', `one-letter shortcuts (M, T, N, H, R, S, E, D, C …) work anywhere on the page and cannot be switched off or changed: ${sw ? 'Settings only hides their hints' : 'Settings has no switch for them'}. Speech input that says a word fires a row of them, D deletes a block`));
     return rows;
@@ -277,7 +277,7 @@ const phoneSwipe = {
 const simForms = {
   id: 'flow.sim-form-errors', app: 'sim', title: 'a wrong code: the error is text, spoken and tied to its field', look: { tier: 'free' },
   async run(page, x) {
-    await start(page, x); await page.click('#unlock-have'); await deaf(page);
+    await start(page, x); await page.click('#b-gear'); await page.click('#set-t-general'); await page.click('#unlock-have'); await deaf(page);
     const f = page.locator('#unlock-form input').first(); await f.fill('WRONG-CODE'); await page.keyboard.press('Enter'); await settle(page, 700);
     const r = await page.evaluate(() => { const i = document.querySelector('#unlock-form input'); return { invalid: i.getAttribute('aria-invalid'), tied: (i.getAttribute('aria-describedby') || i.getAttribute('aria-errormessage') || '').split(/\s+/).some((d) => document.getElementById(d)?.textContent.trim()), live: window.__a11y.live.map((l) => l.text), h: window.__a11y.snip(i) }; }), rows = [];
     if (!r.live.length) rows.push(bad('error-silent', '4.1.3', 'serious', '#unlock-form', 'a wrong code shows an error that is not spoken', r.h));

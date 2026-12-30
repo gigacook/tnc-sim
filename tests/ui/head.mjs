@@ -137,7 +137,7 @@ const drawn = async (v) => page.evaluate(async (v) => { TNC_SETTINGS.set('holder
   h.traverse((o) => { if (!h.visible) return; if (o.isMesh && o.material.colorWrite) solid++; if (o.isLineSegments && o.visible) lines++; });
   const lab = [...document.querySelectorAll('.tnc-callouts div')].filter((e) => /^[AB] · /.test(e.textContent)); return { visible: h.visible, solid, lines, labels: lab.map((e) => e.textContent), shown: lab.filter((e) => !/-99999/.test(e.style.transform)).length }; }, v);
 let d = await drawn('hide'); ok(!d.visible && d.shown === 0, 'Hidden: no head, and no callout left in the air', JSON.stringify(d));
-d = await drawn('outline'); ok(d.visible && d.solid === 0 && d.lines === 4, 'Outline: thin lines only', JSON.stringify(d)); await shot(page, 'head-outline.png');
+d = await drawn('outline'); ok(d.visible && d.solid === 0 && d.lines === 1 && d.shown === 0, 'Outline: the spindle nose in thin lines, no lines of the big bodies across the view', JSON.stringify(d)); await shot(page, 'head-outline.png');
 d = await drawn('show'); ok(d.visible && d.solid === 4 && d.lines === 0, 'Shown: the four bodies again', JSON.stringify(d));
 for (const [lang, a, b] of [['sv', 'A · inre axel, håller spindeln', 'B · yttre axel, bär A'], ['sr', 'A · unutrašnja osa, nosi vreteno', 'B · spoljna osa, nosi A'], ['en', 'A · inner axis, holds the spindle', 'B · outer axis, carries A']]) {
   await page.evaluate(async (l) => { TNC_SETTINGS.set('lang', l); await frames2(); }, lang); d = await drawn('show');

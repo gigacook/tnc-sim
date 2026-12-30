@@ -37,6 +37,7 @@ var TNC_COOLANT = (function () {
 
   let UI = null, sw = { tool: null, wet: null, switching: false };
   function material() { return (window.TNC_MATERIALS && TNC_MATERIALS.current && TNC_MATERIALS.current.id) || 'aluminium'; }
+  function T(k) { return window.TNC_I18N ? TNC_I18N.t(k) : k; }
   function lang() { try { return window.TNC_I18N ? TNC_I18N.lang : 'en'; } catch (e) { return 'en'; } }
   /* the kind at the cut right now: the card's choice while the program has coolant on, dry otherwise */
   function liveKind() { let s = UI && UI.state.seg; return s && s.coolant ? prefs.kind : 'dry'; }
@@ -68,42 +69,29 @@ var TNC_COOLANT = (function () {
 
     /* ---------------------------------------------------------------- the card */
     let LABEL = {
-      sv: { 'Coolant at M8': 'Kylning vid M8', 'Cut': 'Skär', 'auto (from the cut)': 'auto (från skäret)', 'rough': 'grov', 'finish': 'fin', 'Thin walls': 'Tunna väggar',
-        'The coolant rule shows while the tool cuts.': 'Kylregeln visas medan verktyget skär.' },
-      sr: { 'Coolant at M8': 'Hlađenje na M8', 'Cut': 'Rez', 'auto (from the cut)': 'auto (iz reza)', 'rough': 'grubo', 'finish': 'fino', 'Thin walls': 'Tanki zidovi',
-        'The coolant rule shows while the tool cuts.': 'Pravilo hlađenja se prikazuje dok alat seče.' }
+      sv: { 'auto (from the cut)': 'auto (från skäret)', 'rough': 'grov', 'finish': 'fin',
+        'Coolant at M8': 'Kylning vid M8' },
+      sr: { 'auto (from the cut)': 'auto (iz reza)', 'rough': 'grubo', 'finish': 'fino',
+        'Coolant at M8': 'Hlađenje na M8' }
     };
     function L(s) { let t = LABEL[lang()]; return t && t[s] ? t[s] : s; }
-    let box = null, why = null, lastWhy = '';
-    (function buildCard() {
-      let chip = document.getElementById('z-chip'); if (!chip || !chip.parentNode) return;
-      let st = document.createElement('style');
-      st.textContent = '.zcool{margin-top:6px;display:grid;gap:4px;font-size:12.5px;color:var(--gc-ink-2)}' +
-        '.zcool .zr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px;align-items:center}' +
-        '.zcool select{min-width:0;background:var(--gc-canvas);color:var(--gc-ink);border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);padding:4px 6px;font:inherit;min-height:30px}' +
-        '.zcool .zchk{display:flex;gap:6px;align-items:center;min-height:30px}' +
-        '@media (pointer:coarse){.zcool select,.zcool .zchk{min-height:44px}}';
-      document.head.appendChild(st);
-      box = document.createElement('div'); box.className = 'zcool'; box.id = 'c-box';
-      box.innerHTML = '<div class="zr"><label for="c-kind" id="c-kind-l"></label><select id="c-kind"></select></div>' +
-        '<div class="zr"><label for="c-op" id="c-op-l"></label><select id="c-op"></select></div>' +
-        '<label class="zchk"><input type="checkbox" id="c-thin"><span id="c-thin-l"></span></label>' +
-        '<p class="note" id="c-why" aria-live="polite"></p>';
-      chip.parentNode.insertBefore(box, chip.nextSibling);
-      why = box.querySelector('#c-why');
+    /* the choices: Settings > Machine and tools (#cool-slot). The verdict: Diagnostics > Cutting forces (#c-why). */
+    let box = document.getElementById('cool-slot'), why = document.getElementById('c-why'), lastWhy = '';
+    if (box) {
+      box.innerHTML = '<div id="c-box">' + TNC_PARTS.row('set.ckind', 'set.ckind.d', '<select id="c-kind"></select>', { for: 'c-kind' }) +
+        '<div class="srow"><div class="sh"><span class="sl" data-i18n="set.cut">' + TNC_PARTS.esc(T('set.cut')) + '</span>' + TNC_PARTS.help('set.cut', 'set.cut.d') + '</div><div class="sc" id="c-op"></div></div>' +
+        TNC_PARTS.switchRow({ id: 'c-thin', name: 'set.thin', help: 'set.thin.d', on: prefs.thin }) + '</div>';
       box.querySelector('#c-kind').addEventListener('change', function (e) { prefs.kind = e.target.value; savePrefs(); changed(); });
-      box.querySelector('#c-op').addEventListener('change', function (e) { prefs.op = e.target.value; savePrefs(); changed(); });
-      box.querySelector('#c-thin').addEventListener('change', function (e) { prefs.thin = e.target.checked; savePrefs(); changed(); });
-    })();
+      box.querySelector('#c-op').addEventListener('click', function (e) { let b = e.target.closest('[data-op]'); if (!b) return;
+        prefs.op = b.dataset.op; savePrefs(); changed(); syncCard(); box.querySelector('[data-op="' + prefs.op + '"]').focus(); });
+      box.querySelector('#c-thin').addEventListener('click', function () { prefs.thin = !prefs.thin; TNC_PARTS.setSwitch(this, prefs.thin); savePrefs(); changed(); });
+    }
     syncCard = function () {
       if (!box) return;
-      box.querySelector('#c-kind-l').textContent = L('Coolant at M8');
-      box.querySelector('#c-op-l').textContent = L('Cut');
-      box.querySelector('#c-thin-l').textContent = L('Thin walls');
-      let k = box.querySelector('#c-kind'), o = box.querySelector('#c-op');
+      let k = box.querySelector('#c-kind');
       k.innerHTML = R.KINDS.map(function (x) { return '<option value="' + x + '">' + R.kindName(x, lang()) + '</option>'; }).join('');
-      o.innerHTML = ['auto', 'rough', 'finish'].map(function (x) { return '<option value="' + x + '">' + L(x === 'auto' ? 'auto (from the cut)' : x) + '</option>'; }).join('');
-      k.value = prefs.kind; o.value = prefs.op; box.querySelector('#c-thin').checked = prefs.thin;
+      k.value = prefs.kind; TNC_PARTS.setSwitch(box.querySelector('#c-thin'), prefs.thin);
+      box.querySelector('#c-op').innerHTML = TNC_PARTS.tiles('op', ['auto', 'rough', 'finish'].map(function (x) { let s = L(x === 'auto' ? 'auto (from the cut)' : x); return [x, s.charAt(0).toUpperCase() + s.slice(1)]; }), prefs.op, T('set.cut'), { attr: 'data-op', group: 'data-group="op"' });
       lastWhy = ''; showWhy();
     };
     function changed() { if (window.TNC_ZONES && TNC_ZONES.refresh) try { TNC_ZONES.refresh(); } catch (e) {} lastWhy = ''; showWhy(); }
@@ -113,7 +101,7 @@ var TNC_COOLANT = (function () {
     }
     function showWhy() {
       if (!why) return;
-      let v = liveVerdict(), t = v ? R.say(v, lang()) : R.kindName(prefs.kind, lang()) + ' · ' + L('The coolant rule shows while the tool cuts.');
+      let v = liveVerdict(), t = v ? R.say(v, lang()) : L('Coolant at M8') + ': ' + R.kindName(prefs.kind, lang());
       /* the zone line already says it: show the source's own words instead */
       let zw = document.getElementById('z-why');
       if (v && zw && zw.textContent === t) t = v.quote ? '“' + v.quote + '” (' + v.src.name + ')' : t;
@@ -195,8 +183,8 @@ var TNC_COOLANT = (function () {
       P.U = U;
       /* film: the stock's own height-field geometry, drawn again on top: dark and glossy where wet, milky where it pools */
       if (gStock && gStock.geometry) {
-        let fm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0.0, transparent: true, depthWrite: false,
-          polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, envMapIntensity: 0.35 });
+        let fm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.0, transparent: true, depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, envMapIntensity: 0.1 });
         fm.onBeforeCompile = function (sh) {
           Object.assign(sh.uniforms, U);
           sh.vertexShader = 'varying vec3 vCw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCw = position;');
@@ -206,8 +194,8 @@ var TNC_COOLANT = (function () {
               '  float pl = wt.g * smoothstep(0.08, 0.6, uTop - vCw.z);\n' +
               '  float rip = 0.92 + 0.08 * sin(vCw.x * 0.9 + uT * 2.1) * sin(vCw.y * 1.1 - uT * 1.7);\n' +
               '  diffuseColor.rgb = mix(uDark, uMilk * rip, pl * 0.85);\n' +
-              '  diffuseColor.a = clamp(wt.r * 0.75 * (1.0 - pl) + pl * 0.6, 0.0, 0.95);\n' +
-              '  if (diffuseColor.a < 0.01) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uMilk * 0.22 * pl;');
+              '  diffuseColor.a = clamp(wt.r * 0.5 * (1.0 - pl) + pl * 0.32, 0.0, 0.6);\n' +
+              '  if (diffuseColor.a < 0.01) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uMilk * 0.03 * pl;');
         };
         P.film = new THREE.Mesh(gStock.geometry, fm); P.film.renderOrder = 2; P.film.name = 'coolant-film'; root.add(P.film);
       }
@@ -220,7 +208,7 @@ var TNC_COOLANT = (function () {
           '  float n = 0.5 + 0.5 * sin(x * 1.3 + 3.0 * sin(x * 0.37) + 1.7 * sin(x * 0.11));\n' +
           '  float fl = fract(vV * vL / 7.0 - uT * 1.1 + 0.35 * sin(x * 0.8));\n' +
           '  float a = vW * (0.06 + 0.34 * n * n) * (0.55 + 0.45 * smoothstep(0.0, 0.7, fl)); if (a < 0.01) discard;\n' +
-          '  gl_FragColor = vec4(uMilk * (0.85 + 0.2 * n), clamp(a, 0.0, 0.45)); }' });
+          '  gl_FragColor = vec4(uMilk * (0.85 + 0.2 * n), clamp(a, 0.0, 0.25)); }' });
       let sides = [[NX, function (i) { return [st.x0 + w * i / (NX - 1), st.y0, 0, -1]; }, w], [NX, function (i) { return [st.x0 + w * i / (NX - 1), st.y1, 0, 1]; }, w],
         [NY, function (j) { return [st.x0, st.y0 + h * j / (NY - 1), -1, 0]; }, h], [NY, function (j) { return [st.x1, st.y0 + h * j / (NY - 1), 1, 0]; }, h]];
       sides.forEach(function (sd, k) {
@@ -243,7 +231,7 @@ var TNC_COOLANT = (function () {
       P.drainAt = { x: st.x0 - m * 0.5, y: (st.y0 + st.y1) / 2, r: Math.max(4, Math.min(w, h) * 0.08) };
       P.tdata = new Uint8Array(TX * TY * 4); P.ttex = new THREE.DataTexture(P.tdata, TX, TY, THREE.RGBAFormat); P.ttex.magFilter = P.ttex.minFilter = THREE.LinearFilter; P.ttex.needsUpdate = true;
       let TU = { uLev: { value: P.ttex }, uT: U.uT, uMilk: U.uMilk, uDrain: { value: new THREE.Vector3(P.drainAt.x, P.drainAt.y, P.drainAt.r) }, uBox: { value: new THREE.Vector4(P.tb.x0, P.tb.y0, P.tb.w, P.tb.h) } };
-      let tm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0.6 });
+      let tm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0.05 });     // matt: as a mirror it was a white glow under the blank
       tm.onBeforeCompile = function (sh) {
         Object.assign(sh.uniforms, TU);
         sh.vertexShader = 'varying vec3 vTw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTw = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -255,9 +243,9 @@ var TNC_COOLANT = (function () {
             '  float dd = length(vTw.xy - uDrain.xy);\n' +
             '  float fo = lv.g * smoothstep(uDrain.z * 3.2, uDrain.z * 1.05, dd) * step(uDrain.z * 0.7, dd);\n' +
             '  float cells = smoothstep(0.35, 0.65, hh(floor(vTw.xy * 1.6 + vec2(0.0, floor(uT * 1.5)))));\n' +
-            '  diffuseColor.rgb = mix(uMilk * (0.9 + 0.08 * sin(vTw.x * 0.6 + uT * 1.3)), vec3(0.97), fo * (0.55 + 0.45 * cells));\n' +
-            '  diffuseColor.a = clamp(edge * 0.72 + fo * 0.25, 0.0, 0.95);\n' +
-            '  if (diffuseColor.a < 0.01) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.3 * (edge + fo);');
+            '  diffuseColor.rgb = mix(uMilk * (0.9 + 0.08 * sin(vTw.x * 0.6 + uT * 1.3)), vec3(0.6), fo * (0.55 + 0.45 * cells));\n' +
+            '  diffuseColor.a = clamp(edge * 0.2 + fo * 0.15, 0.0, 0.4);\n' +
+            '  if (diffuseColor.a < 0.01) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.02 * (edge + fo);');
       };
       P.table = new THREE.Mesh(new THREE.PlaneGeometry(P.tb.w, P.tb.h), tm); P.table.position.set(P.tb.x0 + P.tb.w / 2, P.tb.y0 + P.tb.h / 2, P.tb.z); P.table.renderOrder = 1; P.table.name = 'coolant-table';
       root.add(P.table);
@@ -362,6 +350,8 @@ var TNC_COOLANT = (function () {
     if (FX && FX.clear) { let fxClear = FX.clear; FX.clear = function () { let r = fxClear.apply(FX, arguments); clearWet(); steam.clear(); drops.clear(); mist.clear(); foam.clear(); return r; }; }
 
     /* ---------------------------------------------------------------- the frame */
+    /* how much is drawn: less on a small screen, so the cut stays in sight */
+    function few() { return ui.density ? ui.density() : 1; }
     let lastFx = null, heat = 0, t = 0, steamAcc = 0, dropAcc = 0, mistAcc = 0, foamAcc = 0;
     let STEAM = [0.94, 0.96, 0.98], DROP = [0.84, 0.9, 0.94], MISTC = [0.9, 0.92, 0.9], FOAM = [0.98, 0.98, 0.96];
     ui.on('tick', function (dt, st) {
@@ -401,7 +391,7 @@ var TNC_COOLANT = (function () {
       }
       /* steam: liquid coolant on a hot cut */
       if (show && cutting && liquid && heat > 0.2) {
-        steamAcc += dt * (rm ? 0.3 : 1) * (12 + 60 * heat);
+        steamAcc += dt * few() * (rm ? 0.3 : 1) * (12 + 60 * heat);
         while (steamAcc >= 1) {
           steamAcc -= 1; let an = rnd(0, Math.PI * 2), rr = R0 * rnd(0.4, 1.6), top = ui.surfaceAt(pos.x, pos.y);
           let zz = Math.max(pos.z, Math.min(top, pos.z + 6)) + rnd(0, 1.5);
@@ -410,7 +400,7 @@ var TNC_COOLANT = (function () {
       } else steamAcc = 0;
       /* through the tool: a spray from the cutter itself */
       if (show && kind === 'through' && running && spinning && pos && !rm) {
-        dropAcc += dt * (cutting ? 1600 : 800) * (q.drops / 1400);
+        dropAcc += dt * few() * (cutting ? 1600 : 800) * (q.drops / 1400);
         let sg = seg && seg.spindle < 0 ? -1 : 1;
         while (dropAcc >= 1) {
           dropAcc -= 1; let a2 = rnd(0, Math.PI * 2), sp = rnd(250, 800), tg = rnd(200, 600) * sg;

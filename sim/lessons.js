@@ -1071,32 +1071,8 @@ var TNC_LESSONS = (function () {
     },
     {
       title: 'Keyboard shortcuts',
-      rows: [
-        ['Key', 'Action'],
-        ['↑ ↓', 'block cursor'],
-        ['← →', 'scrub the run (SHIFT: 5 s steps)'],
-        ['ENTER', 'step one block; edit the block in EDIT mode'],
-        ['ESC', 'stop / cancel'],
-        ['SPACE', 'NC start / NC stop'],
-        ['S', 'single block'],
-        ['R', 'reset'],
-        ['E / I / D / C', 'edit / insert / delete / copy block'],
-        ['TAB', 'raw text editor'],
-        ['G', 'view: 3D / TOP / FRONT / SIDE'],
-        ['1 – 4 / F1 – F4', 'operating mode'],
-        ['5 – 9', 'speed'],
-        ['+ / −', 'feed override'],
-        ['HOME / END', 'first / last block'],
-        ['PGUP / PGDN', 'cursor 12 blocks up / down'],
-        ['M', 'program manager'],
-        ['H', 'help'],
-        ['CTRL+Z', 'undo'],
-        ['CTRL+SHIFT+Z / CTRL+Y', 'redo'],
-        ['CTRL+S', 'save as .H'],
-        ['P', 'chips & sparks'],
-        ['B', 'smoke & fire']
-      ],
-      body: "Keys work when the focus is not in a text field."
+      keys: true,   // the list itself has one home: Help, Shortcuts (ui.js KEYS)
+      body: "Every key is in Help, under **Shortcuts**. Keys work when the focus is not in a text field."
     }
   ];
 

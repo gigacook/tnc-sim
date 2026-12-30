@@ -713,8 +713,7 @@ var TNC_AIGEN = (function () {
     '.ag-row>.fld{flex:1 1 12rem}',
     '.ag .fld input,.ag .fld textarea{min-height:2.75rem}',
     '.ag .fld textarea{min-height:4.5rem}',
-    '.ag .cbtn,.ag-ex button,.ag-m,.ag-link,.ag .seg button{min-height:2.75rem;min-width:2.75rem}',
-    '.ag-mode{align-self:flex-start}',
+    '.ag .cbtn,.ag-ex button,.ag-m,.ag-link{min-height:2.75rem;min-width:2.75rem}',
     '.ag-ex{display:flex;gap:.375rem;flex-wrap:wrap}',
     '.ag-ex button{background:transparent;border:1px solid var(--gc-line);border-radius:var(--gc-radius-btn);color:var(--gc-ink-2);padding:0 .625rem;font-size:.78rem;text-align:left}',
     '.ag-ex button:hover{background:var(--gc-hover);color:var(--gc-ink)}',
@@ -725,7 +724,7 @@ var TNC_AIGEN = (function () {
     '.ag-m:hover{background:var(--gc-hover);color:var(--gc-ink)}',
     '.ag-m::before{content:"\\25CB";font-size:.75rem}',
     '.ag-m[aria-checked="true"]{color:var(--gc-ink);font-weight:600;box-shadow:var(--gc-inset-l3-accent)}',
-    '.ag-m[aria-checked="true"]::before{content:"\\25CF";color:var(--gc-accent)}',
+    '.ag-m[aria-checked="true"]::before{content:"\\25CF";color:var(--chosen)}',
     '.ag-m:focus-visible{outline:2px solid var(--gc-focus);outline-offset:-2px}',
     '.ag-det{margin:0;border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:.5rem .625rem;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.125rem .625rem;font-size:.75rem;line-height:1.45}',
     '.ag-det dt{color:var(--gc-ink-2)}',
@@ -820,9 +819,9 @@ var TNC_AIGEN = (function () {
     N.off = el('p', { cls: 'ag-note', id: 'aigen-offline' });
     N.notice = el('p', { cls: 'ag-note', id: 'aigen-notice', role: 'status' });
     N.keyForm = el('form', { cls: 'ag-key', id: 'aigen-keyform', autocomplete: 'off', novalidate: '' });
-    N.modeNew = el('button', { type: 'button', id: 'aigen-mode-new', 'data-mode': 'new' });
-    N.modeChange = el('button', { type: 'button', id: 'aigen-mode-change', 'data-mode': 'change' });
-    N.mode = el('div', { cls: 'seg ag-mode', id: 'aigen-mode', role: 'group' }, [N.modeNew, N.modeChange]);
+    N.modeNew = el('button', { cls: 'tile', type: 'button', id: 'aigen-mode-new', 'data-mode': 'new' });
+    N.modeChange = el('button', { cls: 'tile', type: 'button', id: 'aigen-mode-change', 'data-mode': 'change' });
+    N.mode = el('div', { cls: 'tiles ag-mode', style: '--n:2', id: 'aigen-mode', role: 'group' }, [N.modeNew, N.modeChange]);
     N.promptLabel = el('span', { id: 'aigen-promptl' });
     N.prompt = el('textarea', { id: 'aigen-prompt', 'data-autosave': 'aigen-prompt', rows: '3', maxlength: '20000' });
     N.exLabel = el('span', { cls: 'ag-muted', id: 'aigen-exl' });

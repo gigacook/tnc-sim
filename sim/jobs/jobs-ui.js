@@ -180,7 +180,7 @@ var TNC_JOBS_UI = (function () {
   let modal = document.createElement('div');
   modal.className = 'modal'; modal.id = 'm-job'; modal.hidden = true;
   modal.innerHTML = '<div class="mcard jb-sheet" role="dialog" aria-modal="true" aria-labelledby="m-job-t">' +
-    '<div class="mhead"><span class="mt" id="m-job-t"></span><button class="x" type="button" data-close><span id="jb-close"></span> <small aria-hidden="true">ESC</small></button></div>' +
+    '<div class="mhead"><span class="mt" id="m-job-t"></span>' + TNC_PARTS.closeButton('jb-close') + '</div>' +
     '<div class="mbody" id="jb-body" tabindex="0"></div>' +
     '<div class="jb-foot"><button class="cbtn pri" id="jb-run" type="button"></button><button class="cbtn" id="jb-next" type="button"></button><span class="sp"></span>' +
     '<button class="cbtn" id="jb-restart" type="button"></button><button class="cbtn" id="jb-leave" type="button"></button></div></div>';
@@ -193,6 +193,7 @@ var TNC_JOBS_UI = (function () {
     '<div class="coach-ft"><span class="pg" id="jbb-pg"></span><button class="cbtn" id="jbb-sheet" type="button"></button><button class="cbtn pri" id="jbb-run" type="button"></button></div>';
   (function () { let tp = document.querySelector('.tp'); if (tp) { let sc = tp.querySelector('.scrub'); tp.insertBefore(bar, sc ? sc.nextSibling : tp.firstChild); } })();
 
+  function q(name, text) { return TNC_PARTS.help(name, text); }      // an explanation behind a "?" (the texts are this file's own, in the interface language)
   let tabs = $('help-tabs'), tab = null;
   if (tabs) {
     tab = document.createElement('button');
@@ -204,7 +205,8 @@ var TNC_JOBS_UI = (function () {
   if (!window.TNC_HELP_TABS) window.TNC_HELP_TABS = {};
   window.TNC_HELP_TABS.jobs = function (body) {
     let all = loadAll(), p = paid();
-    body.innerHTML = '<div class="prose" style="margin-bottom:12px"><p>' + esc(S('lead')) + '</p></div><div class="lgrid">' + JOBS.list.map(function (j) {
+    let hq = $('help-q'); if (hq) hq.innerHTML = q(S('tab'), S('lead'));
+    body.innerHTML = '<div class="lgrid">' + JOBS.list.map(function (j) {
       let t = TX(j), s = all[j.id], open_ = JOBS.allowed(j, p);
       let tag = s && s.done ? '✓ ' + esc(S('done')) : j.free ? esc(S('free')) : open_ ? (j.exam ? esc(S('exam')) : '') : esc(S('paidOnly'));
       return '<button type="button" class="lcard learn" data-job="' + esc(j.id) + '"' + (open_ ? '' : ' aria-disabled="true" title="' + esc(TT('tier.jobs')) + '"') + '><span class="n">' + esc(S('job')) + ' ' + j.n + '</span><span class="t">' + esc(t.title) + '</span>' +
@@ -301,10 +303,10 @@ var TNC_JOBS_UI = (function () {
     }
     h += '</div>';
     if (res.rows.length) {
-      h += '<div class="tblw"><table id="jb-dims"><thead><tr><th>' + esc(S('dim')) + '</th><th class="r">' + esc(S('nominal')) + '</th><th class="r">' + esc(S('measured')) + '</th><th class="r">' + esc(S('dev')) + '</th><th>' + esc(S('verdict')) + '</th></tr></thead><tbody>' +
+      h += '<div class="tblw"><table id="jb-dims"><thead><tr><th>' + esc(S('dim')) + '</th><th class="r">' + esc(S('nominal')) + '</th><th class="r">' + esc(S('measured')) + q(S('measured'), TX(job).measureNote) + '</th><th class="r">' + esc(S('dev')) + '</th><th>' + esc(S('verdict')) + '</th></tr></thead><tbody>' +
         res.rows.map(function (r) {
           return '<tr><td>' + esc(dimName(r)) + '</td><td class="r">' + num(r.nominal, 1) + ' ±' + num(r.tol, 1) + '</td><td class="r">' + (r.measured == null ? esc(S('notCut')) : num(r.measured)) + '</td><td class="r">' + (r.dev == null ? '--' : signed(r.dev)) + '</td><td class="' + (r.ok ? 'o' : 'x') + '">' + esc(S(r.ok ? 'ok' : 'out')) + '</td></tr>';
-        }).join('') + '</tbody></table></div><p class="jb-note">' + esc(TX(job).measureNote) + '</p>';
+        }).join('') + '</tbody></table></div>';
     }
     return h;
   }
@@ -312,13 +314,13 @@ var TNC_JOBS_UI = (function () {
     let secs = res && res.seconds != null ? res.seconds : 0, b = JOBS.bill(job, st.runs, secs), t = TX(job);
     api.lastBill = b;
     let cnt = function (r) { return r.id === 'machine' ? num(r.hours) + ' ' + S('hours') : r.count + ' ' + S('pcs'); };
-    return '<p class="jb-k">' + esc(S(st.done ? 'bill' : 'billSoFar')) + '</p><div class="tblw"><table id="jb-bill"><thead><tr><th>' + esc(S('bItem')) + '</th><th class="r">' + esc(S('bCount')) + '</th><th class="r">' + esc(S('bAmount')) + '</th><th class="r">' + esc(S('bBudget')) + '</th></tr></thead><tbody>' +
+    return '<p class="jb-k">' + esc(S(st.done ? 'bill' : 'billSoFar')) + q(S('bill'), t.storyNumbers) + '</p><div class="tblw"><table id="jb-bill"><thead><tr><th>' + esc(S('bItem')) + '</th><th class="r">' + esc(S('bCount')) + '</th><th class="r">' + esc(S('bAmount')) + '</th><th class="r">' + esc(S('bBudget')) + '</th></tr></thead><tbody>' +
       b.rows.map(function (r) { let over = r.budget != null && r.amount > r.budget + 1e-9;
         return '<tr data-row="' + r.id + '"><td>' + esc(S('b_' + r.id)) + '</td><td class="r">' + cnt(r) + '</td><td class="r' + (over ? ' x' : '') + '">' + kr(r.amount) + '</td><td class="r">' + (r.budget == null ? '--' : kr(r.budget)) + '</td></tr>'; }).join('') +
       '<tr class="sum" data-row="total"><td>' + esc(S('bTotal')) + '</td><td></td><td class="r">' + kr(b.total) + '</td><td></td></tr>' +
       '<tr data-row="quote"><td>' + esc(S('bQuote')) + '</td><td class="r">' + job.order.qty + ' ' + S('pcs') + '</td><td class="r">' + kr(b.quote) + '</td><td></td></tr>' +
       '<tr class="sum" data-row="result"><td>' + esc(S(b.result >= 0 ? 'bResult' : 'bLoss')) + '</td><td></td><td class="r ' + (b.result >= 0 ? 'o' : 'x') + '">' + kr(Math.abs(b.result)) + '</td><td>' + esc(S(b.withinBudget ? 'inBudget' : 'overBudget')) + '</td></tr>' +
-      '</tbody></table></div><p class="jb-note">' + esc(S('bRuns', { runs: b.runs, good: b.good, scrap: b.scrapped, batch: b.batch, s: Math.ceil(secs) })) + ' ' + esc(t.storyNumbers) + '</p>';
+      '</tbody></table></div><p class="jb-note">' + esc(S('bRuns', { runs: b.runs, good: b.good, scrap: b.scrapped, batch: b.batch, s: Math.ceil(secs) })) + '</p>';
   }
   function renderSheet() {
     if (!job) return;
@@ -339,8 +341,8 @@ var TNC_JOBS_UI = (function () {
     else if (st.runs.length) h += '<p class="jb-note">' + esc(S('spent', { runs: st.runs.length, s: Math.ceil(st.runs.reduce(function (a, r) { return a + r.seconds; }, 0)) })) + '</p>';
     if (st.done && u.layer === 5) h += '<p><strong>' + esc(S('jobDone', { n: job.n })) + '</strong></p>';
     h += '<details' + (st.unit === 0 && !res ? ' open' : '') + '><summary>' + esc(S('order')) + '</summary><p class="jb-note">' + esc(t.role) + '</p>' + drawing(job) + '<dl>' +
-      [['oCustomer', t.customer], ['oMaterial', t.material], ['oDrawing', t.drawing], ['oTools', t.tools], ['oLimits', t.limits], ['oDue', t.due], ['oCosts', t.costs], ['oBudget', t.budget]].filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(S(r[0])) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') +
-      '</dl><p class="jb-k">' + esc(S('oDims')) + '</p>' + dimsTable(job) + '<p class="jb-note">' + esc(t.storyNumbers) + '</p></details>';
+      [['oCustomer', t.customer], ['oMaterial', t.material], ['oDrawing', t.drawing], ['oTools', t.tools], ['oLimits', t.limits], ['oDue', t.due], ['oCosts', t.costs], ['oBudget', t.budget]].filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(S(r[0])) + (r[0] === 'oBudget' ? q(S('oBudget'), t.storyNumbers) : '') + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') +
+      '</dl><p class="jb-k">' + esc(S('oDims')) + '</p>' + dimsTable(job) + '</details>';
     let body = $('jb-body'); body.innerHTML = h; body.scrollTop = 0;
     $('jb-run').textContent = S('run'); $('jb-restart').textContent = S('restart'); $('jb-leave').textContent = S('leave');
     let nx = $('jb-next'); nx.textContent = S('next'); nx.hidden = !(res && res.pass && st.unit < job.units.length - 1);
