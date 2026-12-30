@@ -117,7 +117,7 @@ export function operations(names) {
   for (const h of ['hide', 'outline', 'show']) add('holder.' + h, 'Tool holder: ' + h, { home: { holder: h === 'show' ? 'hide' : 'show' }, on: 'click', act: click(`#vlook [data-set=holder] [data-v=${h}]`), code: 'sim/settings.js set, sim/holderview.js' });
   for (const v of ['cold-steel', 'workshop-night', 'black']) add('background.' + v, 'Background: ' + v, { home: { env: v === 'black' ? 'cold-steel' : 'black' }, on: 'click', act: click(`#vlook [data-set=env] [data-v=${v}]`), core: v === 'black', code: 'sim/ui.js envApply' });
   for (const [k, id, n] of [['p', 'chips', 'Chips and sparks'], ['k', 'coolant', 'Coolant'], ['b', 'smoke', 'Smoke and fire'], ['l', 'labels', 'Labels']]) add('toggle.' + id, `${n} on / off (${k.toUpperCase()})`, { home: {}, act: key(k), core: id === 'coolant', code: 'sim/ui.js tog, syncToggles' });
-  add('toggle.vice', 'Vice on / off', { home: { menu: true }, on: 'click', act: click('#b-vice'), code: 'sim/ui.js compile' });
+  add('toggle.vice', 'Vice off', { home: { menu: true }, on: 'click', act: click('#vicebox [data-v=off]'), code: 'sim/ui.js compile' });
   add('toggle.material', 'Stock material: steel', { home: { menu: true }, before: inPage(() => { TNC_MATERIALS.select('aluminium'); }), on: 'change', act: async (e) => { await e.page.locator('#fxmenu select').filter({ has: e.page.locator('option[value=stainless]') }).first().selectOption('steel'); }, code: 'sim/materials.js' });
   add('toggle.quality', 'Graphics quality: low', { home: {}, before: settings('look'), on: 'click', act: click('#set-body [data-set=quality] [data-v=low]'), code: 'sim/ui.js qualityApply' });
 

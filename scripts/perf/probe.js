@@ -60,6 +60,7 @@
     const take = (e) => {
       if (o.key && e.key !== o.key) return;
       removeEventListener(type, take, true);
+      requestAnimationFrame(function on() { if (op === m) requestAnimationFrame(on); });   // a page that draws only on a change gives no frames of its own to count
       sig = scene(); m.t0 = e.timeStamp; m.in = now();
       op = m; m.o = o; queue.push({ handler: true, op: m }); port.port2.postMessage(0);
     };
@@ -127,8 +128,8 @@
     if ($('jobbar') && !$('jobbar').hidden) click('#jbb-x');
     if (S.flowView) click('#b-view');
     U.exec('stop');
-    TNC_SETTINGS.set({ env: o.env, holder: o.holder, lang: o.lang, quality: o.quality });
-    [['fx', 'b-fx', true], ['fxCool', 'b-cool', true], ['fxFire', 'b-fire', false], ['labels', 'b-labels', true], ['vice', 'b-vice', true]].forEach(([k, id, v]) => { if (o[k] != null) v = o[k]; if (!!S[k] !== v) $(id).click(); });
+    TNC_SETTINGS.set({ env: o.env, holder: o.holder, lang: o.lang, quality: o.quality, vice: 'auto', skip: false });
+    [['fx', 'b-fx', true], ['fxCool', 'b-cool', true], ['fxFire', 'b-fire', false], ['labels', 'b-labels', true]].forEach(([k, id, v]) => { if (o[k] != null) v = o[k]; if (!!S[k] !== v) $(id).click(); });
     if (S.focusView === o.insp) click('#b-insp');
     if (o.tab && S.sideTab !== o.tab) click('#stabs [data-tab=' + o.tab + ']');
     U.setMachine(o.machine);
