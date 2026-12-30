@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fart: mätt, rättat, mätt igen · TNC</title>
-<meta name="description" content="Stora program tolkas mer än dubbelt så fort och servern svarar femtio gånger fortare. Diagram över vad som är vunnet och vad som står på tur.">
+<meta name="description" content="Första bilden kommer på 1,6 sekunder i stället för 5,3, och en stilla sida låter processorn vila. Diagram över vad som är vunnet och vad som är kvar.">
 <link rel="canonical" href="https://gigacook.github.io/tnc-sim/news/speed/">
 <link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/speed/">
 <link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/speed/">
 <link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/speed/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Fart: mätt, rättat, mätt igen · TNC">
-<meta property="og:description" content="Stora program tolkas mer än dubbelt så fort och servern svarar femtio gånger fortare. Diagram över vad som är vunnet och vad som står på tur.">
+<meta property="og:description" content="Första bilden kommer på 1,6 sekunder i stället för 5,3, och en stilla sida låter processorn vila. Diagram över vad som är vunnet och vad som är kvar.">
 <meta property="og:url" content="https://gigacook.github.io/tnc-sim/news/speed/">
 <meta property="og:site_name" content="TNC 426/430">
 <meta property="og:locale" content="sv_SE">
@@ -118,12 +118,52 @@ gc-footer-bar { display: block; }
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/">Nytt</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/speed/" aria-current="page">Fart: mätt, rättat, mätt igen</a></li></ol></nav>
 <h1>Fart: mätt, rättat, mätt igen</h1>
 <p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · Pågående arbete</p>
-<p>Målet är en simulator som känns omedelbar: en knapptryckning ska ge svar inom en tiondels sekund, och första bilden ska stå där inom en sekund. Här står vad som är mätt, vad som redan har blivit snabbare och vad som står på tur.</p>
+<p>Målet är en simulator som känns omedelbar: en knapptryckning ska ge svar inom en tiondels sekund, och första bilden ska stå där inom en sekund. Här står vad som är mätt, vad som har blivit snabbare och vad som fortfarande är för långsamt.</p>
 <h2>Så går arbetet till</h2>
 <figure class="nf"><figcaption>Varje rättning går samma varv</figcaption>
 <ol class="nf-round"><li><b>Mät</b> allt som tar tid</li><li><b>Sortera</b> störst först</li><li><b>Rätta</b> en sak</li><li><b>Mät om</b>, förut och nu om vartannat</li><li><b>Behåll</b> om det blev bättre, annars tillbaka</li></ol></figure>
 <p>Ett mätverktyg tar tid på laddningen, på varje knapp som ändrar något, på bildrutorna medan ett program går, på tolken och på bygget. Det ritar också flamdiagram som visar var tiden går åt. En rättning som inte går att mäta som en förbättring tas tillbaka.</p>
-<h2>Redan snabbare</h2>
+<h2>Sidan: det du väntar på</h2>
+<div class="nf-grid">
+<figure class="nf"><figcaption>Första besöket, till första 3D-bilden</figcaption>
+<div class="nf-bars" role="img" aria-label="Första besöket, till första 3D-bilden: förut 5,3 s, nu 1,6 s">
+<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">5,3 s</span></div>
+<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:30.2%"></span></span><span class="nf-v">1,6 s</span></div>
+</div></figure>
+<figure class="nf"><figcaption>Öppna ett program</figcaption>
+<div class="nf-bars" role="img" aria-label="Öppna ett program: förut 325 ms, nu 106 ms">
+<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">325 ms</span></div>
+<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:32.6%"></span></span><span class="nf-v">106 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>Ett enkelsteg, tills bilden har följt med</figcaption>
+<div class="nf-bars" role="img" aria-label="Ett enkelsteg, tills bilden har följt med: förut 51,7 ms, nu 8,1 ms">
+<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">51,7 ms</span></div>
+<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:15.7%"></span></span><span class="nf-v">8,1 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>En bildruta vid 16 gånger farten</figcaption>
+<div class="nf-bars" role="img" aria-label="En bildruta vid 16 gånger farten: förut 26,1 ms, nu 4,4 ms">
+<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">26,1 ms</span></div>
+<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:16.9%"></span></span><span class="nf-v">4,4 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>Öppna ett program på 20 000 block</figcaption>
+<div class="nf-bars" role="img" aria-label="Öppna ett program på 20 000 block: förut 1952 ms, nu 632 ms">
+<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">1952 ms</span></div>
+<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:32.4%"></span></span><span class="nf-v">632 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>Processorn när ingenting händer, i procent av en kärna</figcaption>
+<div class="nf-bars" role="img" aria-label="Processorn när ingenting händer, i procent av en kärna: förut 165 %, nu 3,3 %">
+<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">165 %</span></div>
+<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:2.0%"></span></span><span class="nf-v">3,3 %</span></div>
+</div></figure>
+</div>
+<ul class="news">
+<li><b>Första besöket.</b> Sidan ber om alla grafikprogram på en gång, går att använda under tiden och ritar när de är klara. Rummets spegling följer med färdig i stället för att räknas ut.</li>
+<li><b>Att öppna, spara och ångra.</b> Grafikprogrammen ligger kvar i stället för att kastas och byggas igen.</li>
+<li><b>Bildrutan.</b> Ytans lutning läses direkt ur höjdkartan, bara där verktyget har skurit.</li>
+<li><b>Långa program.</b> Listningen bygger bara de rader som syns. Resten är vanlig text, så sökning i sidan hittar dem fortfarande.</li>
+<li><b>Stilla sida.</b> Sidan ritade 240 bilder i sekunden när ingenting hände. Nu ritar den när något har ändrats. Fräsen står därför still vid READY och efter programslut; den snurrar medan programmet går.</li>
+</ul>
+<h2>Tolken och servern</h2>
 <div class="nf-grid">
 <figure class="nf"><figcaption>Tolka ett program på 176 000 block</figcaption>
 <div class="nf-bars" role="img" aria-label="Tolka ett program på 176 000 block: förut 16 s, nu 7,2 s">
@@ -145,29 +185,23 @@ gc-footer-bar { display: block; }
 <div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">950 kB</span></div>
 <div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:0.0%"></span></span><span class="nf-v">0 kB</span></div>
 </div></figure>
-<figure class="nf"><figcaption>Sidans storlek</figcaption>
-<div class="nf-bars" role="img" aria-label="Sidans storlek: förut 2,91 MB, nu 2,76 MB">
-<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">2,91 MB</span></div>
-<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:94.8%"></span></span><span class="nf-v">2,76 MB</span></div>
-</div></figure>
 </div>
 <p>Tolken ger exakt samma resultat som förut på alla 2 829 riktiga program i testsamlingen. Farten har inte kostat något i riktighet.</p>
-<h2>Mätt, och på tur</h2>
-<figure class="nf"><figcaption>Fyra saker som tar längre tid än målet</figcaption>
+<h2>Vad det kostade</h2>
+<figure class="nf"><figcaption>Sidans storlek</figcaption>
+<div class="nf-bars" role="img" aria-label="Sidans storlek: förut 2,91 MB, nu 3,03 MB">
+<div class="nf-row"><span class="nf-k">Förut</span><span class="nf-track"><span class="nf-bar nf-before" style="width:96.0%"></span></span><span class="nf-v">2,91 MB</span></div>
+<div class="nf-row"><span class="nf-k">Nu</span><span class="nf-track"><span class="nf-bar nf-now" style="width:100.0%"></span></span><span class="nf-v">3,03 MB</span></div>
+</div><p class="nf-note">De delar av 3D-biblioteket som inte används togs bort (0,15 MB mindre). Den färdiga speglingen av rummet lades till (0,25 MB mer): den är en del av de sekunder som första besöket vann.</p></figure>
+<h2>Fortfarande över målet</h2>
+<figure class="nf"><figcaption>Tre saker som tar längre tid än målet</figcaption>
 <div class="nf-bars nf-over">
-<div class="nf-orow"><span class="nf-k">Första besöket, till första 3D-bilden</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:21.4%"></span></span><span class="nf-v">3 s · mål 1 s · 3 gånger målet</span></div>
-<div class="nf-orow"><span class="nf-k">Öppna ett program</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:11.5%"></span></span><span class="nf-v">161 ms · mål 100 ms · 1,6 gånger målet</span></div>
-<div class="nf-orow"><span class="nf-k">En bildruta vid 16 gånger farten</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:27.4%"></span></span><span class="nf-v">30,7 ms · mål 8 ms · 3,8 gånger målet</span></div>
-<div class="nf-orow"><span class="nf-k">Öppna ett program på 20 000 block</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:100.0%"></span></span><span class="nf-v">1400 ms · mål 100 ms · 14 gånger målet</span></div>
+<div class="nf-orow"><span class="nf-k">Första besöket, till första 3D-bilden</span><span class="nf-track nf-goal" style="--goal:51.02%"><span class="nf-bar nf-now" style="width:81.6%"></span></span><span class="nf-v">1,6 s · mål 1 s · 1,6 gånger målet</span></div>
+<div class="nf-orow"><span class="nf-k">Öppna ett program på 20 000 block</span><span class="nf-track nf-goal" style="--goal:51.02%"><span class="nf-bar nf-now" style="width:64.5%"></span></span><span class="nf-v">632 ms · mål 500 ms · 1,3 gånger målet</span></div>
+<div class="nf-orow"><span class="nf-k">Spara ett block i ett program på 5 000 block</span><span class="nf-track nf-goal" style="--goal:51.02%"><span class="nf-bar nf-now" style="width:100.0%"></span></span><span class="nf-v">196 ms · mål 100 ms · 2 gånger målet</span></div>
 </div><p class="nf-note">Det lodräta strecket är målet. En stapel som slutar vid strecket är i mål.</p></figure>
-<ul>
-<li><b>Första besöket</b> bygger 33 grafikprogram från ingenting, och det tar omkring tre sekunder. Ett återbesök gör inte det.</li>
-<li><b>Att öppna ett program</b> kastar grafikprogrammen och bygger dem igen. De ska få ligga kvar.</li>
-<li><b>Bildrutan vid hög fart</b> räknar om ytans lutning över hela ämnet. Det ska räknas direkt ur höjdkartan.</li>
-<li><b>Långa program</b> bygger en rad för varje block. Listningen ska bara bygga de rader som syns.</li>
-<li><b>Sidan ritar om 240 gånger i sekunden när ingenting händer.</b> Den ska bara rita när något har ändrats.</li>
-</ul>
-<p class="note">Siffrorna under "på tur" är tagna på en dator som samtidigt gjorde annat. Ordningen är densamma i två mätningar, men millisekunderna är inte exakta.</p>
+<p>Näst på tur, störst först: tolkens tid på långa program, konturfickor med ö, och flödesvyn på program med tusentals block.</p>
+<p class="note">Siffrorna för sidan är medianer, mätta förut och nu om vartannat på samma dator med ett riktigt grafikkort, medan datorn också gjorde annat. De säger hur mycket som vanns, inte exakt vad en annan dator får. Långsamma bärbara datorer, telefoner och andra webbläsare än Chrome är inte mätta.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">

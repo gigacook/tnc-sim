@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Speed: measured, fixed, measured again · TNC</title>
-<meta name="description" content="Big programs compile more than twice as fast and the server answers fifty times faster. Charts of what is gained and what is next in line.">
+<meta name="description" content="The first picture comes in 1.6 seconds instead of 5.3, and an idle page lets the processor rest. Charts of what is gained and what is left.">
 <link rel="canonical" href="https://gigacook.github.io/tnc-sim/en/news/speed/">
 <link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/speed/">
 <link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/speed/">
 <link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/speed/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Speed: measured, fixed, measured again · TNC">
-<meta property="og:description" content="Big programs compile more than twice as fast and the server answers fifty times faster. Charts of what is gained and what is next in line.">
+<meta property="og:description" content="The first picture comes in 1.6 seconds instead of 5.3, and an idle page lets the processor rest. Charts of what is gained and what is left.">
 <meta property="og:url" content="https://gigacook.github.io/tnc-sim/en/news/speed/">
 <meta property="og:site_name" content="TNC 426/430">
 <meta property="og:locale" content="en_GB">
@@ -118,12 +118,52 @@ gc-footer-bar { display: block; }
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/news/">News</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/news/speed/" aria-current="page">Speed: measured, fixed, measured again</a></li></ol></nav>
 <h1>Speed: measured, fixed, measured again</h1>
 <p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · Work in progress</p>
-<p>The goal is a simulator that feels instant: a key press answers within a tenth of a second, and the first picture stands there within a second. Here is what has been measured, what is already faster and what is next in line.</p>
+<p>The goal is a simulator that feels instant: a key press answers within a tenth of a second, and the first picture stands there within a second. Here is what has been measured, what has become faster and what is still too slow.</p>
 <h2>How the work is done</h2>
 <figure class="nf"><figcaption>Every fix takes the same round</figcaption>
 <ol class="nf-round"><li><b>Measure</b> everything that takes time</li><li><b>Sort</b> biggest first</li><li><b>Fix</b> one thing</li><li><b>Measure again</b>, before and now by turns</li><li><b>Keep</b> it if it got better, else put it back</li></ol></figure>
 <p>A measuring tool times the load, every key that changes something, the frames while a program runs, the interpreter and the build. It also draws flame graphs that show where the time goes. A fix that cannot be measured as an improvement is taken back.</p>
-<h2>Already faster</h2>
+<h2>The page: what you wait for</h2>
+<div class="nf-grid">
+<figure class="nf"><figcaption>First visit, to the first 3-D picture</figcaption>
+<div class="nf-bars" role="img" aria-label="First visit, to the first 3-D picture: before 5.3 s, now 1.6 s">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">5.3 s</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:30.2%"></span></span><span class="nf-v">1.6 s</span></div>
+</div></figure>
+<figure class="nf"><figcaption>Open a program</figcaption>
+<div class="nf-bars" role="img" aria-label="Open a program: before 325 ms, now 106 ms">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">325 ms</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:32.6%"></span></span><span class="nf-v">106 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>A single step, until the picture has followed</figcaption>
+<div class="nf-bars" role="img" aria-label="A single step, until the picture has followed: before 51.7 ms, now 8.1 ms">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">51.7 ms</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:15.7%"></span></span><span class="nf-v">8.1 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>One frame at 16 times speed</figcaption>
+<div class="nf-bars" role="img" aria-label="One frame at 16 times speed: before 26.1 ms, now 4.4 ms">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">26.1 ms</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:16.9%"></span></span><span class="nf-v">4.4 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>Open a program of 20,000 blocks</figcaption>
+<div class="nf-bars" role="img" aria-label="Open a program of 20,000 blocks: before 1952 ms, now 632 ms">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">1952 ms</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:32.4%"></span></span><span class="nf-v">632 ms</span></div>
+</div></figure>
+<figure class="nf"><figcaption>The processor when nothing happens, in per cent of one core</figcaption>
+<div class="nf-bars" role="img" aria-label="The processor when nothing happens, in per cent of one core: before 165 %, now 3.3 %">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">165 %</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:2.0%"></span></span><span class="nf-v">3.3 %</span></div>
+</div></figure>
+</div>
+<ul class="news">
+<li><b>The first visit.</b> The page asks for all its graphics programs at once, can be used meanwhile and draws when they are ready. The reflection of the room comes ready-made instead of being worked out.</li>
+<li><b>Opening, storing and undoing.</b> The graphics programs stay instead of being thrown away and built again.</li>
+<li><b>The frame.</b> The slope of the surface is read straight from the height map, only where the tool has cut.</li>
+<li><b>Long programs.</b> The listing builds only the rows that show. The rest is plain text, so a search in the page still finds them.</li>
+<li><b>An idle page.</b> The page drew 240 pictures a second when nothing happened. Now it draws when something has changed. The cutter therefore stands still at READY and after the program end; it turns while the program runs.</li>
+</ul>
+<h2>The interpreter and the server</h2>
 <div class="nf-grid">
 <figure class="nf"><figcaption>Compile a program of 176,000 blocks</figcaption>
 <div class="nf-bars" role="img" aria-label="Compile a program of 176,000 blocks: before 16 s, now 7.2 s">
@@ -145,29 +185,23 @@ gc-footer-bar { display: block; }
 <div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">950 kB</span></div>
 <div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:0.0%"></span></span><span class="nf-v">0 kB</span></div>
 </div></figure>
-<figure class="nf"><figcaption>The size of the page</figcaption>
-<div class="nf-bars" role="img" aria-label="The size of the page: before 2.91 MB, now 2.76 MB">
-<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">2.91 MB</span></div>
-<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:94.8%"></span></span><span class="nf-v">2.76 MB</span></div>
-</div></figure>
 </div>
 <p>The interpreter gives exactly the same result as before on all 2,829 real programs in the test collection. The speed has cost nothing in correctness.</p>
-<h2>Measured, and next in line</h2>
-<figure class="nf"><figcaption>Four things that take longer than the goal</figcaption>
+<h2>What it cost</h2>
+<figure class="nf"><figcaption>The size of the page</figcaption>
+<div class="nf-bars" role="img" aria-label="The size of the page: before 2.91 MB, now 3.03 MB">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:96.0%"></span></span><span class="nf-v">2.91 MB</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:100.0%"></span></span><span class="nf-v">3.03 MB</span></div>
+</div><p class="nf-note">The parts of the 3-D library that are not used were taken out (0.15 MB less). The ready-made reflection of the room was added (0.25 MB more): it is part of the seconds the first visit gained.</p></figure>
+<h2>Still over the goal</h2>
+<figure class="nf"><figcaption>Three things that take longer than the goal</figcaption>
 <div class="nf-bars nf-over">
-<div class="nf-orow"><span class="nf-k">First visit, to the first 3-D picture</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:21.4%"></span></span><span class="nf-v">3 s · goal 1 s · 3 times the goal</span></div>
-<div class="nf-orow"><span class="nf-k">Open a program</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:11.5%"></span></span><span class="nf-v">161 ms · goal 100 ms · 1.6 times the goal</span></div>
-<div class="nf-orow"><span class="nf-k">One frame at 16 times speed</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:27.4%"></span></span><span class="nf-v">30.7 ms · goal 8 ms · 3.8 times the goal</span></div>
-<div class="nf-orow"><span class="nf-k">Open a program of 20,000 blocks</span><span class="nf-track nf-goal" style="--goal:7.14%"><span class="nf-bar nf-now" style="width:100.0%"></span></span><span class="nf-v">1400 ms · goal 100 ms · 14 times the goal</span></div>
+<div class="nf-orow"><span class="nf-k">First visit, to the first 3-D picture</span><span class="nf-track nf-goal" style="--goal:51.02%"><span class="nf-bar nf-now" style="width:81.6%"></span></span><span class="nf-v">1.6 s · goal 1 s · 1.6 times the goal</span></div>
+<div class="nf-orow"><span class="nf-k">Open a program of 20,000 blocks</span><span class="nf-track nf-goal" style="--goal:51.02%"><span class="nf-bar nf-now" style="width:64.5%"></span></span><span class="nf-v">632 ms · goal 500 ms · 1.3 times the goal</span></div>
+<div class="nf-orow"><span class="nf-k">Store a block in a program of 5,000 blocks</span><span class="nf-track nf-goal" style="--goal:51.02%"><span class="nf-bar nf-now" style="width:100.0%"></span></span><span class="nf-v">196 ms · goal 100 ms · 2 times the goal</span></div>
 </div><p class="nf-note">The vertical line is the goal. A bar that ends at the line has reached it.</p></figure>
-<ul>
-<li><b>The first visit</b> builds 33 graphics programs from nothing, and that takes about three seconds. A return visit does not.</li>
-<li><b>Opening a program</b> throws the graphics programs away and builds them again. They are to stay.</li>
-<li><b>The frame at high speed</b> works out the slope of the surface over the whole blank again. It is to be read straight from the height map.</li>
-<li><b>Long programs</b> build a row for every block. The listing is to build only the rows that show.</li>
-<li><b>The page redraws 240 times a second when nothing happens.</b> It is to draw only when something has changed.</li>
-</ul>
-<p class="note">The figures under "next in line" were taken on a PC that was doing other work at the same time. The order is the same in two measurements, but the milliseconds are not exact.</p>
+<p>Next in line, biggest first: the interpreter's time on long programs, contour pockets with an island, and the flow view on programs of thousands of blocks.</p>
+<p class="note">The figures for the page are medians, measured before and now by turns on the same PC with a real graphics card, while the PC was also doing other work. They say how much was gained, not exactly what another computer gets. Slow laptops, phones and browsers other than Chrome have not been measured.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>
   <div class="gc-footer__cols">

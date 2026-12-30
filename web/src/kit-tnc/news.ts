@@ -227,42 +227,56 @@ function figuresOf(version: string, lang: Lang): string {
 
 function speedBody(lang: Lang): string {
   const sv = lang === 'sv';
-  const gained: Pair[] = [
+  const page: Pair[] = [
+    { title: { sv: 'Första besöket, till första 3D-bilden', en: 'First visit, to the first 3-D picture' }, unit: 's', before: 5.3, after: 1.6 },
+    { title: { sv: 'Öppna ett program', en: 'Open a program' }, unit: 'ms', before: 325, after: 106, digits: 0 },
+    { title: { sv: 'Ett enkelsteg, tills bilden har följt med', en: 'A single step, until the picture has followed' }, unit: 'ms', before: 51.7, after: 8.1 },
+    { title: { sv: 'En bildruta vid 16 gånger farten', en: 'One frame at 16 times speed' }, unit: 'ms', before: 26.1, after: 4.4 },
+    { title: { sv: 'Öppna ett program på 20 000 block', en: 'Open a program of 20,000 blocks' }, unit: 'ms', before: 1952, after: 632, digits: 0 },
+    { title: { sv: 'Processorn när ingenting händer, i procent av en kärna', en: 'The processor when nothing happens, in per cent of one core' }, unit: '%', before: 165, after: 3.3 },
+  ];
+  const engine: Pair[] = [
     { title: { sv: 'Tolka ett program på 176 000 block', en: 'Compile a program of 176,000 blocks' }, unit: 's', before: 16.0, after: 7.2 },
     { title: { sv: 'Räkna en SL-ficka', en: 'Compile an SL pocket' }, unit: 'ms', before: 410, after: 250, digits: 0 },
     { title: { sv: 'Servern skickar simulatorsidan', en: 'The server sends the simulator page' }, unit: 'ms', before: 90, after: 1.6 },
     { title: { sv: 'Vad en omladdning hämtar', en: 'What a reload fetches' }, unit: 'kB', before: 950, after: 0, digits: 0 },
-    { title: { sv: 'Sidans storlek', en: 'The size of the page' }, unit: 'MB', before: 2.91, after: 2.76, digits: 2 },
   ];
   const next: Over[] = [
-    { what: { sv: 'Första besöket, till första 3D-bilden', en: 'First visit, to the first 3-D picture' }, value: 3.0, goal: 1.0, unit: 's' },
-    { what: { sv: 'Öppna ett program', en: 'Open a program' }, value: 161, goal: 100, unit: 'ms', digits: 0 },
-    { what: { sv: 'En bildruta vid 16 gånger farten', en: 'One frame at 16 times speed' }, value: 30.7, goal: 8, unit: 'ms' },
-    { what: { sv: 'Öppna ett program på 20 000 block', en: 'Open a program of 20,000 blocks' }, value: 1400, goal: 100, unit: 'ms', digits: 0 },
+    { what: { sv: 'Första besöket, till första 3D-bilden', en: 'First visit, to the first 3-D picture' }, value: 1.6, goal: 1.0, unit: 's' },
+    { what: { sv: 'Öppna ett program på 20 000 block', en: 'Open a program of 20,000 blocks' }, value: 632, goal: 500, unit: 'ms', digits: 0 },
+    { what: { sv: 'Spara ett block i ett program på 5 000 block', en: 'Store a block in a program of 5,000 blocks' }, value: 196, goal: 100, unit: 'ms', digits: 0 },
   ];
   const loop = sv
     ? ['<b>Mät</b> allt som tar tid', '<b>Sortera</b> störst först', '<b>Rätta</b> en sak', '<b>Mät om</b>, förut och nu om vartannat', '<b>Behåll</b> om det blev bättre, annars tillbaka']
     : ['<b>Measure</b> everything that takes time', '<b>Sort</b> biggest first', '<b>Fix</b> one thing', '<b>Measure again</b>, before and now by turns', '<b>Keep</b> it if it got better, else put it back'];
   return `<p class="news-meta"><b><time datetime="2026-12-30">2026-12-30</time></b> · ${sv ? 'Pågående arbete' : 'Work in progress'}</p>
-<p>${sv ? 'Målet är en simulator som känns omedelbar: en knapptryckning ska ge svar inom en tiondels sekund, och första bilden ska stå där inom en sekund. Här står vad som är mätt, vad som redan har blivit snabbare och vad som står på tur.' : 'The goal is a simulator that feels instant: a key press answers within a tenth of a second, and the first picture stands there within a second. Here is what has been measured, what is already faster and what is next in line.'}</p>
+<p>${sv ? 'Målet är en simulator som känns omedelbar: en knapptryckning ska ge svar inom en tiondels sekund, och första bilden ska stå där inom en sekund. Här står vad som är mätt, vad som har blivit snabbare och vad som fortfarande är för långsamt.' : 'The goal is a simulator that feels instant: a key press answers within a tenth of a second, and the first picture stands there within a second. Here is what has been measured, what has become faster and what is still too slow.'}</p>
 <h2>${sv ? 'Så går arbetet till' : 'How the work is done'}</h2>
 ${steps(sv ? 'Varje rättning går samma varv' : 'Every fix takes the same round', loop, true)}
 <p>${sv ? 'Ett mätverktyg tar tid på laddningen, på varje knapp som ändrar något, på bildrutorna medan ett program går, på tolken och på bygget. Det ritar också flamdiagram som visar var tiden går åt. En rättning som inte går att mäta som en förbättring tas tillbaka.' : 'A measuring tool times the load, every key that changes something, the frames while a program runs, the interpreter and the build. It also draws flame graphs that show where the time goes. A fix that cannot be measured as an improvement is taken back.'}</p>
-<h2>${sv ? 'Redan snabbare' : 'Already faster'}</h2>
+<h2>${sv ? 'Sidan: det du väntar på' : 'The page: what you wait for'}</h2>
 <div class="nf-grid">
-${gained.map((g) => pair(g, lang)).join('\n')}
+${page.map((g) => pair(g, lang)).join('\n')}
+</div>
+<ul class="news">
+<li>${sv ? '<b>Första besöket.</b> Sidan ber om alla grafikprogram på en gång, går att använda under tiden och ritar när de är klara. Rummets spegling följer med färdig i stället för att räknas ut.' : '<b>The first visit.</b> The page asks for all its graphics programs at once, can be used meanwhile and draws when they are ready. The reflection of the room comes ready-made instead of being worked out.'}</li>
+<li>${sv ? '<b>Att öppna, spara och ångra.</b> Grafikprogrammen ligger kvar i stället för att kastas och byggas igen.' : '<b>Opening, storing and undoing.</b> The graphics programs stay instead of being thrown away and built again.'}</li>
+<li>${sv ? '<b>Bildrutan.</b> Ytans lutning läses direkt ur höjdkartan, bara där verktyget har skurit.' : '<b>The frame.</b> The slope of the surface is read straight from the height map, only where the tool has cut.'}</li>
+<li>${sv ? '<b>Långa program.</b> Listningen bygger bara de rader som syns. Resten är vanlig text, så sökning i sidan hittar dem fortfarande.' : '<b>Long programs.</b> The listing builds only the rows that show. The rest is plain text, so a search in the page still finds them.'}</li>
+<li>${sv ? '<b>Stilla sida.</b> Sidan ritade 240 bilder i sekunden när ingenting hände. Nu ritar den när något har ändrats. Fräsen står därför still vid READY och efter programslut; den snurrar medan programmet går.' : '<b>An idle page.</b> The page drew 240 pictures a second when nothing happened. Now it draws when something has changed. The cutter therefore stands still at READY and after the program end; it turns while the program runs.'}</li>
+</ul>
+<h2>${sv ? 'Tolken och servern' : 'The interpreter and the server'}</h2>
+<div class="nf-grid">
+${engine.map((g) => pair(g, lang)).join('\n')}
 </div>
 <p>${sv ? 'Tolken ger exakt samma resultat som förut på alla 2 829 riktiga program i testsamlingen. Farten har inte kostat något i riktighet.' : 'The interpreter gives exactly the same result as before on all 2,829 real programs in the test collection. The speed has cost nothing in correctness.'}</p>
-<h2>${sv ? 'Mätt, och på tur' : 'Measured, and next in line'}</h2>
-${over({ sv: 'Fyra saker som tar längre tid än målet', en: 'Four things that take longer than the goal' }, next, lang)}
-<ul>
-<li>${sv ? '<b>Första besöket</b> bygger 33 grafikprogram från ingenting, och det tar omkring tre sekunder. Ett återbesök gör inte det.' : '<b>The first visit</b> builds 33 graphics programs from nothing, and that takes about three seconds. A return visit does not.'}</li>
-<li>${sv ? '<b>Att öppna ett program</b> kastar grafikprogrammen och bygger dem igen. De ska få ligga kvar.' : '<b>Opening a program</b> throws the graphics programs away and builds them again. They are to stay.'}</li>
-<li>${sv ? '<b>Bildrutan vid hög fart</b> räknar om ytans lutning över hela ämnet. Det ska räknas direkt ur höjdkartan.' : '<b>The frame at high speed</b> works out the slope of the surface over the whole blank again. It is to be read straight from the height map.'}</li>
-<li>${sv ? '<b>Långa program</b> bygger en rad för varje block. Listningen ska bara bygga de rader som syns.' : '<b>Long programs</b> build a row for every block. The listing is to build only the rows that show.'}</li>
-<li>${sv ? '<b>Sidan ritar om 240 gånger i sekunden när ingenting händer.</b> Den ska bara rita när något har ändrats.' : '<b>The page redraws 240 times a second when nothing happens.</b> It is to draw only when something has changed.'}</li>
-</ul>
-<p class="note">${sv ? 'Siffrorna under "på tur" är tagna på en dator som samtidigt gjorde annat. Ordningen är densamma i två mätningar, men millisekunderna är inte exakta.' : 'The figures under "next in line" were taken on a PC that was doing other work at the same time. The order is the same in two measurements, but the milliseconds are not exact.'}</p>`;
+<h2>${sv ? 'Vad det kostade' : 'What it cost'}</h2>
+${pair({ title: { sv: 'Sidans storlek', en: 'The size of the page' }, unit: 'MB', before: 2.91, after: 3.03, digits: 2,
+    note: { sv: 'De delar av 3D-biblioteket som inte används togs bort (0,15 MB mindre). Den färdiga speglingen av rummet lades till (0,25 MB mer): den är en del av de sekunder som första besöket vann.', en: 'The parts of the 3-D library that are not used were taken out (0.15 MB less). The ready-made reflection of the room was added (0.25 MB more): it is part of the seconds the first visit gained.' } }, lang)}
+<h2>${sv ? 'Fortfarande över målet' : 'Still over the goal'}</h2>
+${over({ sv: 'Tre saker som tar längre tid än målet', en: 'Three things that take longer than the goal' }, next, lang)}
+<p>${sv ? 'Näst på tur, störst först: tolkens tid på långa program, konturfickor med ö, och flödesvyn på program med tusentals block.' : 'Next in line, biggest first: the interpreter\'s time on long programs, contour pockets with an island, and the flow view on programs of thousands of blocks.'}</p>
+<p class="note">${sv ? 'Siffrorna för sidan är medianer, mätta förut och nu om vartannat på samma dator med ett riktigt grafikkort, medan datorn också gjorde annat. De säger hur mycket som vanns, inte exakt vad en annan dator får. Långsamma bärbara datorer, telefoner och andra webbläsare än Chrome är inte mätta.' : 'The figures for the page are medians, measured before and now by turns on the same PC with a real graphics card, while the PC was also doing other work. They say how much was gained, not exactly what another computer gets. Slow laptops, phones and browsers other than Chrome have not been measured.'}</p>`;
 }
 
 // ---- pages ----
@@ -332,8 +346,8 @@ const W: Record<string, T> = {
   },
   speedTitle: { sv: 'Fart: mätt, rättat, mätt igen', en: 'Speed: measured, fixed, measured again' },
   speedLead: {
-    sv: 'Stora program tolkas mer än dubbelt så fort och servern svarar femtio gånger fortare. Diagram över vad som är vunnet och vad som står på tur.',
-    en: 'Big programs compile more than twice as fast and the server answers fifty times faster. Charts of what is gained and what is next in line.',
+    sv: 'Första bilden kommer på 1,6 sekunder i stället för 5,3, och en stilla sida låter processorn vila. Diagram över vad som är vunnet och vad som är kvar.',
+    en: 'The first picture comes in 1.6 seconds instead of 5.3, and an idle page lets the processor rest. Charts of what is gained and what is left.',
   },
 };
 

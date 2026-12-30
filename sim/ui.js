@@ -1034,7 +1034,11 @@ function qFit(){ const b=$('qscroll'); if(b.scrollHeight>b.clientHeight+1) b.tab
 new ResizeObserver(()=>{ qFit(); requestAnimationFrame(measure); }).observe($('qbar'));   // measure() gives the view the height that is left; not inside this observer, the view has one too
 $('qscroll').addEventListener('keydown',e=>{ if(!onlyClicked($('qscroll'))&&/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)) e.stopPropagation(); });   // scrolls the list, does not move the block cursor
 /* the block that ran as step k, with its count, and what it assigned: said once per NC START in SINGLE-BLOCK */
-function stepNews(k){ const b=S.res.blocks[EX()[k]], r=REPS.get(EX()[k]), t=String(b.raw||''), code=t.split(';')[0].trim()||t, out=[];
+// the cutter turns while the spindle is on and the run is under way: a value of the state, not of the last drawn frame (the page draws only on change)
+const turningNow=()=>!!S.seg?.spindle&&(S.running||S.t>0&&S.t<S.total-1e-6);
+Object.defineProperty(S,'turning',{get:turningNow,enumerable:true,configurable:true});
+function stepNews(k){ const b=S.res.blocks[EX()[k]]; if(!b) return '';   // the program was replaced while the step ran
+  const r=REPS.get(EX()[k]), t=String(b.raw||''), code=t.split(';')[0].trim()||t, out=[];
   out.push((b.n!=null?b.n+' ':'')+(r?shown(code).replace(REPX,`$1${r.n}/${repNow(r)}`):shown(code)));
   for(const e of QS){ const i=lastAt(e.k,k); if(i>=0&&e.k[i]===k) out.push(`Q${e.q} = ${qText(e.v[i])}`); } return out.slice(0,6).join(' · '); }
 
@@ -2361,7 +2365,7 @@ function tick(now){
   if(hmDirty){ paintAcc+=dt; if(!S.running||paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
   if(gPath){ const n=S.segs.length?segAt(S.t)+1:0; gPath.geometry.setDrawRange(0,S.t>0?n*2:0); }
   renderDro(now);
-  S.turning=!!S.seg?.spindle&&(S.running||S.t>0&&S.t<S.total-1e-6);      // before the first block and after M2 the spindle stands still
+  // S.turning is read where it is asked for (see turningNow): before the first block and after M2 the spindle stands still
   if(toolCutter&&S.turning&&!REDUCED) toolCutter.rotation.z+=dt*Math.sign(S.seg.spindle)*-Math.min(Math.abs(S.seg.spindle)/60,9)*Math.PI*2*.25;
   { const s=S.seg, p=S.pos;
     const cutting=!!(s&&p&&s.kind==='feed'&&s.spindle&&p.z<ST.z1-1e-3&&p.x>ST.x0-s.toolR&&p.x<ST.x1+s.toolR&&p.y>ST.y0-s.toolR&&p.y<ST.y1+s.toolR);
