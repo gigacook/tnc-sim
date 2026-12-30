@@ -594,7 +594,6 @@ var TNC_FX = (function () {
           Gv[i3] = V[i3] * 0.3; Gv[i3 + 1] = V[i3 + 1] * 0.3; Gv[i3 + 2] = V[i3 + 2] * 0.3;
           continue;
         }
-        Gv[i3] = V[i3]; Gv[i3 + 1] = V[i3 + 1]; Gv[i3 + 2] = V[i3 + 2];
       }
 
       /* soft: 0 smoke, 1 mist, 2 crash smoke */

@@ -419,7 +419,6 @@ toolSheet(tools, opts),
 'fix the cause of EVERY item, keep everything that already works, and return the COMPLETE corrected program, same format, nothing outside the fence.'
     ].join('\n') + (opts.plan ? '\n\nACCURACY\nYou work in two steps: first a part spec (the finished geometry), then the program. The simulator machines the program on a height field, measures the result against the spec in mm, and sends you the misses and gouges by position. Program the spec exactly: clear the WHOLE pocket area (step-over ≤ 0.6 × cutter Ø, finish the walls with radius compensation), reach every floor, keep the walls where the spec puts them.\n\n' + SPEC_FORMAT : '');
   }
-  var FALLBACK_SYSTEM = system([]);
 
   var HINTS = [
     [/RAPID TRAVERSE INTO MATERIAL/, 'FMAX only at Z+2 or higher over the part (or beside it); go down and cut with a feed F.'],
@@ -558,8 +557,7 @@ toolSheet(tools, opts),
   }
   function stripPaths(sp) { return { blank: sp.blank, features: (sp.features || []).map(function (f) { var c = Object.assign({}, f); delete c.paths; if (c.text != null && c.type === 'engrave') c.type = 'text'; return c; }) }; }
 
-  return { DEFAULT_MODEL: DEFAULT_MODEL, FALLBACK_SYSTEM: FALLBACK_SYSTEM,
-    generate: generate, extract: extract, normalizeSrc: normalizeSrc, system: system, toolSheet: toolSheet, cutCheck: cutCheck, chatFull: chatFull,
-    _sseLine: sseLine, _sseFeed: sseFeed /* internal: exposed only so tests can drive the SSE parser without a network call */ };
+  return { DEFAULT_MODEL: DEFAULT_MODEL,
+    generate: generate, extract: extract, normalizeSrc: normalizeSrc, system: system, toolSheet: toolSheet, cutCheck: cutCheck, chatFull: chatFull };
 })();
 if (typeof module !== 'undefined') module.exports = TNC_AI;

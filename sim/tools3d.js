@@ -129,23 +129,6 @@ var TNC_TOOLS3D = (function () {
     return g;
   }
 
-  // Helix curve for flute tubes -- built as a sampled CatmullRomCurve3
-  // (THREE.Curve is an ES6 class in the r128 UMD build and cannot be
-  // subclassed with the old prototype pattern, so we sample points instead).
-  function helixCurve(r, turns, h, phase, samples) {
-    samples = samples || Math.max(8, Math.round(16 * turns));
-    var pts = [];
-    for (var i = 0; i <= samples; i++) {
-      var t = i / samples;
-      var a = phase + t * turns * Math.PI * 2;
-      pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), t * h));
-    }
-    return new THREE.CatmullRomCurve3(pts);
-  }
-
-  // Adds `nFlutes` helical flute tubes (grooves) on a shank of radius r,
-  // from z=z0 to z=z0+len, to `group` using `material`.
-
   // Box with chamfered edges (bevelled vertical edges; enough to catch the highlight on an insert)
   function chamferedBox(w, h, d, c) {
     var sh = new THREE.Shape(), x = w / 2, y = h / 2;
