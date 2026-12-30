@@ -4,7 +4,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { when } from '../lib/format';
+import { PAGE_LANG, useArrival, useHtmlLang, usePageName, words } from '../lib/page';
 import { Editor } from '../components/Editor';
+import { ErrorText } from '../components/ErrorText';
 import { ReportPanel } from '../components/ReportPanel';
 
 /** /s/:token — a program someone shared. Readable without an account. */
@@ -15,17 +17,20 @@ export function SharePage() {
   const share = useQuery({ queryKey: ['share', token], queryFn: () => api.publicShare(token), retry: false });
   const [jump, setJump] = useState<{ line: number; n: number } | null>(null);
   const copy = useMutation({ mutationFn: () => api.copyShare(token), onSuccess: (p) => nav(`/programs/${p.id}`) });
+  useHtmlLang(PAGE_LANG);
+  useArrival(`/s/${token}`);
+  usePageName(share.data?.name ?? (share.error ? words().t.shareGone : ''));
 
   if (share.isLoading) return <div className="panel-empty">Loading…</div>;
   if (share.error)
     return (
-      <div className="center-page">
+      <main className="center-page">
         <div className="card">
-          <h2>Link not available</h2>
+          <h1>Link not available</h1>
           <p className="muted">It was revoked, it expired, or the program was deleted.</p>
           <Link to="/library">TNC Library</Link>
         </div>
-      </div>
+      </main>
     );
   const s = share.data!;
   return (
@@ -43,7 +48,7 @@ export function SharePage() {
         <div className="workspace">
           <div className="ws-head">
             <div className="ws-title">
-              <h2>{s.name}</h2>
+              <h1>{s.name}</h1>
               <span className="badge muted">TNC {s.machine}</span>
               <span className="muted small">
                 v{s.version}
@@ -68,7 +73,7 @@ export function SharePage() {
               )}
             </div>
           </div>
-          {copy.error && <div className="error">{copy.error.message}</div>}
+          {copy.error && <ErrorText>{copy.error.message}</ErrorText>}
           <div className="ws-body view-code">
             <div className="ws-editor">
               <Editor value={s.content} readOnly report={s.report} jump={jump} />

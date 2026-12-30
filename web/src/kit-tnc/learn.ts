@@ -119,9 +119,9 @@ ${agree}
     'Skärhastighet, matning per tand och verktygslivslängd för det här materialet: okänt här. Tabellen innehåller bara kc1.1 och mc, så den här sidan ger inga skärdata. Hämta hastigheter och matningar från verktygstillverkaren.')}</p>
 <h2>${T(lang, 'Force from this row', 'Kraft från den här raden')}</h2>
 ${worked}
-<p><a href="${rel(`material/${m.id}`, 'calc/power')}?m=${esc(m.id)}">${T(lang, 'Open the power and force calculator with this material', 'Öppna effekt- och kraftkalkylatorn med det här materialet')}</a></p>
+<p class="go"><a href="${rel(`material/${m.id}`, 'calc/power')}?m=${esc(m.id)}">${T(lang, 'Open the power and force calculator with this material', 'Öppna effekt- och kraftkalkylatorn med det här materialet')}</a></p>
 <h2>${T(lang, 'Sources of the table', 'Tabellens källor')}</h2>
-<ul>${Object.values(srcs).map((v) => { const u = /,\s*(https?:\/\/\S+)$/.exec(v); return `<li>${u ? `<a href="${esc(u[1]!)}" rel="noopener">${esc(v.slice(0, u.index))}</a>` : esc(v)}</li>`; }).join('')}</ul>
+<ul class="go">${Object.values(srcs).map((v) => { const u = /,\s*(https?:\/\/\S+)$/.exec(v); return `<li>${u ? `<a href="${esc(u[1]!)}" rel="noopener">${esc(v.slice(0, u.index))}</a>` : esc(v)}</li>`; }).join('')}</ul>
 ${tm(lang)}`;
   return {
     route: `material/${m.id}`, lang, parent: { name: SECTIONS.material[lang], route: 'material' },
@@ -143,7 +143,7 @@ ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}
 <h2>${T(lang, 'Example', 'Exempel')}</h2>
 <p>${T(lang, 'A whole program. The simulator\'s engine runs it with no error.', 'Ett helt program. Simulatorns motor kör det utan fel.')}</p>
 <pre class="gc-code" data-example="${esc(w.id)}"><code>${esc(wordProgram(w))}</code></pre>
-<p><a href="${sim(lang, `klartext/${w.id}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>
+<p class="go"><a href="${sim(lang, `klartext/${w.id}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>
 ${tm(lang)}`;
   return {
     route: `klartext/${w.id}`, lang, parent: { name: SECTIONS.klartext[lang], route: 'klartext' },
@@ -171,7 +171,7 @@ ${params}
 <h2>${T(lang, 'Example', 'Exempel')}</h2>
 <p>${T(lang, 'A whole program with the cycle defined from the example values. The simulator\'s engine runs it with no error.', 'Ett helt program där cykeln definieras med exemplets värden. Simulatorns motor kör det utan fel.')}</p>
 <pre class="gc-code" data-example="${esc(cycId(c))}"><code>${esc(c.program)}</code></pre>
-<p><a href="${sim(lang, `klartext/${cycId(c)}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>
+<p class="go"><a href="${sim(lang, `klartext/${cycId(c)}`)}">${T(lang, 'Open the simulator and type it in', 'Öppna simulatorn och skriv in det')}</a></p>
 ${tm(lang)}`;
   const title = T(lang, `Cycle ${c.num} ${c.name} · Klartext · ${SITE}`, `Cykel ${c.num} ${c.name} · Klartext · ${SITE}`);
   return {
@@ -294,7 +294,7 @@ ${p.forms.map((c) => calcForm(c, lang, mats)).join('\n')}
 <h2>${T(lang, 'A worked example', 'Ett räknat exempel')}</h2>
 ${p.forms.map((c) => `<p>${esc(worked(c, lang, mats))}</p>`).join('\n')}
 <h2>${T(lang, 'Where the formulas come from', 'Varifrån formlerna kommer')}</h2>
-<ul>${calcSrc(p).map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>
+<ul class="go">${calcSrc(p).map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>
 <p>${T(lang, 'These are textbook starting points for a simulator and for learning. For a real job take the speeds, feeds and limits from your tool maker and your machine.', 'Det här är lärobokens utgångspunkter för en simulator och för att lära sig. För ett verkligt jobb: hämta hastigheter, matningar och gränser från verktygstillverkaren och maskinen.')}</p>
 ${tm(lang)}`;
   return {
@@ -321,6 +321,7 @@ export const LEARN_CSS = `
 .learn-list { list-style: none; padding: 0; display: grid; gap: 0; }
 .learn-list li { border-top: 1px solid var(--gc-line); }
 .learn-list a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 40rem), (pointer: coarse) { .learn-list a { min-width: 44px; } } /* "L" alone is 8 px wide */
 .learn-table th[scope="row"] { font-weight: 600; color: var(--gc-ink); }
 @media (max-width: 40rem) { .learn-kv, .learn-kv tbody, .learn-kv tr { display: block; } .learn-kv tr { padding-block: var(--gc-space-2); border-bottom: 1px solid var(--gc-line); } .learn-kv th, .learn-kv td { display: block; border: 0; padding-inline: 0; padding-block: var(--gc-space-1); } }
 .learn-table td, .learn-table th { vertical-align: top; overflow-wrap: anywhere; }

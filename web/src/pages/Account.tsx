@@ -3,9 +3,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { when } from '../lib/format';
+import { usePageName, words } from '../lib/page';
+import { ErrorText } from '../components/ErrorText';
 
 export function Account() {
   const { user, info } = useAuth();
+  usePageName(words().t.account);
   const usage = useQuery({ queryKey: ['ai-usage'], queryFn: api.aiUsage, enabled: !!info?.ai.enabled });
   const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
@@ -20,7 +23,7 @@ export function Account() {
   return (
     <div className="page narrow stack-l">
       <section className="card">
-        <h2>{user?.name}</h2>
+        <h1>{user?.name}</h1>
         <p className="muted">
           {user?.email} · {user?.role} · since {when(user?.created_at)}
         </p>
@@ -28,7 +31,7 @@ export function Account() {
 
       {!info?.local && (
       <section className="card">
-        <h3>Password</h3>
+        <h2>Password</h2>
         <form
           className="stack"
           onSubmit={(e: FormEvent) => {
@@ -47,14 +50,16 @@ export function Account() {
           <button className="primary" disabled={pw.isPending}>
             Change password
           </button>
-          {pw.error && <div className="error">{pw.error.message}</div>}
-          {pw.isSuccess && <div className="ok-text">Changed. Your other sessions were signed out.</div>}
+          {pw.error && <ErrorText>{pw.error.message}</ErrorText>}
+          <div className="ok-text" role="status">
+            {pw.isSuccess && 'Changed. Your other sessions were signed out.'}
+          </div>
         </form>
       </section>
       )}
 
       <section className="card">
-        <h3>AI program generation</h3>
+        <h2>AI program generation</h2>
         {!info?.ai.enabled ? (
           <p className="muted">Off on this server (no OpenRouter key configured). The simulator can still use a key of your own.</p>
         ) : (
@@ -77,7 +82,7 @@ export function Account() {
       </section>
 
       <section className="card">
-        <h3>Server</h3>
+        <h2>Server</h2>
         <dl className="stats">
           <dt>Server</dt>
           <dd>

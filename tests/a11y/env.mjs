@@ -60,12 +60,12 @@ async function appServer() {
   const project = await call('POST', '/projects', { name: 'Fixtures' });
   const good = await call('POST', '/programs', { name: 'A11Y', machine: '426', content: PROGRAM, project_id: project.id, message: 'first' });
   await call('PUT', `/programs/${good.id}`, { content: PROGRAM.replace('F500', 'F400'), message: 'slower' });
-  await call('POST', '/programs', { name: 'BROKEN', machine: '426', content: PROGRAM.replace('L X+120 R0 F500', 'L X+ZZ R0 F500').replaceAll('A11Y', 'BROKEN') });
+  const broken = await call('POST', '/programs', { name: 'BROKEN', machine: '426', content: PROGRAM.replace('L X+120 R0 F500', 'L X+ZZ R0 F500').replaceAll('A11Y', 'BROKEN') });
   const gone = await call('POST', '/programs', { name: 'GONE', machine: '430', content: PROGRAM.replaceAll('A11Y', 'GONE') });
   await call('DELETE', `/programs/${gone.id}`);
   await call('PUT', '/tools/426', { tools: [{ t: 40, name: 'MILL', l: 80, r: 5 }], holder: 'ISO50' });
   const share = await call('POST', `/programs/${good.id}/shares`, {});
-  return { ...s, user, cookie, program: good.id, share: share.token ?? String(share.url).split('/').pop() };
+  return { ...s, user, cookie, program: good.id, broken: broken.id, share: share.token ?? String(share.url).split('/').pop() };
 }
 
 /** the servers a run needs; what cannot run is a sentence instead of a server */
@@ -102,6 +102,8 @@ export async function open(browser, V, { cookie, base, storage = {} } = {}) {
     const url = r.request().url(), file = url.startsWith(SITE) && join(ROOT, 'docs', new URL(url).pathname.replace('/tnc-sim/', ''));
     return file && existsSync(file) ? r.fulfill({ path: file }) : r.abort();   // the 404 page names its style sheet by the public address
   });
+  // WebKit here cannot play the start page's clip and waits for it for ever: the page never finishes loading and cannot be photographed. The poster is shown instead.
+  if (!chromium) await ctx.addInitScript(() => { Object.defineProperty(HTMLMediaElement.prototype, 'src', { set() {}, get: () => '' }); new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n.nodeName === 'SOURCE' || n.nodeName === 'VIDEO') { n.removeAttribute('src'); for (const s of n.querySelectorAll?.('source') ?? []) s.remove(); } }).observe(document, { childList: true, subtree: true }); });
   if (cookie) await ctx.addCookies(cookie.split('; ').map((c) => ({ name: c.slice(0, c.indexOf('=')), value: c.slice(c.indexOf('=') + 1), url: base })));
   const page = await ctx.newPage();
   page.on('filechooser', () => {});

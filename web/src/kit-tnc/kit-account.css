@@ -8,3 +8,10 @@
 .kit-account-main > div { display: grid; gap: var(--gc-space-7); }
 .kit-account-page .gc-footer { margin-top: auto; }
 @media (min-width: 42rem) { .kit-account-main { padding-inline: var(--gc-space-6); } }
+/* The kit's own rule for a field, said again without @scope: WebKit does not apply scoped rules to form fields (they got the
+   workspace's look), and the kit marks the focus with a 1 px edge and a faint halo, half of a 2 px ring. */
+.kit-account-page :is(.gc-input, .gc-select, .gc-textarea) { box-sizing: border-box; width: 100%; height: 36px; padding: 0 var(--gc-space-3);
+  border: 1px solid var(--gc-line-strong); border-radius: var(--gc-radius-md); background: var(--gc-canvas); color: var(--gc-ink); }
+.kit-account-page .gc-textarea { height: auto; min-height: 88px; padding: var(--gc-space-2) var(--gc-space-3); }
+.kit-account-page .gc-input[aria-invalid="true"] { border-color: var(--gc-danger); }
+.kit-account-page :is(.gc-input, .gc-select, .gc-textarea):focus { border-color: var(--gc-accent); outline: 2px solid var(--gc-focus); outline-offset: 1px; }

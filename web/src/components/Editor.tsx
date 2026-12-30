@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
 import { EditorState, Compartment } from '@codemirror/state';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
 import { klartextHighlight, klartextLanguage, reportDiagnostics } from '../lib/klartext';
+import { words } from '../lib/page';
 import type { Report } from '../lib/types';
 
 interface Props {
@@ -16,7 +17,15 @@ interface Props {
   jump?: { line: number; n: number } | null;
 }
 
-/** CodeMirror 6 with Klartext highlighting; the interpreter report shows as lint marks. */
+/** What the text box is called; a program that can only be read still takes the focus, so the keys can move and scroll in it. */
+const named = (readOnly: boolean) => {
+  const { t, lang } = words();
+  return EditorView.contentAttributes.of({ 'aria-label': t.editor, lang, ...(readOnly && { tabindex: '0', 'aria-readonly': 'true' }) });
+};
+const mode = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly), named(readOnly)];
+
+/** CodeMirror 6 with Klartext highlighting; the interpreter report shows as lint marks. Tab goes to the next control:
+ *  NC blocks are not indented, and a Tab that types would lock the keyboard in here. */
 export function Editor({ value, onChange, report = null, readOnly = false, onSave, jump }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -40,12 +49,11 @@ export function Editor({ value, onChange, report = null, readOnly = false, onSav
           klartextLanguage,
           klartextHighlight,
           lintGutter(),
-          ro.current.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
+          ro.current.of(mode(readOnly)),
           keymap.of([
             { key: 'Mod-s', preventDefault: true, run: () => (onSaveRef.current?.(), true) },
             ...defaultKeymap,
             ...historyKeymap,
-            indentWithTab,
           ]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current?.(u.state.doc.toString());
@@ -68,7 +76,7 @@ export function Editor({ value, onChange, report = null, readOnly = false, onSav
   }, [value]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: ro.current.reconfigure([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]) });
+    view.current?.dispatch({ effects: ro.current.reconfigure(mode(readOnly)) });
   }, [readOnly]);
 
   // push the report in directly: a linter source would only re-run after a document change

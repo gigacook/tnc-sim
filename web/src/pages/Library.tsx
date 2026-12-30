@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ago, bytes, duration } from '../lib/format';
+import { PAGE_LANG, usePageName, words } from '../lib/page';
+import { ErrorText } from '../components/ErrorText';
 import { StatusBadge } from '../components/ReportPanel';
 import type { ImportReport, Machine } from '../lib/types';
 
@@ -16,6 +18,8 @@ export function Library() {
   const project = sp.get('project') ?? '';
   const machine = sp.get('machine') ?? '';
   const trash = sp.get('trash') === '1';
+  const { t, lang } = words();
+  usePageName(trash ? t.trash : t.library);
   const [q, setQ] = useState(sp.get('q') ?? '');
   const set = (k: string, v: string) => {
     const n = new URLSearchParams(sp);
@@ -89,19 +93,28 @@ export function Library() {
         onFiles(e.dataTransfer.files);
       }}
     >
+      <h1 className="sr-only" lang={lang}>
+        {trash ? t.trash : t.library}
+      </h1>
       <aside className="sidebar">
-        <h3>Projects</h3>
+        <h2>Projects</h2>
         <ul className="navlist">
-          <li className={!project && !trash ? 'active' : ''} onClick={() => setSp({}, { replace: true })}>
-            All programs
+          <li>
+            <button type="button" aria-current={!project && !trash ? 'true' : undefined} onClick={() => setSp({}, { replace: true })}>
+              All programs
+            </button>
           </li>
-          <li className={project === 'none' ? 'active' : ''} onClick={() => set('project', 'none')}>
-            Not in a project
+          <li>
+            <button type="button" aria-current={project === 'none' ? 'true' : undefined} onClick={() => set('project', 'none')}>
+              Not in a project
+            </button>
           </li>
           {projects.data?.map((p) => (
-            <li key={p.id} className={project === p.id ? 'active' : ''} onClick={() => set('project', p.id)}>
-              <span>{p.name}</span>
-              <span className="count">{p.program_count}</span>
+            <li key={p.id}>
+              <button type="button" aria-current={project === p.id ? 'true' : undefined} onClick={() => set('project', p.id)}>
+                <span>{p.name}</span>
+                <span className="count">{p.program_count}</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -135,8 +148,10 @@ export function Library() {
         )}
         <hr />
         <ul className="navlist">
-          <li className={trash ? 'active' : ''} onClick={() => set('trash', trash ? '' : '1')}>
-            Trash
+          <li>
+            <button type="button" aria-pressed={trash} onClick={() => set('trash', trash ? '' : '1')}>
+              Trash
+            </button>
           </li>
         </ul>
         <hr />
@@ -154,9 +169,11 @@ export function Library() {
               set('q', q.trim());
             }}
           >
-            <input className="grow" aria-label="Search programs" placeholder="Search names and program text…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select aria-label="Machine" value={machine} onChange={(e) => set('machine', e.target.value)}>
-              <option value="">All machines</option>
+            <input className="grow" aria-label={t.search} lang={lang} placeholder="Search names and program text…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select aria-label={t.machine} lang={lang} value={machine} onChange={(e) => set('machine', e.target.value)}>
+              <option value="" lang={PAGE_LANG}>
+                All machines
+              </option>
               {machines.map((m) => (
                 <option key={m} value={m}>
                   TNC {m}
@@ -176,8 +193,8 @@ export function Library() {
               }}
             >
               <strong>New program</strong>
-              <input placeholder="NAME" value={newName} onChange={(e) => setNewName(e.target.value.toUpperCase())} maxLength={24} />
-              <select value={newMachine} onChange={(e) => setNewMachine(e.target.value)}>
+              <input aria-label={t.programName} lang={lang} placeholder="NAME" value={newName} onChange={(e) => setNewName(e.target.value.toUpperCase())} maxLength={24} />
+              <select aria-label={t.newMachine} lang={lang} value={newMachine} onChange={(e) => setNewMachine(e.target.value)}>
                 {machines.map((m) => (
                   <option key={m} value={m}>
                     TNC {m}
@@ -187,11 +204,11 @@ export function Library() {
               <button className="primary" disabled={create.isPending || !newName.trim()}>
                 Create
               </button>
-              {create.error && <span className="error">{create.error.message}</span>}
+              {create.error && <ErrorText>{create.error.message}</ErrorText>}
             </form>
             <div className="card inline-form">
               <strong>Import</strong>
-              <select value={importMachine} onChange={(e) => setImportMachine(e.target.value)} title="Machine for plain .H files">
+              <select aria-label={t.importMachine} lang={lang} value={importMachine} onChange={(e) => setImportMachine(e.target.value)} title="Machine for plain .H files">
                 {machines.map((m) => (
                   <option key={m} value={m}>
                     TNC {m}
@@ -217,13 +234,13 @@ export function Library() {
           </div>
         )}
 
-        {doImport.error && <div className="error">{doImport.error.message}</div>}
+        {doImport.error && <ErrorText>{doImport.error.message}</ErrorText>}
         {imported && <ImportSummary r={imported} onClose={() => setImported(null)} />}
 
         {programs.isLoading ? (
           <div className="panel-empty">Loading…</div>
         ) : programs.error ? (
-          <div className="error">{programs.error.message}</div>
+          <ErrorText>{programs.error.message}</ErrorText>
         ) : programs.data!.length === 0 ? (
           <div className="panel-empty">
             {trash ? 'The trash is empty.' : sp.get('q') ? 'Nothing matches.' : 'No programs yet — create one or drop .H files here.'}
@@ -240,7 +257,13 @@ export function Library() {
                 <th>Ver.</th>
                 <th>Size</th>
                 <th>{trash ? 'Deleted' : 'Changed'}</th>
-                {trash && <th />}
+                {trash && (
+                  <th>
+                    <span className="sr-only" lang={lang}>
+                      {t.actions}
+                    </span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -268,7 +291,7 @@ export function Library() {
             </tbody>
           </table>
         )}
-        {restore.error && <div className="error">{restore.error.message}</div>}
+        {restore.error && <ErrorText>{restore.error.message}</ErrorText>}
       </section>
     </div>
   );
@@ -287,17 +310,18 @@ function ImportSummary({ r, onClose }: { r: ImportReport; onClose: () => void })
         ))}
       </div>
     );
+  const { t, lang } = words();
   return (
-    <div className="card notice">
-      <button className="ghost close" onClick={onClose} aria-label="Close">
+    <div className="card notice" role="status">
+      <button type="button" className="ghost close" onClick={onClose} aria-label={t.close} lang={lang}>
         ×
       </button>
       {line('New:', r.created)}
       {line('Updated:', r.updated)}
       {line('Unchanged:', r.unchanged)}
       {r.tools_added > 0 && <div>{r.tools_added} missing tools added to the tool table.</div>}
-      {r.tool_tables.map((t) => (
-        <div key={t}>Tool table: {t}</div>
+      {r.tool_tables.map((name) => (
+        <div key={name}>Tool table: {name}</div>
       ))}
       {r.projects > 0 && <div>{r.projects} projects created.</div>}
       {r.skipped.map((s) => (

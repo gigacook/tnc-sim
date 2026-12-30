@@ -72,7 +72,7 @@ const help: Record<Lang, Text> = {
 <p>Simulatorn är en HEIDENHAIN TNC 426/430 i webbläsaren. Öppna den, skriv ett Klartext-program och tryck Start. Den fungerar också som en enda HTML-fil utan nät och utan konto.</p>
 <h2>Konto</h2>
 <p>Du behöver inget konto för att köra simulatorn. Ett konto behövs bara för att spara jobb och prov. På den här sidan bor kontot i din webbläsare: exportera din sparfil om du byter dator eller rensar webbläsaren. På en egen TNC-server är kontot serverns.</p>
-<p><a href="../account/">Öppna kontot</a></p>
+<p class="go"><a href="../account/">Öppna kontot</a></p>
 <h2>Sparfil</h2>
 <p>Sparfilen är en JSON-fil, låst med ett lösenord du väljer. Den läses in i ett annat konto utan att något skrivs över.</p>
 <h2 id="contact">Kontakt</h2>
@@ -86,7 +86,7 @@ const help: Record<Lang, Text> = {
 <p>The simulator is a HEIDENHAIN TNC 426/430 in the browser. Open it, write a Klartext program and press Start. It also works as one HTML file with no network and no account.</p>
 <h2>Account</h2>
 <p>You need no account to run the simulator. An account is only for keeping jobs and exams. On this site the account lives in your browser: export your save file before you change computers or clear the browser. On your own TNC server the account is the server's.</p>
-<p><a href="../account/">Open the account</a></p>
+<p class="go"><a href="../account/">Open the account</a></p>
 <h2>Save file</h2>
 <p>The save file is a JSON file, locked with a password you choose. It reads into another account without overwriting anything.</p>
 <h2 id="contact">Contact</h2>
