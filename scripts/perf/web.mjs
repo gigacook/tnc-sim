@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from '../../tests/e2e/lib.mjs';
 import { serverBin, startServer } from '../../tests/server.mjs';
-import { newPage, OUT, ROOT, SIM, twice } from './browser.mjs';
+import { holds, newPage, OUT, ROOT, SIM, twice } from './browser.mjs';
 import { sizes } from './load.mjs';
 
 const EDITIONS = ['business', 'play'], dist = (e) => join(ROOT, 'dist', e);
@@ -30,7 +30,7 @@ function chunks(e) {
     return { name: f, first: html.includes(f), holds: has.join(', '), ...sizes(b) }; }).sort((a, b) => b.raw - a.raw);
 }
 
-const quiet = (page) => page.waitForFunction(() => document.readyState === 'complete' && window.__perfDom && performance.now() - __perfDom > 350 && performance.getEntriesByName('first-contentful-paint').length, null, { timeout: 60000, polling: 60 });
+const quiet = (page) => holds(page, () => !!(document.readyState === 'complete' && window.__perfDom && performance.now() - __perfDom > 350 && performance.getEntriesByName('first-contentful-paint').length));
 async function visit(browser, t, url, { sim, cookies } = {}) {
   const p = await newPage(browser, { cpu: t.cpu });
   if (cookies) await p.ctx.addCookies(cookies);
@@ -41,7 +41,7 @@ async function visit(browser, t, url, { sim, cookies } = {}) {
   let ready = null;
   if (sim) {
     const el = await p.page.waitForSelector('main.work > iframe', { timeout: 30000 }), f = await el.contentFrame();
-    await f.waitForFunction(() => window.__perf && __perf.marks.frame, null, { timeout: 120000 });
+    await holds(f, () => !!(window.__perf && __perf.marks.frame), 80000);
     ready = await f.evaluate(() => __perf.marks.frame + performance.timeOrigin - parent.performance.timeOrigin);
   }
   await p.close();

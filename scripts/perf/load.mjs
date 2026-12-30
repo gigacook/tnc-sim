@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
-import { cpuProfile, FILE_OF, launch, launchProfile, newPage, ROOT, SIM, SIM_URL, twice } from './browser.mjs';
+import { cpuProfile, FILE_OF, holds, launch, launchProfile, newPage, ROOT, SIM, SIM_URL, twice } from './browser.mjs';
 import { flameHtml, hot, tree } from './flame.mjs';
 
 const COLD = [
@@ -28,7 +28,7 @@ const metrics = (page) => page.evaluate(() => {
   return { fp: p['first-paint'], fcp: p['first-contentful-paint'], dcl: n.domContentLoadedEventEnd, load: n.loadEventEnd, engine: m.engine, program: m.program, frame: m.frame,
     blocked: long.reduce((a, t) => a + t.ms, 0), longest: Math.max(0, ...long.map((t) => t.ms)), tasks: long.length, fonts: document.fonts.size };
 });
-const settled = (page) => page.waitForFunction(() => window.__perf && __perf.marks.frame && performance.getEntriesByType('navigation')[0].loadEventEnd && __perf.longtasks, null, { timeout: 60000 });
+const settled = (page) => holds(page, () => !!(window.__perf && __perf.marks.frame && performance.getEntriesByType('navigation')[0].loadEventEnd && __perf.longtasks));
 
 /** main-thread time by kind of work, from a Chrome trace: every event counts without what is nested in it */
 export function phases(trace, until = Infinity) {

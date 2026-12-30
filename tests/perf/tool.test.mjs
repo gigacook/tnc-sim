@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { restoring } from '../../scripts/perf/dev.mjs';
 import { hot, tree } from '../../scripts/perf/flame.mjs';
-import { budgetOf, quantile, summary, under, verdict, wild } from '../../scripts/perf/stats.mjs';
+import { budgetOf, byTurns, comparable, interleaved, quantile, summary, under, verdict, wild } from '../../scripts/perf/stats.mjs';
 
 test('summary: median, percentiles, what is not a number is left out', () => {
   const s = summary([30, 10, 20, NaN, 40, 50]);
@@ -25,6 +25,26 @@ test('verdict: a difference inside the spread is "same", outside it is not, and 
   assert.equal(verdict(summary([100, 104, 96]), summary([109, 113, 105])).verdict, 'worse');
   assert.equal(verdict(summary([100, 104, 96]), summary([109, 113, 105]), { busy: 100 }).verdict, 'same');
   assert.equal(verdict(summary([2, 2, 2]), summary([5, 5, 5]), { floor: 4.5 }).verdict, 'same');
+});
+
+test('byTurns: each turn against itself, so a PC that is three times slower for a while changes nothing', () => {
+  const pc = [700, 710, 265, 270, 260, 690, 280, 266], turns = (f) => pc.map((v, i) => [[v], [f(v, i)]]);
+  assert.equal(byTurns(turns((v) => v * 0.8)).verdict, 'better');
+  assert.equal(byTurns(turns((v) => v * 1.2)).verdict, 'worse');
+  assert.equal(byTurns(turns((v, i) => v * (i % 2 ? 1.1 : 0.91))).verdict, 'same');
+  assert.equal(byTurns(turns((v) => v * 0.98)).verdict, 'same');
+  assert.equal(byTurns(turns((v) => v + 5), { floor: 8.4 }).verdict, 'same');
+  assert.equal(byTurns(turns((v) => v * 0.5).slice(0, 5)).verdict, 'unsure');
+  assert.equal(byTurns([]).verdict, 'same');
+});
+
+test('compare: by turns is recognised; else not when the PC was much busier during one of the runs', () => {
+  assert.equal(interleaved(['T1', 'T4', 'T5'], ['T2', 'T3', 'T6']), true);
+  assert.equal(interleaved(['T1', 'T2'], ['T3', 'T4']), false);
+  assert.equal(interleaved(['T1'], ['T2']), false);
+  assert.equal(comparable(93, 62), false);
+  assert.equal(comparable(60, 70), true);
+  assert.equal(comparable(undefined, 70), true);
 });
 
 test('wild: only a spread that is large beside the item and beside one frame', () => {

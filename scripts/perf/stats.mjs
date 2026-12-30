@@ -33,6 +33,36 @@ export function verdict(a, b, { drift = 0, floor = 1, busy = 0 } = {}) {
   return { diff, noise, percent: a.median ? (diff / a.median) * 100 : 0, verdict: Math.abs(diff) <= noise ? 'same' : diff < 0 ? 'better' : 'worse' };
 }
 
+/**
+ * The verdict on one item measured by turns: turns = [[samples before, samples after], ...]. Each turn is judged by itself,
+ * after against before, because the whole PC can be more than twice as slow in one turn as in another. The difference is the
+ * median of the turns' own. It counts when it is over 3 %, over one step of the clock (`floor`), and
+ * the range that holds the true median with some 97 % certainty (sign test, no assumption about the noise; with 6 turns all
+ * of them) lies on one side of zero. Under 6 turns nothing is certain: three turns of one build agree one time in four.
+ */
+export function byTurns(turns, { floor = 1 } = {}) {
+  const pair = turns.map(([a, b]) => [quantile(a, 0.5), quantile(b, 0.5)]).filter(([a]) => a > 0), n = pair.length;
+  if (!n) return { diff: 0, noise: floor, percent: 0, verdict: 'same' };
+  const base = quantile(pair.map((p) => p[0]), 0.5), diff = quantile(pair.map(([a, b]) => b - a), 0.5), part = pair.map(([a, b]) => b / a - 1).sort((x, y) => x - y), mid = quantile(part, 0.5);
+  let cut = 0; for (let k = 0, term = 0.5 ** n, sum = 0; k < n / 2; k++) { sum += term; if (sum * 2 > 0.025) break; cut = k; term *= (n - k) / (k + 1); }
+  const lo = part[cut], hi = part[n - 1 - cut], noise = Math.max((hi - lo) / 2, 0.03, floor / base);
+  const sure = lo * hi > 0 && Math.abs(mid) > Math.max(0.03, floor / base);
+  return { diff, noise: noise * base, percent: mid * 100, verdict: !sure ? 'same' : n < 6 ? 'unsure' : mid < 0 ? 'better' : 'worse' };
+}
+
+/** measured by turns: as many runs of each side, and each one's nearest neighbour in time is of the other side */
+export function interleaved(a, b) {
+  const A = [...a].sort(), B = [...b].sort();
+  return A.length > 1 && A.length === B.length && A.every((x, i) => i === 0 || (x > B[i - 1] && B[i] > A[i - 1]));
+}
+
+/**
+ * May two runs be compared at all? Not when other programs took far more of the PC during one of them: one build measured on
+ * a full PC and again on a half empty one came out up to four times "better" on 36 of 220 items. `a`, `b`: how busy the PC was
+ * during the part of the run this item belongs to, in %, or undefined where it was not written down.
+ */
+export const comparable = (a, b) => a == null || b == null || Math.abs(a - b) <= 15;
+
 /** a spread that says more about the PC than about the item: such an item is measured a second time (all samples count) */
 export const wild = (samples, step = 4.5) => { const s = summary(samples); return s.p90 - s.p10 > Math.max(s.median * 0.35, 2 * step); };
 

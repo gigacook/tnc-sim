@@ -3,12 +3,13 @@
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const OUT = join(ROOT, 'local', 'perf');
-export const SIM = join(ROOT, 'index.html');
+/** the page under test: this checkout's, or the one turns.mjs names */
+export const SIM = process.env.TNC_PERF_PAGE ? resolve(process.env.TNC_PERF_PAGE) : join(ROOT, 'index.html');
 export const SIM_URL = pathToFileURL(SIM).href;
 const BLANK = new URL('./blank.html', import.meta.url).href;
 const PROBE = readFileSync(new URL('./probe.js', import.meta.url), 'utf8');
@@ -73,11 +74,18 @@ const LIMIT = 90000, late = () => new Promise((_, bad) => setTimeout(() => bad(n
 /** a page load that hangs or breaks off (it happens on a busy PC, once in some dozens) is done once more, and the report says so */
 export const twice = (t, what, fn) => Promise.race([fn(), late()]).catch((e) => { t.note(`${what} (${t.mode}) was repeated: ${String(e.message).split('\n')[0]}`); return Promise.race([fn(), late()]); });
 
-/** the simulator, booted, its first 3-D frame drawn */
+/** waits until `test` holds in a page or a frame. Playwright's waitForFunction missed it for good now and then (a frame that
+ *  was navigated while it waited); this asks again every 50 ms */
+export async function holds(frame, test, limit = 60000) {
+  for (const end = Date.now() + limit; Date.now() < end; await new Promise((r) => setTimeout(r, 50))) if (await frame.evaluate(test).catch(() => false)) return;
+  throw new Error(`the page was not ready in ${limit / 1000} s`);
+}
+
+/** the simulator, booted, its first 3-D frame drawn; `url`: another build than the page under test */
 export async function simPage(browser, o = {}) {
   const p = await newPage(browser, o);
-  await p.page.goto(SIM_URL);
-  await p.page.waitForFunction(() => window.__perf && __perf.marks.frame, null, { timeout: 120000 });
+  await p.page.goto(o.url || SIM_URL);
+  await holds(p.page, () => !!(window.__perf && __perf.marks.frame), 120000);
   await p.page.evaluate(() => __perf.idle(600));
   return p;
 }

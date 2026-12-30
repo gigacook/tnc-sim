@@ -5,7 +5,8 @@
  *   node scripts/perf/measure.mjs --quick                  the load, the core operations, the running frame, the engine: a few minutes
  *   node scripts/perf/measure.mjs --only op.open.NAMEPLATE one thing, in seconds; a comma list; a start such as op.view or load
  *   node scripts/perf/measure.mjs --list                   every id with its name
- *   node scripts/perf/compare.mjs <runA> <runB>            before and after
+ *   node scripts/perf/turns.mjs --before <page> --only ID  before and after by turns: the proof that a change helped
+ *   node scripts/perf/compare.mjs <runA> <runB>            two runs that are there already
  *
  *   --runs N       samples per item (default 5, an operation gets one more when that is odd: two rounds of three; a warm-up
  *                  before each round is thrown away)
@@ -120,9 +121,11 @@ let patience = (+opt.wait || 0) * 60000;
 async function calm(what) {
   const from = Date.now(); let quiet = 0;
   while (patience > 0 && quiet < 3) { const b = await busy(); quiet = b < 50 ? quiet + 1 : 0; if (quiet < 3) await new Promise((r) => setTimeout(r, b < 50 ? 1000 : 5000)); if (Date.now() - from > patience) break; }
-  patience -= Date.now() - from; crowd[what] = await busy();
+  patience -= Date.now() - from; part(what);
 }
-const crowd = {};
+/** how busy the PC was during each part, from its start to the start of the next (this tool's own work included) */
+const crowd = {}; let open = null;
+function part(what) { const t = threads(); if (open) crowd[open.what] = share(open.t, t); open = what ? { what, t } : null; }
 /** one part failing must not lose the others */
 const safe = async (what, fn) => { await calm(what); try { await fn(); } catch (e) { notes.push(`${what} broke off: ${String(e.message || e).split('\n')[0]}`); console.log(`! ${what} broke off: ${e.stack || e}`); } };
 
@@ -160,10 +163,9 @@ const overBudget = (ranked, mode) => ranked.filter((o) => items.find((x) => x.ke
 
 const machine = { cpu: cpus()[0].model.trim(), threads: cpus().length, memory: Math.round(totalmem() / 2 ** 30) + ' GB', os: `${type()} ${release()}`, node: process.version, chrome: null, graphics: {} };
 /** how busy the PC is, % of all threads over a quarter of a second: other programs make every number worse */
-async function busy() {
-  const sum = () => cpus().reduce((a, c) => { const t = Object.values(c.times).reduce((x, y) => x + y, 0); return [a[0] + t, a[1] + c.times.idle]; }, [0, 0]);
-  const a = sum(); await new Promise((r) => setTimeout(r, 250)); const b = sum(); return round((1 - (b[1] - a[1]) / (b[0] - a[0])) * 100, 0);
-}
+async function busy() { const a = threads(); await new Promise((r) => setTimeout(r, 250)); return share(a, threads()); }
+function threads() { return cpus().reduce((a, c) => { const t = Object.values(c.times).reduce((x, y) => x + y, 0); return [a[0] + t, a[1] + c.times.idle]; }, [0, 0]); }
+function share(a, b) { return b[0] > a[0] ? round((1 - (b[1] - a[1]) / (b[0] - a[0])) * 100, 0) : 0; }
 
 async function main() {
   if (opt.list) {
@@ -171,7 +173,7 @@ async function main() {
     for (const x of [...load.list(), ...load.sizeList(), ...operations(names), ...steady.list(), ...engine.list(), ...web.list(), ...dev.list()]) console.log(x.id.padEnd(44) + x.name);
     return;
   }
-  const old = load.stale();
+  const old = process.env.TNC_PERF_PAGE ? [] : load.stale();
   if (old.length) { const s = `index.html is older than ${old.length} source file(s), first ${old[0]}: run python build.py, or this measures the page before your change`; notes.push(s); console.log('! ' + s); }
   const speed0 = calibrate(), busy0 = await busy();
   if (suiteOn('size')) load.runSizes({ add: (x) => want(x.id) && add('file', x) });
@@ -186,7 +188,7 @@ async function main() {
 
   /* the load and the running frame have one flame graph for all their numbers */
   for (const f of shared) for (const it of items) if (it.mode === f.mode && under(it.id, f.id) && !it.flame && it.unit === 'ms' && !/^steady\.(idle|orbit)$/.test(it.id)) Object.assign(it, { flame: f.flame, hot: f.hot });
-  const speed1 = calibrate();
+  part(null); const speed1 = calibrate();
   const result = { tool: 1, label, stamp, date: now.toISOString(), commit: git('rev-parse', '--short', 'HEAD'), branch, changed: git('status', '--porcelain').split('\n').filter(Boolean).length, machine, runs,
     calibration: round((speed0 + speed1) / 2, 2), busy: [busy0, ...Object.values(crowd), await busy()], crowd, minutes: round((performance.now() - began) / 60000), notes, flames, items: items.sort((a, b) => b.median - a.median) };
   mkdirSync(DIR, { recursive: true });
