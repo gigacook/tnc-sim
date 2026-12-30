@@ -450,21 +450,44 @@ function cutSeg(s,u0,u1){
   for(let i=0;i<=n;i++){ const u=u0+(u1-u0)*(i/n);          // eps 0: the view removes every sliver; a tilted tool cuts along its axis
     if(TNC_STOCK.stamp(HM,ST,GR,s,{x:s.a.x+(s.b.x-s.a.x)*u, y:s.a.y+(s.b.y-s.a.y)*u, z:s.a.z+(s.b.z-s.a.z)*u},TNC_STOCK.axis(s,u),0)) hmDirty=true; }
 }
+/* the surface normals straight from the heights: what computeVertexNormals() gives for this grid (the two triangles of every
+   cell, weighed by their area), without walking the index */
+function hmNormals(){
+  const geo=gStock.geometry; if(!geo.attributes.normal) geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(NX*NY*3),3));
+  const nA=geo.attributes.normal, n=nA.array, H=HM, W=NX, I=NX-1, J=NY-1, c=DX*DY;
+  for(let j=0;j<=J;j++) for(let i=0;i<=I;i++){ const k=j*W+i; let x,y,z;
+    if(i>0&&i<I&&j>0&&j<J){ const w=H[k-1], e=H[k+1], s=H[k-W], o=H[k+W], sw=H[k-W-1], ne=H[k+W+1];
+      x=2*(w-e)+o-ne+sw-s; y=2*(s-o)+e-ne+sw-w; z=6; }
+    else { const h=H[k]; x=y=z=0;
+      if(i<I&&j<J){ x+=h-H[k+1]+H[k+W]-H[k+W+1]; y+=H[k+1]-H[k+W+1]+h-H[k+W]; z+=2; }
+      if(i>0&&j<J){ x+=H[k-1]-h; y+=h-H[k+W]; z++; }
+      if(i<I&&j>0){ x+=h-H[k+1]; y+=H[k-W]-h; z++; }
+      if(i>0&&j>0){ x+=H[k-W-1]-H[k-W]+H[k-1]-h; y+=H[k-W]-h+H[k-W-1]-H[k-1]; z+=2; } }
+    x*=DY; y*=DX; z*=c; const l=1/Math.sqrt(x*x+y*y+z*z), m=k*3; n[m]=x*l; n[m+1]=y*l; n[m+2]=z*l; }
+  nA.needsUpdate=true;
+}
+/* the four side walls, from the surface's edge down to the blank's bottom: flat, so each wall has one normal (turned round where
+   the edge lies below the bottom) */
+function paintSkirt(){
+  const st=ST, geo=gSkirt.geometry;
+  if(!geo.attributes.position) for(const k of ['position','normal']) geo.setAttribute(k,new THREE.BufferAttribute(new Float32Array((NX+NY-2)*36),3));
+  const pA=geo.attributes.position, nA=geo.attributes.normal, q=pA.array, n=nA.array, z0=st.z0; let o=0;
+  const tri=(x1,y1,a,x2,y2,b,x3,y3,c,nx,ny,s)=>{ q[o]=x1; q[o+1]=y1; q[o+2]=a; q[o+3]=x2; q[o+4]=y2; q[o+5]=b; q[o+6]=x3; q[o+7]=y3; q[o+8]=c;
+    for(let k=0;k<9;k+=3){ n[o+k]=nx*s; n[o+k+1]=ny*s; n[o+k+2]=0; } o+=9; };
+  const push=(x1,y1,z1,x2,y2,z2,nx,ny)=>{ tri(x1,y1,z1,x2,y2,z2,x2,y2,z0,nx,ny,Math.sign(z2-z0)); tri(x1,y1,z1,x2,y2,z0,x1,y1,z0,nx,ny,Math.sign(z1-z0)); };
+  for(let i=0;i<NX-1;i++){ push(st.x0+i*DX,st.y0,HM[i],st.x0+(i+1)*DX,st.y0,HM[i+1],0,1);
+    push(st.x0+(i+1)*DX,st.y1,HM[(NY-1)*NX+i+1],st.x0+i*DX,st.y1,HM[(NY-1)*NX+i],0,-1); }
+  for(let j=0;j<NY-1;j++){ push(st.x1,st.y0+j*DY,HM[j*NX+NX-1],st.x1,st.y0+(j+1)*DY,HM[(j+1)*NX+NX-1],-1,0);
+    push(st.x0,st.y0+(j+1)*DY,HM[(j+1)*NX],st.x0,st.y0+j*DY,HM[j*NX],1,0); }
+  pA.needsUpdate=true; nA.needsUpdate=true;
+}
 function paintHM(){
   if(!gStock) return;
   const p=gStock.geometry.attributes.position, c=gStock.geometry.attributes.color, st=ST, span=Math.max(1e-6,st.z1-st.z0);
   for(let k=0;k<NX*NY;k++){ const z=HM[k]; p.array[k*3+2]=z; const cut=(st.z1-z)/span;
     if(cut<1e-4){ c.array[k*3]=.42; c.array[k*3+1]=.46; c.array[k*3+2]=.52; }
     else { c.array[k*3]=.20+cut*.10; c.array[k*3+1]=.55+cut*.20; c.array[k*3+2]=.72+cut*.22; } }
-  p.needsUpdate=true; c.needsUpdate=true; gStock.geometry.computeVertexNormals();
-  const q=[], at=(i,j)=>HM[j*NX+i];
-  const push=(x1,y1,z1,x2,y2,z2)=>q.push(x1,y1,z1,x2,y2,z2,x2,y2,st.z0,x1,y1,z1,x2,y2,st.z0,x1,y1,st.z0);
-  for(let i=0;i<NX-1;i++){ push(st.x0+i*DX,st.y0,at(i,0),st.x0+(i+1)*DX,st.y0,at(i+1,0));
-    push(st.x0+(i+1)*DX,st.y1,at(i+1,NY-1),st.x0+i*DX,st.y1,at(i,NY-1)); }
-  for(let j=0;j<NY-1;j++){ push(st.x1,st.y0+j*DY,at(NX-1,j),st.x1,st.y0+(j+1)*DY,at(NX-1,j+1));
-    push(st.x0,st.y0+(j+1)*DY,at(0,j+1),st.x0,st.y0+j*DY,at(0,j)); }
-  gSkirt.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(q),3));
-  gSkirt.geometry.computeVertexNormals();
+  p.needsUpdate=true; c.needsUpdate=true; hmNormals(); paintSkirt();
   hmDirty=false;
 }
 function surfaceAt(x,y){
