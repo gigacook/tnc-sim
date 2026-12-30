@@ -6,52 +6,11 @@
    The binary is found through TNC_SERVER_BIN, else CARGO_TARGET_DIR/debug, else server/target/debug.
    Ports come from the machine's port catalog (range "dev") when it is installed, else from the OS. */
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { MOCK_KEY, startMock } from './server-mock-provider.mjs';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const EXE = process.platform === 'win32' ? 'tnc-server.exe' : 'tnc-server';
-
-function serverBin() {
-  const tries = [
-    process.env.TNC_SERVER_BIN,
-    process.env.CARGO_TARGET_DIR && path.join(process.env.CARGO_TARGET_DIR, 'debug', EXE),
-    path.join(ROOT, 'server', 'target', 'debug', EXE),
-  ].filter(Boolean);
-  const found = tries.find((p) => fs.existsSync(p));
-  if (!found) throw new Error(`tnc-server binary not found (looked in ${tries.join(', ')}). Build it: cargo build --manifest-path server/Cargo.toml -p tnc-server`);
-  return found;
-}
-
-/* a free port from the port catalog; 0 (the OS picks) where the catalog is not installed */
-function catalogPort() {
-  const script = path.join(os.homedir(), 'gigacook', 'core', 'infra', 'scripts', 'catalog.mjs');
-  if (!fs.existsSync(script)) return 0;
-  try {
-    const n = Number(execFileSync(process.execPath, [script, '--free', 'dev'], { encoding: 'utf8' }).trim());
-    return Number.isInteger(n) && n > 0 ? n : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function osPort() {
-  return new Promise((resolve, reject) => {
-    import('node:net').then(({ createServer }) => {
-      const s = createServer();
-      s.once('error', reject);
-      s.listen(0, '127.0.0.1', () => {
-        const { port } = s.address();
-        s.close(() => resolve(port));
-      });
-    });
-  });
-}
+import { MODEL, startServer } from '../server.mjs';
+import { MOCK_KEY } from './server-mock-provider.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, cond, ms = 5000) {
@@ -72,9 +31,7 @@ const BAD = ['BEGIN PGM SLOT MM', 'BLK FORM 0.1 Z X+0 Y+0 Z-20', 'BLK FORM 0.2 X
   'L Z-10 R0 FMAX', 'L Z+50 R0 FMAX M2', 'END PGM SLOT MM'].join('\n');
 
 /* ---------- the server under test ---------- */
-let mock, proc, base, admin, dataDir;
-let serverLog = '';
-const MODEL = 'mock/fast-one-v2';
+let server, mock, base, admin, dataDir;
 
 async function api(method, route, { token = admin, body } = {}) {
   const headers = {};
@@ -140,43 +97,15 @@ async function job(body, { onEvent, signal, token = admin } = {}) {
 }
 
 before(async () => {
-  mock = await startMock(catalogPort());
-  const port = catalogPort() || (await osPort());
-  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tnc-ai-test-'));
-  base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env };
-  delete env.OPENROUTER_API_KEY; // the test starts without any key
-  Object.assign(env, {
-    TNC_BIND: `127.0.0.1:${port}`, TNC_DATA_DIR: dataDir, TNC_WEB_DIR: path.join(dataDir, 'no-web'), TNC_SIM_FILE: path.join(dataDir, 'no-sim.html'),
-    TNC_OPENROUTER_BASE: mock.url, TNC_AI_DEFAULT_MODEL: MODEL, TNC_AI_MODELS: '', TNC_AI_MAX_TOKENS: '0', TNC_AI_MONTHLY_BUDGET_USD: '5',
-    TNC_AI_RETRY_DELAY_MS: '50', TNC_AI_IDLE_TIMEOUT_MS: '1500', TNC_AI_MEASURE_TIMEOUT_MS: '700', TNC_AI_JOB_TIMEOUT_MS: '60000',
-    RUST_LOG: 'tnc_server=debug,tower_http=debug',
-  });
-  proc = spawn(serverBin(), ['serve'], { env, cwd: dataDir, stdio: ['ignore', 'pipe', 'pipe'] });
-  proc.stdout.on('data', (d) => { serverLog += d; });
-  proc.stderr.on('data', (d) => { serverLog += d; });
-  await until('the server to answer /api/health', async () => {
-    try {
-      return (await fetch(`${base}/api/health`)).ok;
-    } catch {
-      return false;
-    }
-  }, 20000);
+  server = await startServer({ mock: true, env: { RUST_LOG: 'tnc_server=debug,tower_http=debug',
+    TNC_AI_RETRY_DELAY_MS: '50', TNC_AI_IDLE_TIMEOUT_MS: '1500', TNC_AI_MEASURE_TIMEOUT_MS: '700', TNC_AI_JOB_TIMEOUT_MS: '60000' } });
+  ({ mock, base, data: dataDir } = server);
   const r = await api('POST', '/api/v1/auth/signup', { token: null, body: { email: 'admin@shop.test', name: 'Admin', password: 'correct horse' } });
   assert.equal(r.status, 201, r.text);
   admin = r.json.token;
 });
 
-after(async () => {
-  proc?.kill();
-  await mock?.close();
-  await sleep(200);
-  try {
-    fs.rmSync(dataDir, { recursive: true, force: true });
-  } catch {
-    /* Windows may still hold the database file for a moment */
-  }
-});
+after(() => server?.stop());
 
 /* ---------- 1. key ---------- */
 
@@ -684,8 +613,8 @@ test('bad requests are refused before anything is sent', async () => {
 });
 
 test('the key never reaches the log; usage is recorded per request', async () => {
-  assert.ok(serverLog.length > 0, 'the server logged something');
-  assert.ok(!serverLog.includes(MOCK_KEY), 'the key is not in the server log');
+  assert.ok(server.log().length > 0, 'the server logged something');
+  assert.ok(!server.log().includes(MOCK_KEY), 'the key is not in the server log');
   const u = (await api('GET', '/api/ai/v1/usage')).json;
   assert.ok(u.calls >= 20, `every upstream request is in ai_usage: ${u.calls}`);
   assert.ok(u.cost_usd > 0);

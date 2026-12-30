@@ -27,21 +27,11 @@ pub struct Tool { pub tool_r: f64, pub cone: bool, pub ball: bool, pub tool_r2: 
 pub struct P { pub x: f64, pub y: f64, pub z: f64 }
 pub type Ax = Option<[f64; 3]>;
 
-/// A height field, or a window of one: columns addressed by their grid (i, j).
-pub trait Field {
-    fn get(&self, i: usize, j: usize) -> f32;
-    fn set(&mut self, i: usize, j: usize, v: f32);
-}
-pub struct Full<'a> { pub hm: &'a mut [f32], pub nx: usize }
-impl Field for Full<'_> {
-    fn get(&self, i: usize, j: usize) -> f32 { self.hm[j * self.nx + i] }
-    fn set(&mut self, i: usize, j: usize, v: f32) { self.hm[j * self.nx + i] = v; }
-}
-/// rows j0.. of columns i0.. copied out of the JS field (the browser passes only what the tool can touch)
-pub struct Window<'a> { pub w: &'a mut [f32], pub i0: usize, pub j0: usize, pub wnx: usize }
-impl Field for Window<'_> {
-    fn get(&self, i: usize, j: usize) -> f32 { self.w[(j - self.j0) * self.wnx + (i - self.i0)] }
-    fn set(&mut self, i: usize, j: usize, v: f32) { self.w[(j - self.j0) * self.wnx + (i - self.i0)] = v; }
+/// Columns i0.. of rows j0.. of a height field, wnx to a row: all of it (`full`), or the window the browser copied out
+/// of its own field (only what the tool can touch). Columns are addressed by their grid (i, j).
+pub struct Field<'a> { pub w: &'a mut [f32], pub i0: usize, pub j0: usize, pub wnx: usize }
+impl<'a> Field<'a> {
+    pub fn full(w: &'a mut [f32], nx: usize) -> Self { Field { w, i0: 0, j0: 0, wnx: nx } }
 }
 
 pub fn grid(st: &St, min_r: f64) -> Grid {
@@ -69,29 +59,29 @@ pub fn visit_range(st: &St, g: &Grid, p: &P, ax: &[f64; 3], r: f64, t0: f64, t1:
      js::max(0.0, js::floor((bb[2] - st.y0) / g.dy)), js::min(g.ny - 1.0, js::ceil((bb[3] - st.y0) / g.dy))]
 }
 
+/// Every column in the range that stands above `floor`: low(x, y) is the lowest point of the body over it (NaN: none),
+/// material higher than that (+ eps) is a hit, cut down to it when `stamp` (else the first hit is the answer).
 #[allow(clippy::too_many_arguments)]
-pub fn disc(hm: &mut dyn Field, st: &St, g: &Grid, cx: f64, cy: f64, z: f64, r: f64, cone: bool, stamp: bool, eps: f64) -> bool {
-    let [i0, i1, j0, j1] = disc_range(st, g, cx, cy, r);
-    let r2 = r * r; let mut hit = false;
-    let mut j = j0;
-    while j <= j1 {
-        let dy = st.y0 + j * g.dy - cy;
-        let mut i = i0;
-        while i <= i1 {
-            let dx = st.x0 + i * g.dx - cx; let d2 = dx * dx + dy * dy;
-            if d2 > r2 { i += 1.0; continue; }
-            let zz = if cone { z + js::sqrt(d2) } else { z };
-            let (iu, ju) = (i as usize, j as usize);
-            let h = hm.get(iu, ju) as f64;
-            if h > zz + eps && h > st.z0 + 1e-6 {
-                hit = true;
-                if stamp { hm.set(iu, ju, js::max(st.z0, zz) as f32); } else { return true; }
-            }
-            i += 1.0;
+fn carve(hm: &mut Field, st: &St, g: &Grid, [i0, i1, j0, j1]: [f64; 4], floor: f64, stamp: bool, eps: f64, low: impl Fn(f64, f64) -> f64) -> bool {
+    if !(i0 <= i1 && j0 <= j1) { return false; }   // beside the field
+    let (i0, i1) = (i0 as usize, i1 as usize); let mut hit = false;
+    for j in j0 as usize..=j1 as usize {
+        let y = st.y0 + j as f64 * g.dy; let k = (j - hm.j0) * hm.wnx;
+        for (i, col) in (i0..=i1).zip(&mut hm.w[k + i0 - hm.i0..=k + i1 - hm.i0]) {
+            let h = *col as f64;
+            if !(h > floor) { continue; }
+            let zz = low(st.x0 + i as f64 * g.dx, y);
+            if h > zz + eps { hit = true; if stamp { *col = js::max(st.z0, zz) as f32; } else { return true; } }
         }
-        j += 1.0;
     }
     hit
+}
+#[allow(clippy::too_many_arguments)]
+fn disc(hm: &mut Field, st: &St, g: &Grid, cx: f64, cy: f64, z: f64, r: f64, cone: bool, stamp: bool, eps: f64) -> bool {
+    carve(hm, st, g, disc_range(st, g, cx, cy, r), (st.z0 + 1e-6).max(z + eps), stamp, eps, |x, y| {
+        let (dx, dy) = (x - cx, y - cy); let d2 = dx * dx + dy * dy;
+        if d2 > r * r { f64::NAN } else if cone { z + js::sqrt(d2) } else { z }
+    })
 }
 
 /// tool axis (tip -> spindle) from the head angles at u along the segment; None = vertical
@@ -145,27 +135,11 @@ fn body_low(kind: i32, dx: f64, dy: f64, ax: &[f64; 3], r: f64, l: f64) -> f64 {
     if !h.is_nan() && !(c < h) { h } else { c }
 }
 #[allow(clippy::too_many_arguments)]
-fn visit(hm: &mut dyn Field, st: &St, g: &Grid, p: &P, ax: &[f64; 3], kind: i32, r: f64, t0: f64, t1: f64, l: f64, stamp: bool, eps: f64) -> bool {
-    let [i0, i1, j0, j1] = visit_range(st, g, p, ax, r, t0, t1);
-    let mut hit = false;
-    let mut j = j0;
-    while j <= j1 {
-        let dy = st.y0 + j * g.dy - p.y;
-        let mut i = i0;
-        while i <= i1 {
-            let (iu, ju) = (i as usize, j as usize);
-            let hv = hm.get(iu, ju) as f64;
-            if !(hv > st.z0 + 1e-6) { i += 1.0; continue; }
-            let dx = st.x0 + i * g.dx - p.x;
-            let h = if kind < 0 { cyl_low(dx, dy, ax, r, t0, t1) } else { body_low(kind, dx, dy, ax, r, l) };
-            if h.is_nan() { i += 1.0; continue; }
-            let zz = p.z + h;
-            if hv > zz + eps { hit = true; if stamp { hm.set(iu, ju, js::max(st.z0, zz) as f32); } else { return true; } }
-            i += 1.0;
-        }
-        j += 1.0;
-    }
-    hit
+fn visit(hm: &mut Field, st: &St, g: &Grid, p: &P, ax: &[f64; 3], kind: i32, r: f64, t0: f64, t1: f64, l: f64, stamp: bool, eps: f64) -> bool {
+    carve(hm, st, g, visit_range(st, g, p, ax, r, t0, t1), st.z0 + 1e-6, stamp, eps, |x, y| {
+        let (dx, dy) = (x - p.x, y - p.y);
+        p.z + if kind < 0 { cyl_low(dx, dy, ax, r, t0, t1) } else { body_low(kind, dx, dy, ax, r, l) }
+    })
 }
 fn kind_of(s: &Tool) -> i32 { if s.cone { 2 } else if is_ball(s) { 1 } else { 0 } }
 
@@ -176,7 +150,7 @@ pub fn stamp_range(st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax) -> [f64; 4] {
         Some(a) => visit_range(st, g, p, a, s.tool_r, 0.0, body_len(s)),
     }
 }
-pub fn stamp(hm: &mut dyn Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax, eps: f64) -> bool {
+pub fn stamp(hm: &mut Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax, eps: f64) -> bool {
     match ax {
         None => {
             if is_ball(s) { return visit(hm, st, g, p, &[0.0, 0.0, 1.0], 1, s.tool_r, 0.0, body_len(s), body_len(s), true, eps); }
@@ -185,7 +159,7 @@ pub fn stamp(hm: &mut dyn Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax, ep
         Some(a) => visit(hm, st, g, p, a, kind_of(s), s.tool_r, 0.0, body_len(s), body_len(s), true, eps),
     }
 }
-pub fn probe(hm: &mut dyn Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax) -> bool {
+pub fn probe(hm: &mut Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax) -> bool {
     match ax {
         None => {
             if is_ball(s) { return visit(hm, st, g, p, &[0.0, 0.0, 1.0], 1, s.tool_r - SHRINK, 0.0, body_len(s), body_len(s), false, 0.05); }
@@ -195,7 +169,7 @@ pub fn probe(hm: &mut dyn Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax) ->
     }
 }
 fn holder_r(s: &Tool) -> f64 { js::max(NUT_R, s.tool_r + 6.0) }
-pub fn holder_hits(hm: &mut dyn Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax) -> bool {
+pub fn holder_hits(hm: &mut Field, st: &St, g: &Grid, s: &Tool, p: &P, ax: &Ax) -> bool {
     if !(s.stick > 0.0) { return false; }
     let hr = holder_r(s);
     match ax {

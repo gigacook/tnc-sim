@@ -3,7 +3,7 @@
 //! point operations, same guards, same quirks, so the moves and errors come out identical.
 
 use crate::js::{self, PI};
-use crate::parse::{self, lbl_key, num_or_q, Lbl, EPS};
+use crate::parse::{self, num_or_q, Lbl, EPS};
 use crate::val::{Ast, Block, Kind, NQ, V};
 use regex_lite::Regex;
 use std::collections::HashMap;
@@ -2275,5 +2275,3 @@ pub fn compile(blocks: &mut Vec<Block>, opts: &Opts) -> Compiled {
         moves, stock, errors: st.errors, exec: st.exec,
     }
 }
-
-pub fn lbl_of(s: &str) -> Lbl { lbl_key(s) }

@@ -32,11 +32,11 @@
  */
 import { chromium, webkit } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { serverBin, startServer } from '../server.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SIM = join(ROOT, 'index.html');
@@ -490,20 +490,14 @@ async function axeScan(browser, tag) {
 
 /* the Rust server, when built: the simulator and the web app under the desktop shell's CSP */
 async function serverChecks(browser, tag) {
-  const bin = join(process.env.CARGO_TARGET_DIR || join(ROOT, 'server', 'target'), process.platform === 'win32' ? 'debug/tnc-server.exe' : 'debug/tnc-server');
-  if (!existsSync(bin)) { skipped(`[${tag}] server + CSP`, 'server/target/debug/tnc-server not built (cd server && cargo build)'); return; }
+  if (!serverBin()) { skipped(`[${tag}] server + CSP`, 'server/target/debug/tnc-server not built (cd server && cargo build)'); return; }
   const webDir = process.env.TNC_WEB_DIST || join(ROOT, 'web', 'dist');     // TNC_WEB_DIST: a web build elsewhere (e.g. a worktree without one)
   const web = join(webDir, 'index.html');
   const lib = readFileSync(join(ROOT, 'desktop', 'src-tauri', 'src', 'lib.rs'), 'utf8');
   const m = lib.match(/const CSP: &str = "([\s\S]*?)";/);
   const csp = m[1].replace(/\\\r?\n\s*/g, '');   // \r: a Windows checkout has CRLF
-  const data = mkdtempSync(join(tmpdir(), 'tnc-ui-'));
-  const port = 18000 + Math.floor(Math.random() * 2000);
-  const proc = spawn(bin, [], { env: { ...process.env, TNC_BIND: `127.0.0.1:${port}`, TNC_DATA_DIR: data, TNC_SIM_FILE: SIM, TNC_WEB_DIR: webDir,
-    TNC_CSP: csp, TNC_ALLOWED_HOSTS: `127.0.0.1:${port}`, OPENROUTER_API_KEY: '', RUST_LOG: 'warn' }, stdio: 'ignore' });
+  const { base, port, stop } = await startServer({ env: (port) => ({ TNC_SIM_FILE: SIM, TNC_WEB_DIR: webDir, TNC_CSP: csp, TNC_ALLOWED_HOSTS: `127.0.0.1:${port}`, RUST_LOG: 'warn' }) });
   try {
-    const base = `http://127.0.0.1:${port}`;
-    for (let i = 0; i < 100; i++) { try { if ((await fetch(base + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
     const L = `[${tag}] server`;
     // simulator, served with the CSP
     const csps = [];
@@ -611,7 +605,7 @@ async function serverChecks(browser, tag) {
     ok(e2.length === 0, `${L}: web app errors`, e2.slice(0, 2).join(' | '));
     await c2.close();
   } catch (e) { ok(false, `[${tag}] server crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }
-  finally { proc.kill(); try { rmSync(data, { recursive: true, force: true }); } catch {} }
+  finally { await stop(); }
 }
 
 /* ---------- shared by the profile / file / AI sections (ported from the old .tools/qa/qa.mjs) ---------- */

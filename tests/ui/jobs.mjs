@@ -8,39 +8,19 @@
  * units, the drawing and its dimension table, no raw key; jobs 19 and 20 show their limits, job 20 its exam note, a new
  * seed on "Start the job over" and its speed/coolant faults named; on the free plan only jobs 1 and 2 open.
  * TNC_SHOTS=<folder> also saves the pictures (U1, the fault found, the measure and bill screen at 390 and 1440 px). */
-import { chromium } from 'playwright';
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { offlineSim } from '../e2e/lib.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SIM = join(ROOT, 'index.html');
-if (!existsSync(SIM)) { console.error('index.html missing: run python3 build.py'); process.exit(1); }
-const SHOTS = process.env.TNC_SHOTS || '';
-if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-let pass = 0, fail = 0;
-const ok = (c, name, detail = '') => { if (c) { pass++; console.log('  ok    ' + name); } else { fail++; console.log('  FAIL  ' + name + (detail ? '  (' + detail + ')' : '')); } };
+const { ok, context, open, shot, finish } = await offlineSim('jobs (browser)');
 
-const ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-/* Playwright's own Chromium, or PW_CHROMIUM=<chrome executable> when the pinned one is not installed (as tests/ui/run.mjs) */
-const browser = await chromium.launch({ args: ARGS }).catch((e) => {
-  if (process.env.PW_CHROMIUM && existsSync(process.env.PW_CHROMIUM)) return chromium.launch({ args: ARGS, executablePath: process.env.PW_CHROMIUM });
-  throw e; });
 async function sim({ width, height, lang }) {
-  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: width <= 900, hasTouch: width <= 900, deviceScaleFactor: 1, reducedMotion: 'reduce', offline: true });
+  const ctx = await context({ width, height });
   await ctx.addInitScript((lang) => { try { if (localStorage.getItem('tnc.settings.v1') == null) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang, setup: 1 })); } catch {} }, lang);
-  const page = await ctx.newPage(), errors = [], requests = [];
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
-  page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) requests.push(r.url()); });
-  await page.goto(pathToFileURL(SIM).href);
-  await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 30000 });
+  const view = await open(ctx);
   /* this file walks all five units the quick way (50x, skip to the result): the paid plan, as the web app would send it.
      The free tier's own run of units 1 and 2 at real time is tests/ui/free-tier.mjs */
-  await page.evaluate(() => TNC_TIER.set('paid'));
-  return { ctx, page, errors, requests };
+  await view.page.evaluate(() => TNC_TIER.set('paid'));
+  return view;
 }
-const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, name) }); };
 const stage = (page, s) => page.evaluate((s) => { const j = TNC_JOBS.byId('job1'); TNC_UI.changeProgram('JOB1.H', TNC_JOBS.program(j, s)); }, s);
 /* one run through the sheet's own button; the simulator plays it, the result opens when the run ends */
 async function runUnit(page, { skip = false } = {}) {
@@ -129,7 +109,7 @@ async function play(width, height, lang, tag) {
   ok(o.sw <= o.cw + 1 && o.card <= o.cw + 1 && o.inner <= 1, 'no sideways scroll on the sheet at ' + width + ' px', JSON.stringify(o));
   const small = await page.evaluate(() => [...document.querySelectorAll('#m-job button, #jobbar button')].filter((x) => x.offsetParent && (x.getBoundingClientRect().height < 43.5)).map((x) => x.id || x.textContent));
   if (width <= 900) ok(small.length === 0, 'every button of the sheet is at least 44 px high on the phone', small.join(', '));
-  if (SHOTS) { await page.setViewportSize({ width, height: width <= 900 ? 2300 : 1500 }); await page.waitForTimeout(200); await shot(page, `${tag}-u5-measure-and-bill.png`); await page.setViewportSize({ width, height }); }
+  if (process.env.TNC_SHOTS) { await page.setViewportSize({ width, height: width <= 900 ? 2300 : 1500 }); await page.waitForTimeout(200); await shot(page, `${tag}-u5-measure-and-bill.png`); await page.setViewportSize({ width, height }); }
   // kept over a reload, with no network at all
   await page.keyboard.press('Escape');
   ok(await page.evaluate(() => document.getElementById('m-job').hidden && !document.getElementById('jobbar').hidden), 'Esc closes the sheet, the job bar stays');
@@ -218,6 +198,4 @@ await play(390, 844, 'sv', '390');
 await cards(1440, 900, 'en');
 await cards(390, 844, 'sv');
 await cards(1440, 900, 'sr');
-await browser.close();
-console.log(fail ? `\njobs (browser): ${fail} FAILED, ${pass} passed` : `\njobs (browser): ALL PASS (${pass})`);
-process.exit(fail ? 1 : 0);
+await finish();

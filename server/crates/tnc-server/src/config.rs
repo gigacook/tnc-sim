@@ -81,9 +81,6 @@ impl Config {
     pub fn secure(&self) -> bool {
         self.secure_cookies || self.public_url.as_deref().is_some_and(|u| u.starts_with("https://"))
     }
-    pub fn ai_enabled(&self) -> bool {
-        self.openrouter_api_key.as_deref().is_some_and(|k| !k.trim().is_empty())
-    }
     pub fn allowed_hosts(&self) -> Vec<String> {
         self.allowed_hosts.iter().map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()).collect()
     }

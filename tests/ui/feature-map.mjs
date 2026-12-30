@@ -8,30 +8,16 @@
  *    TNC-SIMULATOR_AI-GEN_<name>. A name that is not a program writes nothing.
  * 2. /work: the edge menu, opened from the keyboard, says which program is on screen ("On screen: NAME · TNC n",
  *    Swedish by default), the one Save to library stores. Skipped without TNC_WEB_URL. */
-import { chromium } from 'playwright';
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { offlineSim } from '../e2e/lib.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SIM = join(ROOT, 'index.html');
-if (!existsSync(SIM)) { console.error('index.html missing: run python3 build.py'); process.exit(1); }
-let pass = 0, fail = 0;
-const ok = (c, name, detail = '') => { if (c) { pass++; console.log('  ok    ' + name); } else { fail++; console.log('  FAIL  ' + name + (detail ? '  (' + detail + ')' : '')); } };
+const { browser, ok, context, open, finish } = await offlineSim('feature map');
 
-const ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const browser = await chromium.launch({ args: ARGS }).catch((e) => {
-  if (process.env.PW_CHROMIUM && existsSync(process.env.PW_CHROMIUM)) return chromium.launch({ args: ARGS, executablePath: process.env.PW_CHROMIUM });
-  throw e; });
 
 try {
   console.log('AI result copy in TNC-SIMULATOR/AI-GEN (offline file)');
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', offline: true, acceptDownloads: true });
-  const page = await ctx.newPage(), errors = [];
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  await page.goto(pathToFileURL(SIM).href);
-  await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 30000 });
+  const ctx = await context({ width: 1440, height: 900, acceptDownloads: true });
+  const { page, errors } = await open(ctx);
   ok(await page.evaluate(() => typeof window.TNC_RESTORED === 'object' && typeof window.TNC_UI.saveListing === 'function'), 'restored.js is in the build and ui.js offers saveListing');
 
   const name = await page.evaluate(() => TNC_UI.program.name);
@@ -72,8 +58,7 @@ try {
     ok(line.endsWith(`${onSim.name} · TNC ${onSim.machine}`), 'it names the program the simulator has open', `${line} vs ${onSim.name} ${onSim.machine}`);
     await wctx.close();
   }
-} finally {
-  await browser.close();
+} catch (e) {
+  ok(false, String(e && e.stack || e));
 }
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+await finish();

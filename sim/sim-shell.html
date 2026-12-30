@@ -528,9 +528,6 @@ html[data-tips="off"] .sb-hint{display:none}
 .fld.chk{flex-direction:row;align-items:center;gap:8px;color:var(--gc-ink);font-size:13px}
 .fld.chk input{accent-color:var(--gc-accent-fill);min-height:0}
 .actrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.aistat{font-family:var(--gc-font-mono);font-size:13px;line-height:1.6;background:var(--gc-canvas);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);
-  padding:9px 11px;margin-top:10px;white-space:pre-wrap;max-height:220px;overflow:auto}
-.aistat .ok{color:var(--gc-success)}.aistat .bad{color:var(--gc-danger)}.aistat .dim{color:var(--gc-ink-2)}
 .pill{display:inline-block;font-family:var(--gc-font-mono);font-size:12px;padding:1px 7px;border-radius:var(--gc-radius-btn);border:1px solid var(--gc-line-strong);color:var(--gc-ink-2)}
 .pill.ok{color:var(--gc-success)}.pill.ok::before{content:"\2713  "}.pill.no{color:var(--gc-warning)}.pill.no::before{content:"! "}
 /* settings */
@@ -578,9 +575,6 @@ html[data-tips="off"] .sb-hint{display:none}
 .setup-nt{font-size:12px;line-height:16px;color:var(--gc-ink-2);padding:0 14px 12px;margin:0}
 /* AI model picker (ui.js mp*): recommended model, quick picks, sortable / filterable table, free id */
   background:transparent;border:1px solid var(--gc-line-strong);color:var(--gc-ink)}
-.ai-spin{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;margin-right:6px;vertical-align:-1px}
-html[data-motion="full"] .ai-spin{animation:ai-spin var(--gc-dur-spin) linear infinite}
-@keyframes ai-spin{to{transform:rotate(360deg)}}
 html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 
 .mtabs,.hdr-m,.hdr-menu,.dhead,.dock,.skpager,.gear-row{display:none}

@@ -13,9 +13,13 @@ folder is there; without it the build is the same page without them.
 """
 import base64
 import gzip
+import hashlib
 import json
+import os
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
 import urllib.request
 
@@ -23,7 +27,17 @@ d = pathlib.Path(__file__).parent
 cache = d / '.libcache'
 cache.mkdir(exist_ok=True)
 src = d / 'sim'          # simulator sources (the single-file build's modules + shell)
+NODE_MODULES = d / 'node_modules'
 T_VER = '0.186.1'   # three.js; bundled with its addons and three.quarks by esbuild (vendor/three-entry.mjs)
+
+def esbuild(entry, *options):
+    """entry and what it imports, bundled by the repo's esbuild (npm ci) as one classic script."""
+    exe = NODE_MODULES / '.bin' / ('esbuild.cmd' if os.name == 'nt' else 'esbuild')
+    if not exe.exists():
+        sys.exit('build: esbuild missing — run: npm ci   (in the repo root)')
+    r = subprocess.run([str(exe), str(entry), '--bundle', '--format=iife', '--minify', '--legal-comments=none', '--log-level=warning', *options],
+                       check=True, cwd=d, stdout=subprocess.PIPE, env=dict(os.environ, NODE_PATH=str(NODE_MODULES)))
+    return r.stdout
 
 def vendor():
     """three + addons + three.quarks as one classic script (window.THREE, window.QUARKS).
@@ -31,45 +45,20 @@ def vendor():
     The cached bundle is keyed by everything it is made from (the entry file and the installed esbuild, three and
     three.quarks versions), so a change to any of them rebuilds it. Keyed by the three version alone, a cache made
     from an older three-entry.mjs was reused for weeks and the page differed from a clean build (CI red)."""
-    import hashlib
-    import os
-    # root package.json (npm ci) first; the older gitignored .tools/ layout still works
-    for nm in (d / 'node_modules', d / '.tools' / 'node_modules'):
-        esb = nm / '.bin' / ('esbuild.cmd' if os.name == 'nt' else 'esbuild')
-        if esb.exists():
-            break
-    else:
-        nm = esb = None
     entry = src / 'vendor' / 'three-entry.mjs'
     h = hashlib.sha256(entry.read_bytes().replace(b'\r\n', b'\n'))
-    if nm:
-        for pkg in ('esbuild', 'three', 'three.quarks'):
-            pj = nm / pkg / 'package.json'
-            h.update(f'\n{pkg}@{json.loads(pj.read_text(encoding="utf-8"))["version"] if pj.exists() else "?"}'.encode())
+    for pkg in ('esbuild', 'three', 'three.quarks'):
+        pj = NODE_MODULES / pkg / 'package.json'
+        h.update(f'\n{pkg}@{json.loads(pj.read_text(encoding="utf-8"))["version"] if pj.exists() else "?"}'.encode())
     out = cache / f'three-vendor-{T_VER}-{h.hexdigest()[:12]}.js'
     if not out.exists():
-        import subprocess
-        if not esb:
-            sys.exit('build: esbuild missing — run: npm ci   (in the repo root; pins three@%s three.quarks@0.17.1 esbuild@0.28.2)' % T_VER)
-        subprocess.run([str(esb), str(src / 'vendor' / 'three-entry.mjs'), '--bundle', '--format=iife', '--minify',
-                        '--legal-comments=none', '--log-level=warning', f'--outfile={out}'], check=True, cwd=nm.parent,
-                       env=dict(os.environ, NODE_PATH=str(nm)))
+        out.write_bytes(esbuild(entry))
     return out.read_text(encoding='utf-8')
 
 def playwalk():
     """Play's tool walk (web/src/play/game: machine.ts, actions.ts, strings.ts) as one classic script (window.TNC_PLAYWALK)
     for the free tier's tool change by hand (sim/hand.js). Built on every run: the source is this repo's own."""
-    import os
-    import subprocess
-    for nm in (d / 'node_modules', d / '.tools' / 'node_modules'):
-        esb = nm / '.bin' / ('esbuild.cmd' if os.name == 'nt' else 'esbuild')
-        if esb.exists():
-            break
-    else:
-        sys.exit('build: esbuild missing — run: npm ci   (in the repo root)')
-    r = subprocess.run([str(esb), str(d / 'web' / 'src' / 'play' / 'game' / 'hand-entry.ts'), '--bundle', '--format=iife', '--minify',
-                        '--legal-comments=none', '--log-level=warning', '--target=es2020'], check=True, cwd=d, capture_output=True)
-    return r.stdout.decode('utf-8').replace('\r\n', '\n').strip()
+    return esbuild(d / 'web' / 'src' / 'play' / 'game' / 'hand-entry.ts', '--target=es2020').decode('utf-8').replace('\r\n', '\n').strip()
 
 # (cache file, url, label) — fetched once into .libcache/
 LIBS = [
@@ -81,19 +70,14 @@ WASM = src / 'engine' / 'tnc_core.wasm'
 
 def build_wasm():
     """server/crates/tnc-core -> sim/engine/tnc_core.wasm (profile wasm: size-optimised, abort on panic)."""
-    import os
-    import shutil
-    import subprocess
     subprocess.run(['cargo', 'build', '-p', 'tnc-core', '--target', 'wasm32-unknown-unknown', '--profile', 'wasm'], check=True, cwd=d / 'server')
     target = pathlib.Path(os.environ.get('CARGO_TARGET_DIR') or d / 'server' / 'target')
     WASM.parent.mkdir(exist_ok=True)
     shutil.copyfile(target / 'wasm32-unknown-unknown' / 'wasm' / 'tnc_core.wasm', WASM)
 
-# (file, label) — project modules, in load order. ui.js must stay last.
 # The engine (Rust -> WebAssembly) loads first; every module after it waits until the module is instantiated.
-ENGINE_MODULES = [
-    ('engine.js',    'TNC engine: interpreter, checks, material model (Rust, server/crates/tnc-core, as WebAssembly)'),
-]
+ENGINE = ('engine.js', 'TNC engine: interpreter, checks, material model (Rust, server/crates/tnc-core, as WebAssembly)')
+# (file, label) — project modules, in load order. ui.js must stay last.
 MODULES = [
     ('settings.js',  'Presentation settings (tnc.settings.v1) and the edition flag'),
     ('tier.js',      'The plan tier: free (the old machine: real time, tools by hand) or paid; set by the host from the account kit (P3 part 2)'),
@@ -205,12 +189,10 @@ def showcase():
 sc = showcase()
 if sc:
     scripts += tag('showcase programs (examples/showcase)', 'window.TNC_SHOWCASE = ' + json.dumps(sc, sort_keys=True) + ';')
-included = []
+included = [ENGINE[0]]
 if '--wasm' in sys.argv or not WASM.exists():
     build_wasm()
-for name, label in ENGINE_MODULES:
-    scripts += tag(label, (src / name).read_text(encoding='utf-8'))
-    included.append(name)
+scripts += tag(ENGINE[1], (src / ENGINE[0]).read_text(encoding='utf-8'))
 # gzip + base64; DecompressionStream (all current browsers) restores it, then the deferred modules run in order
 wasm = WASM.read_bytes()
 b64 = base64.b64encode(gzip.compress(wasm, 9, mtime=0)).decode('ascii')

@@ -40,7 +40,6 @@ into `web/dist` by Vite (the last four are build-time only).
 | react, react-dom | 19.3.0 | https://github.com/react/react | MIT |
 | react-router | 8.4.0 | https://github.com/remix-run/react-router | MIT |
 | @tanstack/react-query | 5.104.0 | https://github.com/TanStack/query | MIT |
-| codemirror | 6.0.2 | https://github.com/codemirror/basic-setup | MIT |
 | @codemirror/commands, language, lint, state, view | 6.11.1, 6.12.4, 6.9.7, 6.7.6, 6.43.13 | https://code.haverbeke.berlin/codemirror | MIT |
 | @lezer/highlight | 1.2.5 | https://code.haverbeke.berlin/lezer/highlight | MIT |
 | vite | 8.3.1 | https://github.com/vitejs/vite | MIT |

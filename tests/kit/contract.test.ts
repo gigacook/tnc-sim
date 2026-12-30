@@ -2,16 +2,11 @@
 // The cases below are copied unchanged from gigacook core kit/accounts/contract.test.ts (the kit copy in web/src/kit
 // carries no tests); the tnc-server subject is new: it starts the real server (<CARGO_TARGET_DIR or server/target>/debug/
 // tnc-server[.exe], `cd server && cargo build`) on a throwaway data folder with sign-up open, and logs in by e-mail.
-// Run: node --test tests/kit/       (TNC_TEST_PORT picks the port; default: a free one from the OS)
+// Run: node --test tests/kit/       (TNC_TEST_PORT picks the port; default: a free one)
 
 import { after, before, describe, test } from "node:test";
-import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import { startServer } from "../server.mjs";
 import { FEATURES, PLANS, PLAN_FEATURES } from "../../web/src/kit/accounts/ports.ts";
 import type { Kit, Plan, Result, SaveFile, SaveInput } from "../../web/src/kit/accounts/ports.ts";
 import { memoryStore } from "../../web/src/kit/accounts/store.ts";
@@ -24,52 +19,21 @@ import { fakeSupabase } from "../../web/src/kit/accounts/supabase-fake.ts";
 import { tncServerAdapter } from "../../web/src/kit-tnc/server-adapter.ts";
 
 // ---- the real tnc-server, one per test file ----
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-// TNC_SERVER_BIN overrides the path; else cargo's own CARGO_TARGET_DIR (a shared target folder builds there), else server/target
-const EXE = process.platform === "win32" ? "tnc-server.exe" : "tnc-server";
-const BIN = process.env.TNC_SERVER_BIN || join(process.env.CARGO_TARGET_DIR || join(ROOT, "server", "target"), "debug", EXE);
-let server: ChildProcess | undefined;
-let data = "";
+let server: Awaited<ReturnType<typeof startServer>> | undefined;
 let api = "";
 let users = 0;
 let adminToken = "";
 
-async function freePort(): Promise<number> {
-  if (process.env.TNC_TEST_PORT) return Number(process.env.TNC_TEST_PORT);
-  return new Promise((resolve, reject) => {
-    const s = createServer().listen(0, "127.0.0.1", () => {
-      const a = s.address();
-      s.close(() => (a && typeof a === "object" ? resolve(a.port) : reject(new Error("no port"))));
-    });
-  });
-}
-
 before(async () => {
-  assert.ok(existsSync(BIN), `${BIN} missing: cd server && cargo build`);
-  data = mkdtempSync(join(tmpdir(), "tnc-kit-"));
-  const port = await freePort();
-  api = `http://127.0.0.1:${port}/api/v1`;
-  server = spawn(BIN, [], { env: { ...process.env, TNC_BIND: `127.0.0.1:${port}`, TNC_DATA_DIR: data, TNC_ALLOW_SIGNUP: "true",
-    TNC_WEB_DIR: join(data, "no-web"), TNC_SIM_FILE: join(data, "no-sim.html"), OPENROUTER_API_KEY: "" }, stdio: "ignore" });
-  for (let i = 0; ; i++) {
-    try { if ((await fetch(`http://127.0.0.1:${port}/api/health`)).ok) break; } catch { /* not up yet */ }
-    if (i > 100) throw new Error("tnc-server did not start");
-    await new Promise((r) => setTimeout(r, 100));
-  }
+  server = await startServer({ port: Number(process.env.TNC_TEST_PORT) || 0, env: { TNC_ALLOW_SIGNUP: "true" } });
+  api = `${server.base}/api/v1`;
   // the first account is the server's admin: it sets plans, and keeps every test user an ordinary one
   const r = await fetch(`${api}/auth/signup`, { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: "owner@example.invalid", name: "Owner", password: "owner password 1" }) });
   adminToken = ((await r.json()) as { token: string }).token;
 });
 
-after(async () => {
-  if (server && server.exitCode === null) {
-    const gone = new Promise((r) => server!.once("exit", r));
-    server.kill(); // the server this file started
-    await gone;
-  }
-  if (data) rmSync(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-});
+after(() => server?.stop());
 
 // One server holds every test's accounts, so each subject tags the e-mails it sends (ada@x -> ada.3@x): the cases
 // stay as written in core and never meet another test's account.

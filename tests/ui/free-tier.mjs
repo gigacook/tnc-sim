@@ -6,41 +6,24 @@
  * Paid (the plan the web app sends, tnc:plan): fast forward to 50x and MAX, jump to a block, the tool changer.
  * Switching the plan flips it live. English and Swedish; 390 and 1440 px with no sideways scroll.
  * TNC_SHOTS=<folder> saves the pictures (free and paid at 390 and 1440). FREE_JOB=0 skips the job run (it takes minutes). */
-import { chromium } from 'playwright';
-import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { offlineSim, ROOT } from '../e2e/lib.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SIM = join(ROOT, 'index.html');
-if (!existsSync(SIM)) { console.error('index.html missing: run python3 build.py'); process.exit(1); }
-const SHOTS = process.env.TNC_SHOTS || '';
-if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-let pass = 0, fail = 0;
-const ok = (c, name, detail = '') => { if (c) { pass++; console.log('  ok    ' + name); } else { fail++; console.log('  FAIL  ' + name + (detail ? '  (' + detail + ')' : '')); } };
+const { browser, ok, context, open, shot: picture, finish } = await offlineSim('free tier');
 
-const ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const browser = await chromium.launch({ args: ARGS }).catch((e) => {
-  if (process.env.PW_CHROMIUM && existsSync(process.env.PW_CHROMIUM)) return chromium.launch({ args: ARGS, executablePath: process.env.PW_CHROMIUM });
-  throw e; });
 const LINE = { en: 'Free: real time, as at the machine. Paid: fast forward to 50× and jump to a block.', sv: 'Gratis: realtid, som vid maskinen. Betald: snabbspola till 50× och hoppa till ett block.' };
 const HAND = { en: 'Free: you change the tool by hand, as at the old machine. Paid: the tool changer does it.', sv: 'Gratis: du byter verktyg för hand, som vid den gamla maskinen. Betald: verktygsväxlaren gör det.' };
 
 async function sim({ width, height, lang, warp = 0 }) {
-  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: width <= 900, hasTouch: width <= 900, deviceScaleFactor: 1, reducedMotion: 'reduce', offline: true });
+  const ctx = await context({ width, height });
   await ctx.addInitScript(([lang, low]) => { try { localStorage.setItem('tnc.settings.v1', JSON.stringify(Object.assign({ v: 1, lang, setup: 1 }, low ? { quality: 'low' } : {}))); } catch {} }, [lang, !!warp]);
   /* the job run: the page's own clock runs `warp` times faster (each frame still at most 0.1 s of machine time); the
      simulator's speed stays 1x, so this is what a person at real time would see, only sooner */
   if (warp) await ctx.addInitScript((k) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => raf((t) => cb(t * k)); }, warp);
-  const page = await ctx.newPage(), errors = [];
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
-  await page.goto(pathToFileURL(SIM).href);
-  await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 30000 });
-  return { ctx, page, errors };
+  return open(ctx);
 }
 /* phones scroll the page: the transport row with the speeds scrolled to the middle of the picture (full = true) */
-const shot = async (page, name, full = true) => { if (!SHOTS) return; if (full && (page.viewportSize() || {}).width <= 900) await page.evaluate(() => document.getElementById("spd").scrollIntoView({ block: "center" })); await page.screenshot({ path: join(SHOTS, name) }); };
+const shot = async (page, name, full = true) => { if (!process.env.TNC_SHOTS) return; if (full && (page.viewportSize() || {}).width <= 900) await page.evaluate(() => document.getElementById("spd").scrollIntoView({ block: "center" })); await picture(page, name); };
 const noSideways = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const view = (page) => page.evaluate(() => ({
   tier: TNC_TIER.get(), speed: TNC_UI.state.speed, t: TNC_UI.state.t, running: TNC_UI.state.running,
@@ -138,7 +121,7 @@ async function controls(width, height, lang) {
 async function bridgePlan() {
   console.log('The plan over the bridge (tnc:plan), the way the web app sends it');
   const http = await import('node:http'), { readFileSync } = await import('node:fs');
-  const html = readFileSync(SIM);
+  const html = readFileSync(join(ROOT, 'index.html'));
   /* same pattern as tests/bridge.js: a throwaway server on 127.0.0.1, port 0, closed at the end */
   const srv = http.createServer((req, res) => {
     if (req.url.startsWith('/sim/')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); return; }
@@ -205,7 +188,5 @@ try {
   await controls(390, 844, 'sv');
   await bridgePlan();
   if (process.env.FREE_JOB !== '0') await job('en');
-} catch (e) { fail++; console.log('  FAIL  ' + (e && e.stack || e)); }
-await browser.close();
-console.log(`\n${fail ? 'FAILED' : 'ALL PASS'}  ${pass} ok, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+} catch (e) { ok(false, String(e && e.stack || e)); }
+await finish();

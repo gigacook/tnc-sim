@@ -8,6 +8,7 @@ import { CALCS, fmt, kienzle } from './calc.ts';
 import type { CalcId, Field, OutDef } from './calc.ts';
 import { CYCLE_GROUP, CYCLE_TEXT, GROUP_NAME, WORDS, wordProgram } from './learn-words.ts';
 import type { Lang, Word } from './learn-words.ts';
+import { esc } from '../kit/seo/meta.ts';
 
 export interface Material {
   id: string; label: string; iso: string; kc11: number; mc: number | null; source: string;
@@ -24,7 +25,6 @@ export interface LearnPage {
   ld?: { type: 'LearningResource'; teaches: string[]; kind: string };
 }
 
-const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const T = <A, B>(lang: Lang, en: A, sv: B): A | B => (lang === 'sv' ? sv : en);
 
 export const SECTIONS = {

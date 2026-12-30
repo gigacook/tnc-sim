@@ -7,30 +7,17 @@
  * a reload keeps it, Turn off, ?code= and ?code=off taken out of the address, the plain-script SHA-256 when the page has
  * no crypto.subtle, a paid account hides the line, 390 px with 44 px targets and no sideways scroll, Swedish.
  * TNC_SHOTS=<folder> saves the pictures. */
-import { chromium } from 'playwright';
-import { existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { offlineSim } from '../e2e/lib.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SIM = join(ROOT, 'index.html');
-if (!existsSync(SIM)) { console.error('index.html missing: run python3 build.py'); process.exit(1); }
-const SHOTS = process.env.TNC_SHOTS || '';
-if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-let pass = 0, fail = 0;
-const ok = (c, name, detail = '') => { if (c) { pass++; console.log('  ok    ' + name); } else { fail++; console.log('  FAIL  ' + name + (detail ? '  (' + detail + ')' : '')); } };
+const { ok, context: newContext, open: openSim, shot: picture, finish } = await offlineSim('personal code');
 
 const TEST_CODE = 'Test-Only-Unlock-7', NORM = 'TESTONLYUNLOCK7';
 const HASH = createHash('sha256').update('tnc-sim-unlock:' + NORM).digest('hex');
 const LINE_EN = 'Free: real time, as at the machine. Paid: fast forward to 50× and jump to a block.';
-const ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const browser = await chromium.launch({ args: ARGS }).catch((e) => {
-  if (process.env.PW_CHROMIUM && existsSync(process.env.PW_CHROMIUM)) return chromium.launch({ args: ARGS, executablePath: process.env.PW_CHROMIUM });
-  throw e; });
 
 async function context({ width = 1440, height = 900, lang = 'en', noSubtle = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: width <= 900, hasTouch: width <= 900, deviceScaleFactor: 1, reducedMotion: 'reduce', offline: true });
+  const ctx = await newContext({ width, height });
   await ctx.addInitScript(([lang, hash, noSubtle]) => {
     try { if (!sessionStorage.getItem('t.set')) { localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang, setup: 1 })); sessionStorage.setItem('t.set', '1'); } } catch {}
     window.TNC_UNLOCK_HASHES = [hash];
@@ -39,11 +26,8 @@ async function context({ width = 1440, height = 900, lang = 'en', noSubtle = fal
   return ctx;
 }
 async function open(ctx, query = '') {
-  const page = await ctx.newPage(), errors = [];
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
-  await page.goto(pathToFileURL(SIM).href + query);
-  await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5 && document.getElementById('unlock-line'), null, { timeout: 30000 });
+  const { page, errors } = await openSim(ctx, query);
+  await page.waitForFunction(() => document.getElementById('unlock-line'), null, { timeout: 30000 });
   await page.waitForTimeout(150);                                  // the stored code's check is a promise
   return { page, errors };
 }
@@ -59,7 +43,7 @@ const view = (page) => page.evaluate(() => {
     href: location.href, subtle: !!(window.crypto && crypto.subtle), secure: window.isSecureContext };
 });
 const until = (page, fn, arg, ms = 5000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
-const shot = async (page, name) => { if (SHOTS) { await page.evaluate(() => document.getElementById('unlock-line').scrollIntoView({ block: 'center' })); await page.screenshot({ path: join(SHOTS, name) }); } };
+const shot = async (page, name) => { if (process.env.TNC_SHOTS) await page.evaluate(() => document.getElementById('unlock-line').scrollIntoView({ block: 'center' })); await picture(page, name); };
 
 // ---------- desktop, English, keyboard only ----------
 console.log('Keyboard, 1440 px, English');
@@ -173,6 +157,4 @@ console.log('390 px, Swedish');
   await ctx.close();
 }
 
-await browser.close();
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+await finish();

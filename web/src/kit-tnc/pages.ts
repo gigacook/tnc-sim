@@ -4,7 +4,7 @@
 // breadcrumbs and the kit's footer bar. Pure: scripts/build-kit-pages.mjs bundles this and writes the files.
 
 import { aiPolicyHtml, footerHtml, FOOTER_CSS } from '../kit/footer/footer.ts';
-import { breadcrumbHtml, metaTags } from '../kit/seo/meta.ts';
+import { breadcrumbHtml, metaTags, esc } from '../kit/seo/meta.ts';
 import type { Crumb } from '../kit/seo/meta.ts';
 import { breadcrumbList, jsonLd, learningResource, softwareApplication } from '../kit/seo/schema.ts';
 import type { Thing } from '../kit/seo/schema.ts';
@@ -26,7 +26,6 @@ export interface OutFile {
   text: string;
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const must = <T>(r: { ok: true; value: T } | { ok: false; error: { message: string } }, what: string): T => {
   if (!r.ok) throw new Error(`${what}: ${r.error.message}`);
   return r.value;

@@ -118,44 +118,60 @@ fn poly_of(prims: &[Prim]) -> Vec<P2> {
     }
     v
 }
-fn dist_prim(p: &Prim, x: f64, y: f64) -> f64 {
+/// The distance to p when it is below `best`, else `best`. A primitive is skipped on a cheap lower bound of its distance
+/// (NEAR: far above the rounding of either formula), so the result is bit for bit the minimum of the exact distances.
+fn dist_prim(p: &Prim, x: f64, y: f64, best: f64) -> f64 {
+    const NEAR: f64 = 1.0 + 1e-9;
     match p {
         Prim::Line { s, e } => {
             let dx = e.x - s.x; let dy = e.y - s.y; let l2 = dx * dx + dy * dy;
             let u = if l2 > 0.0 { (((x - s.x) * dx + (y - s.y) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
-            js::hypot2(s.x + dx * u - x, s.y + dy * u - y)
+            let (vx, vy) = (s.x + dx * u - x, s.y + dy * u - y);
+            if vx * vx + vy * vy > best * best * NEAR { return best; }
+            js::min(best, js::hypot2(vx, vy))
         }
         Prim::Arc { cx, cy, r, a0, sw, .. } => {
+            let ring = (js::hypot2(x - cx, y - cy) - r).abs();   // the whole circle: never farther than the arc
+            if ring > best * NEAR + 1e-9 { return best; }
             let d = if *sw >= 0.0 { 1.0 } else { -1.0 };
-            if sw.abs() >= 2.0 * PI - 1e-9 || dir_angle(*a0, js::atan2(y - cy, x - cx), d).abs() <= sw.abs() { return (js::hypot2(x - cx, y - cy) - r).abs(); }
-            let a1 = a0 + sw;
-            js::min(js::hypot2(cx + r * js::cos(*a0) - x, cy + r * js::sin(*a0) - y), js::hypot2(cx + r * js::cos(a1) - x, cy + r * js::sin(a1) - y))
+            if sw.abs() >= 2.0 * PI - 1e-9 || dir_angle(*a0, js::atan2(y - cy, x - cx), d).abs() <= sw.abs() { return js::min(best, ring); }
+            let end = |a: f64| js::hypot2(cx + r * js::cos(a) - x, cy + r * js::sin(a) - y);
+            js::min(best, js::min(end(*a0), end(a0 + sw)))
         }
-        Prim::Invalid => f64::INFINITY,
+        Prim::Invalid => best,
     }
 }
-fn inside(poly: &[P2], x: f64, y: f64) -> bool {
-    let mut c = false; let n = poly.len();
-    for i in 0..n {
-        let (a, b) = (poly[i], poly[(i + 1) % n]);
-        if (a.1 > y) != (b.1 > y) && x < a.0 + (y - a.1) * (b.0 - a.0) / (b.1 - a.1) { c = !c; }
+/// where the horizontal line at y crosses the outline; a point is inside when an odd number of crossings lie right of it
+fn crossings(poly: &[P2], y: f64, mut hit: impl FnMut(f64)) {
+    let Some(mut a) = poly.last().copied() else { return };
+    let mut up = a.1 > y;
+    for &b in poly {
+        if (b.1 > y) != up { hit(a.0 + (y - a.1) * (b.0 - a.0) / (b.1 - a.1)); up = !up; }
+        a = b;
     }
-    c
 }
+fn inside(poly: &[P2], x: f64, y: f64) -> bool { let mut c = false; crossings(poly, y, |e| c ^= x < e); c }
 /// signed distance to one subcontour: + inside its outline
-fn sd(s: &Sub, x: f64, y: f64) -> f64 {
-    let d = s.prims.iter().fold(f64::INFINITY, |m, p| js::min(m, dist_prim(p, x, y)));
-    if inside(&s.poly, x, y) { d } else { -d }
+fn sd(s: &Sub, x: f64, y: f64) -> f64 { signed(s, x, y, inside(&s.poly, x, y)) }
+fn signed(s: &Sub, x: f64, y: f64, inside: bool) -> f64 {
+    let d = s.prims.iter().fold(f64::INFINITY, |m, p| dist_prim(p, x, y, m));
+    if inside { d } else { -d }
 }
 
 /// the combined contour: f > 0 inside the area to machine, f = distance to the nearest wall where that wall alone decides
 struct Field { subs: Vec<Sub>, ops: Vec<u8> }
 impl Field {
-    fn f(&self, x: f64, y: f64) -> f64 {
+    fn f(&self, x: f64, y: f64) -> f64 { self.combine(|_, s| sd(s, x, y)) }
+    /// f at each x of a row: the outlines are crossed once for the whole row
+    fn row(&self, y: f64, xs: impl Iterator<Item = f64>, mut put: impl FnMut(f64)) {
+        let cross: Vec<Vec<f64>> = self.subs.iter().map(|s| { let mut v = vec![]; crossings(&s.poly, y, |e| v.push(e)); v }).collect();
+        for x in xs { put(self.combine(|i, s| signed(s, x, y, cross[i].iter().fold(false, |c, &e| c ^ (x < e))))); }
+    }
+    fn combine(&self, sd: impl Fn(usize, &Sub) -> f64) -> f64 {
         let s0 = &self.subs[0];
-        let mut f = if s0.island { -sd(s0, x, y) } else { sd(s0, x, y) };
+        let mut f = if s0.island { -sd(0, s0) } else { sd(0, s0) };
         for (i, s) in self.subs.iter().enumerate().skip(1) {
-            let d = sd(s, x, y);
+            let d = sd(i, s);
             f = match self.ops[i] { 1 => js::max(f, d), 2 => js::min(f, d), _ => js::min(f, -d) };
         }
         f
@@ -208,10 +224,11 @@ fn hidden(g: &Grid, fl: &Field, lv: f64) -> bool {
 fn grid_h(fl: &Field, (x0, y0, x1, y1): (f64, f64, f64, f64), h: f64) -> Grid {
     let (gx, gy) = (x0 - 2.0 * h, y0 - 2.0 * h);
     let nx = ((x1 - x0) / h).ceil() as usize + 5; let ny = ((y1 - y0) / h).ceil() as usize + 5;
-    let mut v = vec![0.0; nx * ny];
-    for j in 0..ny { for i in 0..nx {
-        v[j * nx + i] = if i == 0 || j == 0 || i == nx - 1 || j == ny - 1 { -1e9 } else { fl.f(gx + i as f64 * h, gy + j as f64 * h) };
-    } }
+    let mut v = vec![-1e9; nx * ny];   // the border stays outside
+    for j in 1..ny - 1 {
+        let mut k = j * nx;
+        fl.row(gy + j as f64 * h, (1..nx - 1).map(|i| gx + i as f64 * h), |f| { k += 1; v[k] = f; });
+    }
     Grid { x0: gx, y0: gy, h, nx, ny, v }
 }
 

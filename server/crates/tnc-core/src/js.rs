@@ -14,8 +14,8 @@ pub fn atan2(y: f64, x: f64) -> f64 { libm::atan2(y, x) }
 pub fn exp(x: f64) -> f64 { libm::exp(x) }
 pub fn log(x: f64) -> f64 { libm::log(x) }
 pub fn sqrt(x: f64) -> f64 { x.sqrt() }
-pub fn floor(x: f64) -> f64 { libm::floor(x) }
-pub fn ceil(x: f64) -> f64 { libm::ceil(x) }
+pub fn floor(x: f64) -> f64 { x.floor() }
+pub fn ceil(x: f64) -> f64 { x.ceil() }
 pub fn abs(x: f64) -> f64 { x.abs() }
 pub const LN10: f64 = std::f64::consts::LN_10;
 
@@ -49,30 +49,26 @@ pub fn min(a: f64, b: f64) -> f64 {
 pub fn max_n(v: &[f64]) -> f64 { v.iter().fold(f64::NEG_INFINITY, |m, &x| max(m, x)) }
 pub fn min_n(v: &[f64]) -> f64 { v.iter().fold(f64::INFINITY, |m, &x| min(m, x)) }
 
-/// Math.hypot as V8 computes it (builtins-math: scale by the largest magnitude, Kahan-summed squares).
-pub fn hypot(v: &[f64]) -> f64 {
-    let mut maxv = 0.0f64;
-    let mut one_nan = false;
-    for &x in v {
-        let a = x.abs();
-        if a.is_infinite() { return f64::INFINITY; }
-        if a.is_nan() { one_nan = true; } else if a > maxv { maxv = a; }
-    }
-    if one_nan { return f64::NAN; }
-    if maxv == 0.0 { return 0.0; }
-    let mut sum = 0.0f64;
-    let mut comp = 0.0f64;
-    for &x in v {
-        let n = x.abs() / maxv;
-        let s = n * n - comp;
-        let p = sum + s;
-        comp = (p - sum) - s;
-        sum = p;
-    }
-    sqrt(sum) * maxv
+/// Math.hypot(a, b, c) as V8 computes it (builtins-math: scale by the largest magnitude, Kahan-summed squares).
+pub fn hypot3(a: f64, b: f64, c: f64) -> f64 {
+    let (a, b, c) = (a.abs(), b.abs(), c.abs());
+    if a.is_infinite() || b.is_infinite() || c.is_infinite() { return f64::INFINITY; }
+    if a.is_nan() || b.is_nan() || c.is_nan() { return f64::NAN; }
+    let m = a.max(b).max(c);
+    if m == 0.0 { return 0.0; }
+    let (a, b, c) = (a / m * (a / m), b / m * (b / m), c / m * (c / m));
+    let ab = a + b;
+    sqrt(ab + (c - ((ab - a) - b))) * m
 }
-pub fn hypot2(a: f64, b: f64) -> f64 { hypot(&[a, b]) }
-pub fn hypot3(a: f64, b: f64, c: f64) -> f64 { hypot(&[a, b, c]) }
+/// Two terms leave the Kahan compensation nothing to do.
+pub fn hypot2(a: f64, b: f64) -> f64 {
+    let (a, b) = (a.abs(), b.abs());
+    if a.is_infinite() || b.is_infinite() { return f64::INFINITY; }
+    if a.is_nan() || b.is_nan() { return f64::NAN; }
+    let m = a.max(b);
+    if m == 0.0 { return 0.0; }
+    sqrt(a / m * (a / m) + b / m * (b / m)) * m
+}
 
 /// JS truthiness of a number.
 pub fn truthy(x: f64) -> bool { !(x == 0.0 || x.is_nan()) }
@@ -87,7 +83,6 @@ pub fn is_ws(c: char) -> bool {
 pub fn trim(s: &str) -> &str { s.trim_matches(is_ws) }
 /// The `\s` character class for regex-lite patterns (its own `\s` is ASCII only).
 pub const WS: &str = r"[\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]";
-pub const NWS: &str = r"[^\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]";
 
 /// `s.split(/\s+/).filter(w => w.length > 0)`
 pub fn words(s: &str) -> Vec<&str> { s.split(is_ws).filter(|w| !w.is_empty()).collect() }

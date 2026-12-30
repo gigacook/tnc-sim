@@ -1,11 +1,10 @@
 // Shared by the goal tests of 2026-12-14: docs/ served the way GitHub Pages serves it, under /tnc-sim/.
-// Loopback only; the port comes from the machine's port catalog when there is one (tests/e2e/lib.mjs does the same).
+// Loopback only; the port comes from the machine's port catalog when there is one.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import http from 'node:http';
-import { spawnSync } from 'node:child_process';
-import { homedir } from 'node:os';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { catalogPort } from '../server.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DOCS = join(ROOT, 'docs');
@@ -13,12 +12,6 @@ export const PREFIX = '/tnc-sim';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.mp4': 'video/mp4', '.webm': 'video/webm', '.wasm': 'application/wasm', '.md': 'text/markdown' };
-
-function port() {
-  const cat = join(homedir(), 'gigacook', 'core', 'infra', 'scripts', 'catalog.mjs');
-  if (existsSync(cat)) { const r = spawnSync(process.execPath, [cat, '--free', 'dev'], { encoding: 'utf8' }); const n = Number((r.stdout || '').trim()); if (r.status === 0 && n > 1023) return n; }
-  return 0;
-}
 
 /** Serve docs/ at /tnc-sim/ like Pages: files, a folder's index.html, a folder without the slash redirected, else 404.html. */
 export async function servePages() {
@@ -43,7 +36,7 @@ export async function servePages() {
     res.writeHead(200, { 'Content-Type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream' });
     createReadStream(file).pipe(res);
   });
-  await new Promise((r) => server.listen(port(), '127.0.0.1', r));
+  await new Promise((r) => server.listen(catalogPort(), '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}${PREFIX}/`;
   return { url, log, close: () => new Promise((r) => server.close(r)) };
 }
