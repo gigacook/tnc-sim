@@ -2,7 +2,7 @@
 
 What this repository bundles, ships or builds with, as read from the checkout on 2026-11-18 and checked again on
 2026-12-30 against `LICENSE`, `build.py`, the lockfiles and `.libcache/`. The project's own code is MIT, see
-[LICENSE](LICENSE). A repository's code licence does not by itself license its models, fonts or audio: every
+[LICENSE](LICENSE); its brand, design, written content and media are covered by [LICENSE-CONTENT.md](LICENSE-CONTENT.md). A repository's code licence does not by itself license its models, fonts or audio: every
 asset gets its own row here before it is used.
 
 "HEIDENHAIN" and "TNC" are trademarks of DR. JOHANNES HEIDENHAIN GmbH. This project is not affiliated with

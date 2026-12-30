@@ -82,7 +82,7 @@ utseende, inställningar, kortkommandon, vad som fungerar utan server, felsökni
 
 En simulator för utbildning. Den är inte knuten till HEIDENHAIN och ska inte användas för att kontrollera program till riktiga maskiner.
 Fungerar i webbläsare på Windows, macOS och Linux; skrivbordsappen och servern är valfria.
-MIT-licens, se [LICENSE](LICENSE).
+Koden har MIT-licens, se [LICENSE](LICENSE). Varumärke, design, texter (handböcker, lektioner, jobb, Play), bilder och betalt material är inte MIT: se [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
 
 ---
 
@@ -155,7 +155,7 @@ troubleshooting, and what is and is not simulated.
 
 An educational simulator. It is not affiliated with HEIDENHAIN and is not for verifying programs for real machines.
 Works in a browser on Windows, macOS and Linux; the desktop app and the server are optional.
-MIT licence, see [LICENSE](LICENSE).
+The code is MIT, see [LICENSE](LICENSE). The brand, the design, the written content (manuals, lessons, jobs, Play), the media and the paid material are not MIT: see [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
 
 ### Releasing a new version
 

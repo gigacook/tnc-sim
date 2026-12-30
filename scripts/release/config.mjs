@@ -42,4 +42,6 @@ export const PLACEHOLDER_SHA = '0'.repeat(64);
 export const ZIP_FILES = [
   { from: 'index.html', to: 'tnc-sim.html' }, // the offline single-file simulator
   { from: 'LICENSE', to: 'LICENSE' },
+  { from: 'LICENSE-CONTENT.md', to: 'LICENSE-CONTENT.md' },         // the page inlines lessons and jobs: their terms travel with it
+  { from: 'THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' }, // the bundled libraries' notices (the bundle drops their banners)
 ];
