@@ -3,12 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { htmlLang, LANG_NAMES, LANGS } from '../../web/src/lib/bridge.ts';
+import { PAGE_STRINGS } from '../../web/src/lib/page-strings.ts';
 import { WORK_STRINGS } from '../../web/src/lib/work-strings.ts';
 import { STRINGS, translator } from '../../web/src/play/strings.ts';
+import { TOUCH_STRINGS } from '../../web/src/play/touch-strings.ts';
 
 type Entry = string | ((...a: never[]) => string);
 type Table = Record<string, Entry>;
-const TABLES: Record<string, Record<string, Table>> = { 'play/strings.ts': STRINGS, 'lib/work-strings.ts': WORK_STRINGS };
+const TABLES: Record<string, Record<string, Table>> = { 'play/strings.ts': STRINGS, 'lib/work-strings.ts': WORK_STRINGS, 'lib/page-strings.ts': PAGE_STRINGS, 'play/touch-strings.ts': TOUCH_STRINGS };
 /** what an entry says; the Business status lines are functions of a program name and a version */
 const said = (e: Entry): string => (typeof e === 'function' ? (e as (n: string, v: number) => string)('NAME.H', 7) : e);
 
@@ -43,7 +45,7 @@ for (const [file, tables] of Object.entries(TABLES)) {
     for (const [k, v] of Object.entries(tables.sr)) {
       assert.doesNotMatch(said(v), /[Ѐ-ӿ]/, `${k}: Cyrillic`);
       assert.doesNotMatch(said(v), /[åäöÅÄÖ]/, `${k}: Swedish letters`);
-      assert.doesNotMatch(said(v), /dj|Dj|DJ(?=[aeiou])/, `${k}: đ written as dj`);
+      assert.doesNotMatch(said(v).replace(/odjav/gi, ''), /dj|Dj|DJ(?=[aeiou])/, `${k}: đ written as dj`); // od + java (sign out) is spelled with d and j
     }
     assert.match(Object.values(tables.sr).map(said).join(' '), /[čćšžđ]/, 'diacritics are used');
   });

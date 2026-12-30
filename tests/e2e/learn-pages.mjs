@@ -69,6 +69,7 @@ try {
   c.ok(await page.locator('[data-band]').isVisible(), 'en: titanium (the two sources disagree) shows a band');
   await page.goto(`${site.url}/en/material/brass/`);
   await page.click('a[href*="calc/power/?m=brass"]');
+  await page.waitForLoadState('load'); // the page's script selects it, after the page is drawn
   c.ok((await page.inputValue('#power-material')) === 'brass', 'the material page opens the calculator with its material selected');
   await ctx.close();
 

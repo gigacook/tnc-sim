@@ -31,7 +31,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(play.url + '/play');
   await page.waitForSelector('.land-start', { timeout: 15000 });
-  await page.locator('.land-lang .land-ctl[lang="sr-Latn"]').click();
+  await page.locator('.land-lang button[lang="sr-Latn"]').click();
   await page.locator('.land-start').click();
   const entered = await page.waitForSelector('.shop-canvas', { timeout: 30000 }).then(() => true, () => false);
   c.ok(entered, 'play: START enters the workshop in Serbian');
@@ -57,7 +57,9 @@ try {
   v = await view(page);
   c.ok((await rail()) === 'Stanice' && v.html === 'sr-Latn', 'play: the labels stay Serbian', JSON.stringify(v));
   c.ok(v.stored === 'sr', 'play: tnc.settings.v1 holds "sr" again', JSON.stringify(v));
-  c.ok((await page.locator('.hud-rail > .hud-btn[aria-pressed]').innerText()).trim() === 'Upali zvuk', 'play: the switch itself (sound off) was taken over');
+  await page.locator('.hud-rail .hud-btn', { hasText: 'Računar' }).click();
+  c.ok((await page.locator('.pc [role=switch]', { hasText: 'Zvuk' }).getAttribute('aria-checked')) === 'false', 'play: the switch itself (sound off) was taken over');
+  await page.keyboard.press('Escape');
 
   await page.reload();
   await page.waitForSelector('.land-start', { timeout: 15000 });
@@ -75,12 +77,14 @@ try {
   v = await view(page);
   c.ok((await rail()) === 'Stations' && v.html === 'en' && v.stored === 'en', 'play: English picked inside the simulator is followed', JSON.stringify(v));
   // and Serbian picked in the shell again holds, although the simulator stays English
-  await page.locator('.hud-lang .hud-btn[lang="sr-Latn"]').click();
+  await page.locator('.hud-rail .hud-btn', { hasText: 'Computer' }).click();
+  await page.locator('.pc .choice button[lang="sr-Latn"]').click();
+  await page.keyboard.press('Escape');
   await settle(page);
   await sim.evaluate(() => window.OLD_SIM.userSet('sound', true));
   await settle(page);
   v = await view(page);
-  c.ok((await rail()) === 'Stanice' && v.stored === 'sr' && (await sim.evaluate(() => window.OLD_SIM.lang())) === 'en', 'play: Serbian picked on the rail holds while the simulator stays English', JSON.stringify(v));
+  c.ok((await rail()) === 'Stanice' && v.stored === 'sr' && (await sim.evaluate(() => window.OLD_SIM.lang())) === 'en', 'play: Serbian picked at the computer holds while the simulator stays English', JSON.stringify(v));
   c.ok(errors.length === 0, 'play: no page error', errors.join(' | '));
   await ctx.close();
   await play.close();

@@ -136,7 +136,7 @@ async function program(browser, tag, base) {
   if (!c.ok(up.ok() && made.ok(), `${tag} a signed-in user with a program`, `${up.status()} ${made.status()}`)) return ctx.close();
   const { id } = await made.json(), page = await ctx.newPage();
   await page.goto(`${base}/programs/${id}`);
-  await page.getByRole('button', { name: 'Split' }).click();
+  await page.locator('.ws-head .choice-b:nth-child(2)').click();
   const sim = await simIn(page, '.simframe iframe');
   c.ok(await until(sim, () => /^KEYS/.test(TNC_UI.program.name)), `${tag} program page: the program opens in the simulator`);
   c.ok(await page.evaluate(() => document.activeElement.tagName !== 'IFRAME'), `${tag} program page: the simulator does not take the focus from the page`);
@@ -145,7 +145,7 @@ async function program(browser, tag, base) {
     await rest(sim); await page.locator(sel).click(); const b = await state(sim); await page.keyboard.type('s 3r'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150); const a = await state(sim);
     c.ok(JSON.stringify(a) === JSON.stringify(b) && (await read()).includes('s 3r'), `${tag} program page: typing in ${name} stays there, the simulator does not move`, JSON.stringify([b, a]));
   };
-  await keep('the comment field', 'input.msg', () => page.inputValue('input.msg'));
+  c.ok((await page.locator('.workspace input').count()) === 0, `${tag} program page: beside the simulator the editor is the only place to type (the note for a version is with the versions)`);
   await keep('the text editor', '.cm-content', () => page.locator('.cm-content').innerText());
   await ctx.close();
 }

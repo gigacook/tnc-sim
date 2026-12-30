@@ -99,7 +99,7 @@
   A.states = () => {
     const out = [], ATTR = ['aria-pressed', 'aria-checked', 'aria-selected'];
     const look = (e) => { const c = getComputedStyle(e), b = getComputedStyle(e, '::before'), a = getComputedStyle(e, '::after');
-      return { c: A.rgba(c.color), bg: A.bg(e), bd: A.rgba(c.borderBottomColor), shape: [c.fontWeight, c.textDecorationLine, c.borderTopWidth, c.borderBottomWidth, c.borderBottomStyle, c.outlineStyle, c.boxShadow.replace(/(rgba?|color|oklab|lab)\([^)]*\)/g, '').trim(), b.content, a.content].join('|') }; };
+      return { c: A.rgba(c.color), bg: A.bg(e), bd: A.rgba(c.borderBottomColor), shape: [c.fontWeight, c.textDecorationLine, c.borderTopWidth, c.borderBottomWidth, c.borderBottomStyle, c.outlineStyle, e.matches('[role=switch]') && e.querySelector('i') ? getComputedStyle(e.querySelector('i'), '::before').left : '', /* the knob of a switch: its place is its shape */ c.boxShadow.replace(/(rgba?|color|oklab|lab)\([^)]*\)/g, '').trim(), b.content, a.content].join('|') }; };
     for (const at of ATTR) for (const on of document.querySelectorAll(`[${at}="true"]`)) {
       if (!A.vis(on)) continue;
       const box = on.closest('[role=tablist],[role=radiogroup],[role=group],fieldset,.tp-row,.seg') || on.parentElement;

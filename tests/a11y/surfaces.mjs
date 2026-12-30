@@ -17,8 +17,8 @@ const NONE = async () => {};
 const both = ['desktop', 'phone'], phone = ['phone'];
 const key = (...ks) => async (p) => { for (const k of ks) { await p.keyboard.press(k); await settle(p, 60); } };
 const click = (...ss) => async (p) => { for (const s of ss) { await p.locator(s).first().click(); await settle(p, 120); } };
-/** pressed with the keyboard: a browser gives a clicked button no focus on every system, and the focus has to come back to it */
-const enter = (sel) => async (p) => { await p.locator(sel).first().focus(); await p.keyboard.press('Enter'); await settle(p, 150); };
+/** pressed with the keyboard (with a finger where standard.mjs says so: page.byFinger): a browser gives a clicked button no focus on every system, and the focus has to come back to it */
+const enter = (sel) => async (p) => { if (p.byFinger) { await p.locator(sel).first().tap(); await settle(p, 150); return; } await p.locator(sel).first().focus(); await p.keyboard.press('Enter'); await settle(p, 150); };
 /** a control of the header: on a phone it is in the drawer behind MENU */
 const header = (sel, ...then) => async (p) => { if (!(await p.locator(sel).isVisible())) await enter('#b-menu')(p); await enter(sel)(p); await click(...then)(p); };
 const api = (fn, arg) => async (p) => { await p.evaluate(fn, arg); await settle(p, 200); };
@@ -100,31 +100,31 @@ export const SIM = [
 ];
 
 /* ---------- the web app behind tnc-server ---------- */
-const app = (id, title, path, go, o = {}) => ({ id: 'app.' + id, app: 'app', title, path, go: go ?? NONE, views: both, page: true, langs: ['en'], ...o });
-const tab = (name) => click(`.ws-side .tabs button:has-text("${name}")`);
+const app = (id, title, path, go, o = {}) => ({ id: 'app.' + id, app: 'app', title, path, go: go ?? NONE, views: both, page: true, ...o });
+const tab = (name) => click(`#program-panel-${name}`);
 export const APP = [
-  app('work', '/work: the machine', '/work', null, { langs: null, ready: '.work-menu-toggle', signedOut: true, covers: ['/work', '/simulator', '/', '*'] }),
-  app('work-menu', '/work: the menu', '/work', click('.work-menu-toggle'), { langs: null, ready: '.work-menu-toggle' }),
+  app('work', '/work: the machine', '/work', null, { ready: '.work-menu-toggle', signedOut: true, covers: ['/work', '/simulator', '/', '*'] }),
+  app('work-menu', '/work: the menu', '/work', click('.work-menu-toggle'), { ready: '.work-menu-toggle' }),
   app('sign-in', 'Sign in', '/library', null, { ready: 'form.auth', signedOut: true }),
   app('sign-up', 'Create an account', '/library', click('form.auth button.link'), { ready: 'form.auth', signedOut: true }),
   app('library', 'The library', '/library', null, { ready: 'table.programs', covers: ['library'] }),
   app('library-trash', 'The trash', '/library?trash=1', null, { ready: 'table.programs' }),
   app('program', 'A program: editor and simulator', (s) => `/programs/${s.program}`, null, { ready: '.cm-content', covers: ['programs/:id'] }),
-  app('program-versions', 'A program: versions', (s) => `/programs/${s.program}`, tab('Versions'), { ready: '.cm-content' }),
-  app('program-share', 'A program: share', (s) => `/programs/${s.program}`, tab('Share'), { ready: '.cm-content' }),
-  app('program-info', 'A program: details', (s) => `/programs/${s.program}`, tab('Details'), { ready: '.cm-content' }),
+  app('program-versions', 'A program: versions', (s) => `/programs/${s.program}`, tab('versions'), { ready: '.cm-content' }),
+  app('program-share', 'A program: share', (s) => `/programs/${s.program}`, tab('share'), { ready: '.cm-content' }),
+  app('program-info', 'A program: details', (s) => `/programs/${s.program}`, tab('details'), { ready: '.cm-content' }),
   app('program-errors', 'A program with an error: the list of faults', (s) => `/programs/${s.broken}`, null, { ready: '.cm-lintRange' }),
-  app('tables', 'The tool tables', '/tools', click('button.link:has-text("built-in")'), { ready: 'table.tools', covers: ['tools'] }),
+  app('tables', 'The tool tables', '/tools', click('.page button.link[aria-expanded]'), { ready: 'table.tools', covers: ['tools'] }),
   app('account', 'The account', '/account', null, { ready: 'section.card', covers: ['account'] }),
   app('admin', 'Users', '/admin', null, { ready: 'table,section', covers: ['admin'] }),
   app('share', 'A shared program', (s) => `/s/${s.share}`, null, { ready: '.cm-content', signedOut: true, covers: ['/s/:token'] }),
-  app('konto', '/konto: the account kit', '/konto', null, { langs: null, ready: '.kit-account-main h1', signedOut: true, covers: ['/konto'] }),
-  { ...app('sim-ai', 'New program: AI, with a server', '/sim/', header('#b-new', '#new-t-ai'), { langs: null, ready: '#plist .blk', covers: [] }), page: false, opener: '#b-new' },
+  app('konto', '/konto: the account kit', '/konto', null, { ready: '.kit-account-main h1', signedOut: true, covers: ['/konto'] }),
+  { ...app('sim-ai', 'New program: AI, with a server', '/sim/', header('#b-new', '#new-t-ai'), { ready: '#plist .blk', covers: [] }), page: false, opener: '#b-new' },
 ];
 
 /* ---------- the Play edition (static, no server) ---------- */
 const play = (id, title, go, o = {}) => ({ id: 'play.' + id, app: 'play', title, path: '/play', go, views: both, page: true, ready: '.land-start', ...o });
-const inside = (...then) => seq(async (p) => { await p.locator('.land-start').click(); await p.waitForSelector('.ob', { timeout: 90000 }); await p.keyboard.press('Escape'); await p.waitForSelector('.ob', { state: 'detached' }); await settle(p, 400); }, ...then);
+const inside = (...then) => seq(async (p) => { await p.locator('.land-start').click(); await p.waitForSelector('.ob', { timeout: 90000 }); if (p.byFinger) await p.tap('.ob .pp-x'); else await p.keyboard.press('Escape'); await p.waitForSelector('.ob', { state: 'detached' }); await settle(p, 400); }, ...then);
 const rail = (n) => enter(`.hud-rail .hud-btn >> nth=${n}`);
 export const PLAY = [
   play('landing', 'The landing', NONE, { covers: ['/play'] }),

@@ -39,7 +39,7 @@ try {
         cls: el.className,
         text: (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' '),
         ring: el.matches(':focus-visible') && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2,
-        group: el.closest('fieldset')?.querySelector('legend')?.textContent.trim() ?? '',
+        group: el.closest('fieldset')?.querySelector('.choice-label')?.textContent.trim() ?? '',
         pressed: el.getAttribute('aria-pressed'),
         inList: el.closest('li')?.querySelector('h3')?.textContent.trim() ?? '',
       };
@@ -123,7 +123,7 @@ try {
   c.ok(n > 0 && n <= 6 && f.ring, `Tab reaches "Dator" (${n} presses), with a focus ring`, JSON.stringify(f));
   await press('Enter');
   await page.waitForSelector('.pc');
-  const motionLegend = await page.evaluate(() => document.querySelectorAll('.pc .seg')[2].querySelector('legend').textContent.trim());
+  const motionLegend = await page.evaluate(() => document.querySelectorAll('.pc .choice')[2].querySelector('.choice-label').textContent.trim());
   n = await tabTo(page, (x) => x.group === motionLegend && x.pressed === 'false');
   f = await focused(page);
   c.ok(n > 0 && f.ring, `Tab reaches the setting "${motionLegend}: ${f.text}" (${n} presses), with a focus ring`, JSON.stringify(f));
@@ -139,6 +139,10 @@ try {
     if (!(await page.evaluate(() => !!document.activeElement.closest('[role="dialog"]')))) stayed = false;
   }
   c.ok(stayed, 'Tab goes round inside the computer panel and never leaves it (45 presses)');
+  if (await page.locator('.help-tip:popover-open').count()) {
+    await press('Escape');
+    c.ok((await page.locator('.help-tip:popover-open').count()) === 0 && (await page.locator('.pc').count()) === 1, 'Esc on an open explanation closes the explanation, not the panel');
+  }
   await press('Escape');
   f = await focused(page);
   c.ok((await page.locator('.pc').count()) === 0 && f.text === 'Dator' && f.ring, 'Esc closes the panel and the focus is back on "Dator"', JSON.stringify(f));

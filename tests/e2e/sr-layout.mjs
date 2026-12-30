@@ -59,10 +59,10 @@ try {
 
     await page.goto(server.url + '/play');
     await page.waitForSelector('.land-start', { timeout: 15000 });
-    await page.locator('.land-lang .land-ctl[lang="sr-Latn"]').click();
+    await page.locator('.land-lang button[lang="sr-Latn"]').click();
     c.ok((await page.locator('.land-hero h1').innerText()).includes('ŠPON'), `${size} landing: Srpski is chosen with the switch`);
-    const langs = await page.locator('.land-lang .land-ctl').evaluateAll((bs) => bs.map((b) => b.innerText.trim()));
-    c.ok(langs.join(' ') === (w > 760 ? 'Svenska English Srpski' : 'SV EN SR'), `${size} landing: the switch offers the three languages (${langs.join(' / ')})`);
+    const langs = await page.locator('.land-lang button').evaluateAll((bs) => bs.map((b) => b.innerText.trim()));
+    c.ok(langs.join(' ') === 'SV EN SR', `${size} landing: the switch offers the three languages (${langs.join(' / ')})`);
     const start = await page.locator('.land-start').boundingBox();
     c.ok(start && start.y + start.height <= h, `${size} landing: START is on the first screen`, JSON.stringify(start));
     await look('landing');
@@ -92,7 +92,7 @@ try {
 
     await page.locator('.hud-rail .hud-btn', { hasText: 'Računar' }).click();
     await page.waitForSelector('.pc');
-    c.ok((await page.locator('.pc .seg').first().locator('button').allInnerTexts()).join(' ') === 'Svenska English Srpski', `${size} computer: the language setting offers Svenska / English / Srpski`);
+    c.ok((await page.locator('.pc .choice').first().locator('button').allInnerTexts()).join(' ') === 'Svenska English Srpski', `${size} computer: the language setting offers Svenska / English / Srpski`);
     await look('computer');
     await page.keyboard.press('Escape');
 

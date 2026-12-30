@@ -102,10 +102,10 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(server.url + '/play');
     await page.waitForSelector('.land-start', { timeout: WAIT });
-    const offered = await page.locator('.land-lang .land-ctl').allInnerTexts();
-    c.ok(offered.map((x) => x.trim()).join(' / ') === 'Svenska / English / Srpski', 'landing: the switch offers Svenska / English / Srpski', offered.join(' / '));
+    const offered = await page.locator('.land-lang button').evaluateAll((bs) => bs.map((b) => `${b.innerText.trim()} ${b.getAttribute('aria-label')}`));
+    c.ok(offered.map((x) => x.trim()).join(' / ') === 'SV Svenska / EN English / SR Srpski', 'landing: the switch offers SV, EN and SR, named Svenska / English / Srpski', offered.join(' / '));
     const before = await page.locator('.land-hero').innerText();
-    await page.locator('.land-lang .land-ctl[lang="sr-Latn"]').click();
+    await page.locator('.land-lang button[lang="sr-Latn"]').click();
     const hero = await page.locator('.land-hero').innerText();
     c.ok(hero !== before && hero.includes('ŠPON') && hero.includes('EMULZIJA') && /Dve mašine/.test(hero), 'Srpski: the landing copy changes to Serbian', hero.replace(/\s+/g, ' '));
     c.ok((await page.locator('.land-cells').innerText()).includes('Stara glodalica u ćošku') && (await page.locator('.land-foot').innerText()).includes('Simulator za obuku'), 'Srpski: the cells and the note change too');
@@ -114,7 +114,7 @@ try {
 
     await page.reload();
     await page.waitForSelector('.land-start', { timeout: WAIT });
-    c.ok((await page.locator('.land-hero h1').innerText()).includes('ŠPON') && (await page.locator('.land-lang .land-ctl[aria-pressed="true"]').getAttribute('lang')) === 'sr-Latn' && (await htmlLang(page)) === 'sr-Latn', 'Srpski survives a reload of the landing');
+    c.ok((await page.locator('.land-hero h1').innerText()).includes('ŠPON') && (await page.locator('.land-lang button[aria-pressed="true"]').getAttribute('lang')) === 'sr-Latn' && (await htmlLang(page)) === 'sr-Latn', 'Srpski survives a reload of the landing');
     c.ok((await page.evaluate(() => document.activeElement?.className)) === 'land-start', 'Srpski: START has the focus after the reload');
     await page.keyboard.press('Enter');
     await page.waitForSelector('.shop-canvas', { timeout: 30000 });
@@ -122,8 +122,8 @@ try {
     c.ok(/dobro došli u 5511/i.test(await page.locator('.ob h2').innerText().catch(() => '')), 'Srpski: the introduction is in Serbian');
     await page.keyboard.press('Escape');
     const rail = async () => (await page.locator('.hud-rail > .hud-btn').allInnerTexts()).map((x) => x.trim()).join(' | ');
-    c.ok((await rail()) === 'Stanice | Pogled | Računar | Pomoć | Ugasi zvuk', 'Srpski: the workshop rail is in Serbian', await rail());
-    c.ok((await page.locator('.hud-lang .hud-btn').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')).join(' / '))) === 'Svenska / English / Srpski', 'workshop: the rail switch offers Svenska / English / Srpski');
+    c.ok((await rail()) === 'Stanice | Pogled | Računar | Pomoć', 'Srpski: the workshop rail is in Serbian, and holds no setting', await rail());
+    c.ok((await page.locator('.hud-rail [aria-pressed], .hud-rail fieldset').count()) === 0, 'workshop: language and sound are set in one place, the computer');
     c.ok((await page.locator('.hud-state').first().innerText()) === 'SPREMNA', 'Srpski: the machine state in the HUD is in Serbian');
 
     // the simulator: whether it speaks Serbian yet or falls back, the shell keeps the language the user chose
@@ -141,7 +141,7 @@ try {
     // slow machine, so wait for the store to say "sr" again (a shell that took "sv" over never does and fails here)
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('tnc.settings.v1') || '{}').lang === 'sr', null, { timeout: WAIT }).catch(() => {});
     await page.waitForTimeout(600);
-    c.ok((await rail()) === 'Stanice | Pogled | Računar | Pomoć | Ugasi zvuk' && (await htmlLang(page)) === 'sr-Latn', 'Srpski stays on screen after the simulator booted and saved the shared settings', await rail());
+    c.ok((await rail()) === 'Stanice | Pogled | Računar | Pomoć' && (await htmlLang(page)) === 'sr-Latn', 'Srpski stays on screen after the simulator booted and saved the shared settings', await rail());
     c.ok((await stored(page)) === 'sr', 'Srpski is still what tnc.settings.v1 holds after the simulator saved it', await stored(page));
 
     // the game works in Serbian: the list, an interlock (its reason goes to the simulator as text) and a refusal
@@ -164,7 +164,7 @@ try {
     c.ok(/Treba ti ključ/.test(await page.locator('.pp-live').innerText()), 'Srpski: a refusal gives its reason in Serbian', await page.locator('.pp-live').innerText());
     await page.keyboard.press('Escape');
     await page.locator('.hud-rail .hud-btn', { hasText: 'Računar' }).click();
-    c.ok((await page.locator('.pc .seg').first().locator('button').allInnerTexts()).join(' / ') === 'Svenska / English / Srpski' && (await page.locator('.pc .seg').first().locator('[aria-pressed="true"]').innerText()) === 'Srpski', 'computer: the language setting offers Svenska / English / Srpski, Srpski chosen');
+    c.ok((await page.locator('.pc .choice').first().locator('button').allInnerTexts()).join(' / ') === 'Svenska / English / Srpski' && (await page.locator('.pc .choice').first().locator('[aria-pressed="true"]').innerText()) === 'Srpski', 'computer: the language setting offers Svenska / English / Srpski, Srpski chosen');
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.__tncPlay.visit('office'));
     await page.waitForSelector('.npc', { timeout: WAIT }).catch(() => {});
@@ -177,8 +177,10 @@ try {
     await page.keyboard.press('Enter');
     await page.waitForSelector('.shop-canvas', { timeout: 30000 });
     c.ok((await page.locator('.ob').count()) === 0 && (await rail()).startsWith('Stanice'), 'Srpski: START enters the workshop again, straight to the floor');
-    await page.locator('.hud-lang .hud-btn[lang="sv"]').click();
-    c.ok((await rail()).startsWith('Stationer') && (await htmlLang(page)) === 'sv' && (await stored(page)) === 'sv', 'and back to Svenska from the workshop rail', await rail());
+    await page.locator('.hud-rail .hud-btn', { hasText: 'Računar' }).click();
+    await page.locator('.pc .choice button[lang="sv"]').click();
+    await page.keyboard.press('Escape');
+    c.ok((await rail()).startsWith('Stationer') && (await htmlLang(page)) === 'sv' && (await stored(page)) === 'sv', 'and back to Svenska from the computer', await rail());
     const sim2 = await (await page.waitForSelector('.shop-sim iframe', { state: 'attached' })).contentFrame();
     await sim2.waitForFunction(() => window.TNC_UI?.lang === 'sv' && document.querySelector('#b-insp [data-i18n="btn.insp"]')?.textContent.trim() === 'Inspektör', null, { timeout: 45000 }).catch(() => {});
     labels = await sim2.evaluate(() => ({ lang: window.TNC_UI?.lang, insp: document.querySelector('#b-insp [data-i18n="btn.insp"]')?.textContent.trim() }));
@@ -200,10 +202,10 @@ try {
   c.ok((await page.evaluate(() => document.activeElement?.className)) === 'land-start', 'landing: START has the focus as soon as the page is there');
   c.ok((await page.evaluate(() => document.documentElement.lang)) === 'sv', 'landing: Swedish by default');
   c.ok((await page.locator('iframe').count()) === 0, 'landing: the simulator is not loaded before START');
-  await page.locator('.land-lang .land-ctl[lang="en"]').click();
+  await page.locator('.land-lang button[lang="en"]').click();
   c.ok((await page.locator('.land-hero h1').innerText()).includes('CHIPS'), 'landing: the language switch changes the copy');
   c.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('tnc.settings.v1'))).lang === 'en', 'landing: the language is stored in tnc.settings.v1');
-  await page.locator('.land-lang .land-ctl[lang="sv"]').click();
+  await page.locator('.land-lang button[lang="sv"]').click();
   await page.locator('.land-start').focus();
   await page.keyboard.press('Enter');
   await page.waitForSelector('.shop-canvas', { timeout: 30000 });
@@ -219,7 +221,8 @@ try {
   const playPrefs = async () => JSON.parse(await page.evaluate(() => localStorage.getItem('tnc.edition.play.v1')));
   async function mayInterrupt(who, on) {
     if (!(await page.locator('.pc').count())) await page.locator('.hud-rail .hud-btn', { hasText: 'Dator' }).click();
-    await page.locator('.pc .seg', { has: page.locator('legend', { hasText: who }) }).locator('button', { hasText: on ? /^På$/ : /^Av$/ }).click();
+    const sw = page.locator('.pc [role=switch]', { hasText: who });
+    if ((await sw.getAttribute('aria-checked')) !== String(on)) await sw.click();
   }
   await mayInterrupt('Chefen får avbryta', false);
   await mayInterrupt('Kontoret får avbryta', false);
@@ -469,7 +472,7 @@ try {
   await page.screenshot({ path: join(out, 'e2e-333.png') });
   const pairs = [];
   for (let i = 0; i < 4; i++) {
-    await page.locator('.cmp-tabs [role="tab"]').nth(i).click();
+    await page.locator('.cmp [role="tab"]').nth(i).click();
     await page.waitForFunction(() => [...document.querySelectorAll('.cmp-pane img')].every((im) => im.complete), null, { timeout: WAIT }).catch(() => {});
     pairs.push(await page.evaluate(() => [...document.querySelectorAll('.cmp-pane img')].map((im) => im.naturalWidth).join('+') + (document.querySelector('.cmp-range') ? '' : ' no slider')));
   }
@@ -586,7 +589,7 @@ try {
   c.ok(lay.coarse && lay.display !== 'none' && lay.pad && lay.pad.w >= 44 && lay.pad.h >= 44 && lay.knob.w >= 44 && lay.knob.h >= 44, 'touch (pointer: coarse): the thumb pad is shown, pad and knob at least 44 x 44 px', JSON.stringify({ coarse: lay.coarse, pad: lay.pad, knob: lay.knob }));
   c.ok(lay.pad && lay.pad.x >= 0 && lay.pad.y >= 0 && lay.pad.x + lay.pad.w <= 390 && lay.pad.y + lay.pad.h <= 844, 'touch: the pad is inside the 390 x 844 screen');
   const covered = lay.pad ? lay.others.filter((o) => hits(lay.pad, o)).map((o) => o.what) : ['no pad'];
-  c.ok(covered.length === 0 && lay.others.length >= 8, 'touch: the pad covers neither the station list button nor any other HUD control', covered.join(' | '));
+  c.ok(covered.length === 0 && lay.others.length >= 5, 'touch: the pad covers neither the station list button nor any other HUD control', covered.join(' | '));
   const stationBtn = await ph.evaluate(() => { const b = document.querySelector('.hud-rail .hud-btn'); const r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; });
   c.ok(stationBtn, 'touch: the station list button is the topmost thing where it is drawn');
 
