@@ -990,7 +990,7 @@ function skRows(){ if(S.wiz) return wizSK(); if(S.editing) return lineSK(); if(S
 /* soft keys: the same look and the same behaviour everywhere; NC START green, NC STOP red; a path row when nested */
 const SKKEY={ed:'E',ins:'I',del:'DEL',undo:'CTRL Z',redo:'CTRL Y',rawt:'TAB',tt:'T',mgt:'M',focus:'F',flow:'V',start:'SPACE',stop:'ESC',reset:'R',
   v3:'G',vt:'G',vf:'G',vs:'G',ovrd:'−',ovru:'+',skip:'/',cycldef:'Y','w:TOOLCALL':'W',apprdep:'A','w:Q':'Q',load:'CTRL O',save:'CTRL S',new:'N',mdel:'DEL',restore:'R',end:'ESC',
-  ttend:'ESC',pickend:'ESC',wend:'END',wcancel:'ESC',wskip:'⇧ ENTER',wok:'ENTER',wsign:'− / +',wact:'#',wce:'DELETE',redlg:'F2',edok:'ENTER',edesc:'ESC',wtext:'F2'};
+  ttend:'ESC',pickend:'END',wend:'END',wcancel:'ESC',wskip:'⇧ ENTER',wok:'ENTER',wsign:'− / +',wact:'#',wce:'DELETE',redlg:'F2',edok:'ENTER',edesc:'ESC',wtext:'F2'};
 function skKey(a){ if(a==='step') return S.mode==='single'?'SPACE / S':'S'; if(a.startsWith('wa:')) return 'XYZ'.includes(a.slice(3))?'':a.slice(3); return SKKEY[a]||''; }
 function skClass(a){ const on=(a==='polar'&&S.polarArm)||(a==='rawt'&&S.raw)||(a==='flow'&&S.flowView)||(a==='tt'&&S.tt)||(a==='mgt'&&S.mgt)||(a==='skip'&&skipOn()), wide=a==='skip'?' wide':'';
   return wide+((a==='start'||(a==='step'&&S.mode==='single'))?' go':(a==='stop'?' stop':(on?' on':''))); }
@@ -1131,7 +1131,8 @@ function insertBlock(){ const ls=lines(); let i=srcLine(S.cursor); if(/^\s*(\d+\
 function deleteBlock(){ const ls=lines(); if(ls.length<=1) return; const i=srcLine(S.cursor), n=nOf(S.cursor);
   ls.splice(i,1); edit(ls.join('\n'),S.cursor,'BLOCK '+n+' DELETED — CTRL+Z TO UNDO'); }
 function copyBlock(){ const ls=lines(), i=srcLine(S.cursor); ls.splice(i+1,0,ls[i]); edit(ls.join('\n'),S.cursor+1,'BLOCK COPIED'); }
-dlgIn.addEventListener('keydown',e=>{ if(S.wiz){ if(wizKey(e)) e.preventDefault(); e.stopPropagation(); return; }
+dlgIn.addEventListener('keydown',e=>{ if(/^[so]$/.test(cmdKey(e))) return;   // CTRL+S, CTRL+O: the handler of the whole page
+  if(S.wiz){ if(wizKey(e)) e.preventDefault(); e.stopPropagation(); return; }
   if(S.editing&&(e.key==='Tab'||(e.key==='ArrowRight'&&dlgIn.selectionStart===dlgIn.value.length))&&ghostEl&&ghostEl.dataset.full){ e.preventDefault(); ghostAccept(); e.stopPropagation(); return; }
   if(S.editing&&e.key==='F2'){ e.preventDefault(); e.stopPropagation(); reopenBlock(); return; }
   if(e.key==='Enter'){ e.preventDefault(); endEdit(true); }
@@ -1141,10 +1142,7 @@ function toggleRaw(){
   renderSK(); if(S.raw){ raw.value=S.text; raw.focus(); say('RAW TEXT — TAB TO RETURN'); }
   else { if(raw.value!==S.text) edit(raw.value,S.cursor,'PROGRAM RE-COMPILED'); try{ crt.focus({preventScroll:true}); }catch{} }   // focus stays in the program, TAB goes on from there
 }
-raw.addEventListener('keydown',e=>{
-  if(e.key==='Tab'){ e.preventDefault(); toggleRaw(); }
-  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); toggleRaw(); saveH(); }
-  e.stopPropagation(); });
+raw.addEventListener('keydown',e=>{ if(e.key==='Tab'){ e.preventDefault(); e.stopPropagation(); toggleRaw(); } });
 
 /* ================= programs: open / new / delete / restore / save / load ================= */
 function uniqueName(base){
@@ -1288,7 +1286,7 @@ $('proj').addEventListener('click',e=>{
 $('b-proj-new').onclick=()=>{ const inp=$('proj-name'), name=inp.value.trim()||('PROJECT '+(S.projects.length+1));
   const p={id:Date.now().toString(36),name:name.slice(0,40),created:new Date().toISOString(),pgms:[]};
   S.projects.push(p); S.active=p.id; inp.value=''; GCDraft.clear(inp); persist(); renderProjects(); say('PROJECT "'+p.name+'" ACTIVE'); };
-$('proj-name').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('b-proj-new').click(); } e.stopPropagation(); });
+$('proj-name').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('b-proj-new').click(); } });
 $('b-proj-add').onclick=()=>addToProject(S.pgm);
 function addToProject(name){
   const p=S.projects.find(p=>p.id===S.active); if(!p){ say('CREATE A PROJECT FIRST'); return; }
@@ -1382,7 +1380,7 @@ function closeModal(keep){ if(!openModalEl) return; openModalEl.hidden=true; ope
 function setInert(on){ ['.app','#scrim'].forEach(q=>{ const el=document.querySelector(q); if(el) el.inert=on; }); }
 function restoreFocus(el){ if(!el||el===document.body) return;
   const ok=el.isConnected&&(el.checkVisibility?el.checkVisibility({visibilityProperty:true}):el.offsetParent!==null)&&!el.closest('[inert]');
-  const t=ok?el:(isPhone()&&$('b-menu').offsetParent?$('b-menu'):null); if(t) try{ t.focus({preventScroll:true}); }catch(e){} }
+  const t=ok?el:(isPhone()&&$('b-menu').offsetParent?$('b-menu'):null), c=clicked.has(t); if(t) try{ t.focus({preventScroll:true}); if(c) clicked.add(t); }catch(e){} }
 /* Tab stays inside an open modal (WAI-ARIA dialog pattern) */
 document.addEventListener('keydown',e=>{ if(e.key!=='Tab'||!openModalEl) return;
   const card=openModalEl.querySelector('.mcard')||openModalEl;
@@ -1495,7 +1493,7 @@ function wireToolTable(root,rerender){
     else if(k==='import') loadFromDisk();
     else if(k==='export'&&window.TNC_PROFILE) download('TOOL_TNC'+S.machine+'.T',new Blob([TNC_PROFILE.toolT(mtools())],{type:'text/plain'}),'TOOL-TABLES'); }; });
   const tb=root.querySelector('.ttab'); if(!tb) return;
-  tb.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') e.target.blur(); });
+  tb.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('input')) e.target.blur(); });
   tb.addEventListener('change',e=>{ const inp=e.target.closest('input'); if(!inp) return; const tr=inp.closest('tr'), t=+tr.dataset.t;
     const cur=mtools().find(x=>x.t===t); if(!cur){ GCDraft.clear(inp); return; } const v=inp.dataset.k==='name'?inp.value.trim().toUpperCase().slice(0,16)||('T'+t):parseFloat(String(inp.value).replace(',','.'));
     if(inp.dataset.k!=='name'&&!isFinite(v)){ GCDraft.clear(inp); say('NOT A NUMBER'); rerender(); return; }
@@ -1714,7 +1712,6 @@ function refOptions(){
   const sel=$('ref-sel'), cur=S.ref||'keys'; sel.innerHTML=o.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join(''); sel.value=o.some(x=>x[0]===cur)?cur:'keys';
 }
 $('ref-sel').addEventListener('change',()=>{ S.ref=$('ref-sel').value; renderRef(); writePrefs(); });
-$('ref-sel').addEventListener('keydown',e=>e.stopPropagation());
 function renderRef(){
   refOptions(); const v=$('ref-sel').value, b=$('ref-body'), Ls=lessonsOf();
   if(v==='keys') b.innerHTML='<table>'+KEYS.map(([k,d])=>`<tr><td class="k">${esc(X(k))}</td><td>${esc(X(d))}</td></tr>`).join('')+'</table>';
@@ -1815,27 +1812,60 @@ const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],[
   ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],['/','Block skip ON / OFF: leave out the blocks marked / (TEST, SINGLE-BLOCK, FULL-RUN)'],
   ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder: shown · hidden · outline (always)'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
 
+/* ---- who gets a key: decided here, for the whole page ----
+   Text entry (a text field, an open list, the raw text, the block line) keeps every key.
+   A control reached with the KEYBOARD (TAB, a screen reader, a script) keeps the keys it works with: SPACE / ENTER on a
+   button, the arrows on a slider or a list. A control that was only CLICKED keeps none: the browser leaves the focus on it, and SPACE
+   would press RESET again and an arrow would change the operating mode. Every other key is a shortcut, wherever the focus is. */
+const clicked=new WeakSet(); let ptrDown=false, lastFocus=null;
+addEventListener('pointerdown',e=>{ ptrDown=true; const c=e.target.closest?.('button,input,select,textarea,summary,a[href],[tabindex]'); if(c) clicked.add(c); },true);
+for(const ev of ['pointerup','pointercancel','keydown']) addEventListener(ev,()=>{ ptrDown=false; },true);
+addEventListener('click',e=>{ if(e.detail&&document.activeElement) clicked.add(document.activeElement); });   // a click that redrew its own button (radio groups)
+addEventListener('focusout',()=>{ if(document.hasFocus()) lastFocus=null; },true);
+addEventListener('focusin',e=>{ if(!ptrDown&&e.target!==lastFocus) clicked.delete(e.target); lastFocus=e.target; },true);   // the same control again = the window came back to the front
+/* in a dialog (and in the first-run setup) the focused control always keeps its keys */
+function onlyClicked(el){ return clicked.has(el)&&!openModalEl&&!drawerOpen()&&!$('setup').contains(el); }
+function listOpen(el){ try{ return el.matches('select:open'); }catch{ return false; } }          // a browser without :open: a list counts as closed
+function typesText(el){ return el.isContentEditable||el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!/^(range|checkbox|radio|button|submit|reset|image|color|file)$/.test(el.type))||listOpen(el); }
+function keepsKey(el,k){ if(onlyClicked(el)) return false;
+  const press=k==='Enter'||k===' ', move=/^(Arrow|Page)|^(Home|End)$/.test(k);
+  if(el.matches('select')) return press||move||k==='F4';
+  if(el.matches('input[type=range]')) return move;
+  if(el.matches('input[type=radio]')) return k===' '||/^Arrow/.test(k);
+  if(el.matches('input[type=checkbox]')) return k===' ';
+  return press&&el.matches('button,a[href],summary,input,[role=button]'); }        // tabs and radio groups take their arrows in their own handlers
+/* The key by its cap, not by its place: + - , / # sit elsewhere on a Swedish or Serbian keyboard, and Y and Z change places on a Serbian one.
+   A layout that types no Latin letters (Serbian Cyrillic) gives the letter printed next to its own: с = S, з = Z, ѕ = Y. */
+function capKey(e){ const k=e.key||'', c=/^Key([A-Z])$/.exec(e.code||'');
+  if(!c||k.length!==1||!/\p{L}/u.test(k)||/\p{Script=Latin}/u.test(k)) return k;
+  return /ѕ/i.test(k)?'y':(/з/i.test(k)&&c[1]==='Y')?'z':c[1].toLowerCase(); }
+const cmdKey=e=>(e.ctrlKey||e.metaKey)&&!e.altKey?capKey(e).toLowerCase():'';                  // AltGr reports CTRL+ALT on Windows: never a command
+/* a key handed in by the page around the simulator (bridge.js tnc:key) types nothing by itself */
+function typeKey(e,k){ if(e.isTrusted||k.length!==1||e.ctrlKey||e.metaKey||e.altKey) return;
+  dlgIn.setRangeText(k,dlgIn.selectionStart,dlgIn.selectionEnd,'end'); ghostUpdate(); }
+
 const VIEWS=['3D','TOP','FRONT','SIDE'];
 addEventListener('keydown',e=>{
-  const k=e.key, mod=e.ctrlKey||e.metaKey;
+  const k=capKey(e), cmd=cmdKey(e), t=e.target.closest&&!e.target.closest('[hidden]')?e.target:document.body;   // a field of a closed dialog has the focus until the next frame
   if(openModalEl){ if(k==='Escape'){ e.preventDefault(); closeModal(); } return; }
   if(drawerOpen()){ if(k==='Escape'){ e.preventDefault(); closeDrawer(); } return; }
-  if(!$('setup').hidden&&(k==='Escape'||$('setup').contains(e.target))){ if(k==='Escape'){ e.preventDefault(); setupClose(); } return; }
-  if(e.target.closest&&e.target.closest('[role=tablist]')&&/^(Arrow|Home$|End$)/.test(k)) return;
-  if((k==='Enter'||k===' ')&&e.target.matches&&e.target.matches('button:focus-visible,a:focus-visible,summary:focus-visible,[role=tab]:focus-visible')) return;
-  if(mod&&k.toLowerCase()==='s'){ e.preventDefault(); saveH(); return; }
-  if(mod&&k.toLowerCase()==='o'){ e.preventDefault(); loadFromDisk(); return; }
-  if(S.wiz){ if(e.target!==dlgIn) dlgIn.focus(); if(wizKey(e)) e.preventDefault(); return; }
+  if(!$('setup').hidden&&k==='Escape'){ e.preventDefault(); setupClose(); return; }
+  if(cmd==='s'||cmd==='o'){ e.preventDefault(); if(S.editing) endEdit(true); if(S.raw) toggleRaw(); cmd==='s'?saveH():loadFromDisk(); return; }   // what is typed goes along
+  const own=(typesText(t)&&t!==dlgIn)||keepsKey(t,k), esc=k==='Escape'&&!listOpen(t);
+  if(S.tt&&!S.pick&&(esc||(k==='End'&&!own))){ e.preventDefault(); if(mgtEl.contains(t)) t.blur(); closeTT(); return; }   // as its END key: a value on the way is stored
+  if(own){ if(esc){ if(t.tagName==='INPUT') t.blur(); stop(); } return; }      // ESC leaves the field and is NC STOP everywhere
+  if(S.wiz){ dlgIn.focus(); if(wizKey(e)) e.preventDefault(); else typeKey(e,k); return; }
+  if(S.pick&&k==='End'){ e.preventDefault(); act('pickend'); return; }
   if(S.pick&&k==='Escape'){ e.preventDefault(); if(S.pickPath&&S.pickPath.length>2&&S.pickPath[1]==='CYCL DEF') act('cycldef'); else { S.pick=null; renderSK(); } return; }
-  if(S.tt&&k==='Escape'){ e.preventDefault(); closeTT(); return; }
-  if(S.editing&&e.target!==dlgIn){                               // editing a block: keys belong to the block line
-    if(k==='Tab'){ e.preventDefault(); dlgIn.focus(); ghostAccept(); } else if(k==='Enter'){ e.preventDefault(); endEdit(true); } else if(k==='Escape'){ e.preventDefault(); endEdit(false); } else dlgIn.focus(); return; }
-  if(S.editing||S.raw) return;
-  const tg=e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return;
-  if(mod&&(k==='y'||(k.toLowerCase()==='z'&&e.shiftKey))){ e.preventDefault(); redo(); return; }
-  if(mod&&k.toLowerCase()==='z'){ e.preventDefault(); undo(); return; }
-  if(mod||e.altKey) return;                                       // leave browser shortcuts alone
-  if(S.mgt){ mgtKey(e); return; }
+  if(S.editing){                                                  // editing a block: keys belong to the block line
+    if(k==='Tab'){ e.preventDefault(); dlgIn.focus(); ghostAccept(); } else if(k==='Enter'){ e.preventDefault(); endEdit(true); } else if(k==='Escape'){ e.preventDefault(); endEdit(false); } else { dlgIn.focus(); typeKey(e,k); } return; }
+  const covered=S.mgt||S.tt||S.raw;                               // the listing is not on screen: the keys that edit it or move its cursor wait
+  if(cmd==='y'||cmd==='z'){ e.preventDefault(); if(!covered) cmd==='y'||e.shiftKey?redo():undo(); return; }
+  if(e.ctrlKey||e.metaKey||e.altKey) return;                      // leave browser shortcuts alone
+  if(e.repeat&&!/^(Arrow|Page|Tab$|F\d)|^[-+=_]$/.test(k)){ e.preventDefault(); return; }   // a key held down is one press: SPACE would start and stop in turn
+  if(S.mgt){ mgtKey({key:k,preventDefault:()=>e.preventDefault()}); if(e.defaultPrevented) return; }
+  if(covered&&(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End|Delete|[eidcywaq])$/i.test(k)||(k==='Enter'&&S.mode==='edit'))) return;
+  if(k.length===1) e.preventDefault();                            // a shortcut types nothing: the w of W (TOOL CALL) landed in the first question
   const nb=(S.res.blocks||[]).length;
   switch(k){
     case 'ArrowUp': e.preventDefault(); moveCursor(S.cursor-1); followCursor(); break;
@@ -1843,24 +1873,26 @@ addEventListener('keydown',e=>{
     case 'ArrowLeft': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } scrubTo(S.t-(e.shiftKey?5:1)); break;
     case 'ArrowRight': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } scrubTo(S.t+(e.shiftKey?5:1)); break;
     case 'Enter': e.preventDefault(); if(S.mode==='edit') beginEdit(); else stepBlock(); break;
-    case 'Escape': e.preventDefault(); if(!alarmEl.hidden) hideAlarm(); else stop(); break;
+    case 'Escape': e.preventDefault(); if(!S.running&&!alarmEl.hidden) hideAlarm(); else stop(); break;   // NC STOP first, the message after
     case ' ': e.preventDefault(); S.running?stop():ncStart(); break;
     case 'Home': e.preventDefault(); moveCursor(0); break;
     case 'End': e.preventDefault(); moveCursor(nb-1); break;
     case 'PageUp': e.preventDefault(); moveCursor(S.cursor-12); break;
     case 'PageDown': e.preventDefault(); moveCursor(S.cursor+12); break;
-    case 'Tab': if(e.target!==document.body&&e.target!==document.documentElement) break;   // a focused control: TAB moves the focus (keyboard access, no trap)
+    case 'Tab': if(e.shiftKey||(t!==document.body&&t!==document.documentElement&&!(t===crt&&onlyClicked(crt)))) break;   // a focused control: TAB moves the focus (keyboard access, no trap)
       e.preventDefault(); toggleRaw(); break;
     case 'Delete': e.preventDefault(); deleteBlock(); break;
-    case '+': case '=': act('ovru'); break;
-    case '-': case '_': act('ovrd'); break;
+    case '+': act('ovru'); break;
+    case '-': act('ovrd'); break;
+    case '=': if(e.code==='Equal') act('ovru'); break;            // the + key without SHIFT (English layout)
+    case '_': if(e.code==='Minus') act('ovrd'); break;
     case '/': e.preventDefault(); act('skip'); break;
     default:{
       const K=k.toLowerCase();
       if(/^[1-4]$/.test(k)) setMode(['edit','test','single','full'][+k-1]);
       else if(/^[5-9]$/.test(k)) setSpeed([1,4,16,50,0][+k-5]);
       else if(/^F[1-4]$/.test(k)){ e.preventDefault(); setMode(['edit','test','single','full'][+k[1]-1]); }
-      else if(K==='t') act('tt'); else if(K==='f') toggleFocus(); else if(k===',') openSettings();
+      else if(K==='t') act('tt'); else if(K==='f') toggleFocus(); else if(k===','&&e.code!=='NumpadDecimal') openSettings();
       else if(K==='n'&&!S.lesson){ e.preventDefault(); openNew(); }
       else if(S.mode==='edit'&&K==='y') act('cycldef'); else if(S.mode==='edit'&&K==='w') act('w:TOOLCALL');
       else if(S.mode==='edit'&&K==='a') act('apprdep'); else if(S.mode==='edit'&&K==='q') act('w:Q');
@@ -1905,7 +1937,7 @@ $('mtabs').addEventListener('click',e=>{ const b=e.target.closest('[role=tab]');
 function paneStep(d){ const i=PANES.indexOf(paneNow())+d; return PANES[i]||null; }
 
 /* tab lists (workspaces, status, help, DEV): arrow keys / Home / End move and select (WAI-ARIA tabs, automatic activation) */
-document.addEventListener('keydown',e=>{ const list=e.target.closest&&e.target.closest('[role=tablist]'); if(!list||e.altKey||e.ctrlKey||e.metaKey) return;
+document.addEventListener('keydown',e=>{ const list=e.target.closest&&e.target.closest('[role=tablist]'); if(!list||onlyClicked(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;
   const tabs=[...list.querySelectorAll('[role=tab]')].filter(t=>t.offsetParent!==null), i=tabs.indexOf(e.target); if(i<0) return;
   const j=(list.getAttribute('aria-orientation')==='vertical'?{ArrowDown:i+1,ArrowUp:i-1,Home:0,End:tabs.length-1}:{ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1})[e.key]; if(j==null) return;
   e.preventDefault(); e.stopPropagation(); const t=tabs[(j+tabs.length)%tabs.length]; t.focus(); t.click(); });
@@ -2159,7 +2191,7 @@ function vlookRender(){ if(!SET) return; const g=key=>{ const id='vl-'+key, [lab
   if(setPick($(id),e)) say(T(VLOOK[key][0])+': '+T(VLOOK[key][1]+b.dataset.v)); }); });
 vlookRender();
 /* radio groups: arrow keys move and choose (WAI-ARIA radio group) */
-document.addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('[role=radiogroup]'); if(!g||e.altKey||e.ctrlKey||e.metaKey) return;
+document.addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('[role=radiogroup]'); if(!g||onlyClicked(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;
   const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1,' ':0}[e.key]; if(d==null) return; const rs=[...g.querySelectorAll('[role=radio]')], i=rs.indexOf(e.target); if(i<0) return;
   e.preventDefault(); e.stopPropagation(); const r=rs[(i+d+rs.length)%rs.length]; r.focus(); r.click(); },true);   // Space chooses the focused one; arrows move and choose
 

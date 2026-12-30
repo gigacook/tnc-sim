@@ -121,6 +121,9 @@ async fn accounts_first_is_admin_then_signup_closes() {
 
     let bad = t.call(Method::POST, "/api/v1/auth/login", None, Some(json!({ "email": "admin@shop.test", "password": "nope nope" }))).await;
     assert_eq!(bad.status, StatusCode::UNAUTHORIZED);
+    // its own code and words: the page can say what is wrong
+    assert_eq!(bad.json()["error"]["code"], "wrong_login");
+    assert_eq!(bad.json()["error"]["message"], "wrong e-mail or password");
     let ok = t.call(Method::POST, "/api/v1/auth/login", None, Some(json!({ "email": "ADMIN@shop.test", "password": "correct horse" }))).await;
     assert_eq!(ok.status, StatusCode::OK);
     let cookie = ok.headers.get(header::SET_COOKIE).unwrap().to_str().unwrap();

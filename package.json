@@ -1,7 +1,7 @@
 {
   "name": "tnc426-simulator-tools",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.12.1",
   "description": "Build + QA tooling for the single-file simulator (build.py), the Tauri 2 shell (desktop/) and the browser regression suite (tests/ui/). Not shipped.",
   "license": "MIT",
   "scripts": {
@@ -15,6 +15,7 @@
     "test:ui": "node tests/ui/run.mjs",
     "test:a11y": "node tests/ui/a11y.mjs",
     "test:a11y:full": "node tests/a11y/run.mjs",
+    "test:keys": "node tests/ui/keys.mjs && node tests/e2e/keys-host.mjs",
     "tauri": "tauri",
     "lint:autosave": "node scripts/autosave-lint.mjs index.html docs/sim/index.html sim",
     "test:autosave": "node tests/ui/autosave.mjs",

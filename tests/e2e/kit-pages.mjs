@@ -17,7 +17,7 @@ import { checks, launch, requireBuild, ROOT, serve, shots } from './lib.mjs';
 const DOCS = join(ROOT, 'docs');
 const OUT = process.env.KIT_SHOTS || shots('kit');
 mkdirSync(OUT, { recursive: true });
-const PAGES = ['help', 'terms', 'privacy', 'ai-policy', 'sales', 'cert', 'verify', 'account'];
+const PAGES = ['help', 'news', 'terms', 'privacy', 'ai-policy', 'sales', 'cert', 'verify', 'account'];
 const c = checks('Kit pages, footer bar and local accounts');
 const site = await serve(DOCS);
 const shop = await serve(requireBuild('play'));

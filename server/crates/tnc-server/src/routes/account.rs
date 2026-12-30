@@ -68,7 +68,7 @@ async fn login(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<Log
     let good = auth::verify_password(b.password, hash).await;
     if !good || disabled || id.is_empty() {
         st.limiter.fail(&email);
-        return Err(AppError::Unauthorized);
+        return Err(AppError::WrongLogin);
     }
     st.limiter.clear(&email);
     let user: User = sqlx::query_as("SELECT id, email, name, role, disabled, created_at FROM users WHERE id = ?").bind(&id).fetch_one(&st.db).await?;

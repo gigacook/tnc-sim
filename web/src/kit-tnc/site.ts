@@ -16,7 +16,7 @@ export const REPO_URL = 'https://github.com/gigacook/tnc-sim';
 export const ISSUES_URL = `${REPO_URL}/issues/new`;
 
 /** The kit pages and where each lives: Swedish at the root, English under en/. */
-export const PAGES = ['help', 'terms', 'privacy', 'ai-policy', 'sales', 'cert', 'verify', 'account'] as const;
+export const PAGES = ['help', 'news', 'terms', 'privacy', 'ai-policy', 'sales', 'cert', 'verify', 'account'] as const;
 export type PageId = (typeof PAGES)[number];
 
 /** The path of a page in one language, from the site root. '' is the front page: one page that holds both languages. */
