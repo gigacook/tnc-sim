@@ -740,6 +740,7 @@ var TNC_AIGEN = (function () {
     '.ag-ok strong{color:var(--gc-success)}',
     '.ag-text{margin:0;max-height:11rem;overflow:auto;background:var(--gc-canvas);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:.5rem .625rem;font-family:var(--gc-font-mono);font-size:.75rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--gc-ink)}',
     '.ag-foot{position:sticky;bottom:-1rem;z-index:2;background:var(--gc-surface);border-top:1px solid var(--gc-line);margin:0 -1rem -1rem;padding:.625rem 1rem calc(.625rem + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:.5rem}',
+    '.mbody:has(>#new-ai:not([hidden])){scroll-padding-bottom:7rem}',   // what gets the focus stops above the fixed foot, not under it
     '.ag-act{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}',
     '.ag-go{flex:1 1 12rem;font-weight:600;letter-spacing:.04em}',
     '.ag-link{background:transparent;border:0;color:var(--gc-ink-2);text-decoration:underline;font-size:.78rem;padding:0 .25rem;text-align:left}',
@@ -1047,6 +1048,7 @@ var TNC_AIGEN = (function () {
       var start = function () {
         var a = document.activeElement, t = keyInput || (N.main.hidden ? null : N.prompt);
         if (box.hidden || !t || (a !== document.body && a !== N.prompt && N.root.contains(a))) return;
+        if (a.getAttribute && a.getAttribute('role') === 'tab' && a.matches(':focus-visible')) return;   // the tab was chosen with the arrows: the focus stays on it
         t.focus();
       };
       ctl.refresh().then(function () { render(); start(); });

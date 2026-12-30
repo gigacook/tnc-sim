@@ -109,7 +109,8 @@ a{color:var(--gc-accent)}
   padding:calc(7px + env(safe-area-inset-top,0px)) 12px 7px;background:var(--gc-surface);border-bottom:1px solid var(--gc-line)}
 .brand{order:0;font-family:var(--gc-font-mono);font-weight:600;font-size:12px;line-height:16px;color:var(--gc-ink-2);
   border:1px solid var(--gc-line-strong);padding:1px 5px;border-radius:var(--gc-radius-xs)}
-h1.ttlbox{margin:0;font:inherit}
+h1.ttlbox,#setup-t{margin:0;font:inherit}
+h2.dtitle,.coach-hd h2.t{margin:0;font-size:15px;line-height:22px}
 .bar .ttlbox{order:1;display:flex;flex-direction:column;line-height:1.15}
 .ttl{font-weight:600;font-size:15px}
 .sub-ttl{font-family:var(--gc-font-mono);font-size:10.5px;color:var(--gc-muted)}
@@ -178,7 +179,7 @@ h1.ttlbox{margin:0;font:inherit}
 .q svg.ic{width:18px;height:18px;border:1px solid currentColor;border-radius:50%;padding:1px;stroke-linecap:round}
 .q:hover,.q[aria-expanded="true"]{color:var(--gc-ink);background:var(--gc-hover)}
 .q:focus-visible{outline:2px solid var(--gc-focus);outline-offset:-2px}
-@media (pointer:coarse),(max-width:900px){ .q{width:44px;height:44px;margin:-8px 0} }
+@media (pointer:coarse),(max-width:900px){ .q{width:44px;height:44px;margin:-8px 0}.q:focus-visible{outline-width:3px} }
 .qpop{position:fixed;z-index:96;width:max-content;max-width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:10px 12px;background:var(--gc-elevated);color:var(--gc-ink);
   border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-md);box-shadow:var(--gc-shadow-2);font-size:13px;line-height:19px;overflow-wrap:anywhere}
 .qpop p{margin:0}.qpop p+p{margin-top:6px}
@@ -190,6 +191,7 @@ html[data-tips="off"] .khint,html:not([data-keys]) .khint-row{display:none}
 html:not([data-keys]) .mhead .x{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0}
 html:not([data-keys]) .mhead .x .xi{display:block}
 html:not([data-keys]) .mhead .x span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html[data-onekey="off"] :is(.sb-hint,.switch .kh){display:none}   /* shortcuts of one character are off (Settings, General) */
 .lbl-w{display:none}
 @media (min-width:1500px){ .mode .lg{display:inline} .mode .sm{display:none} .lbl-w{display:inline} .rb .lb{display:inline} .rb{padding:0 11px} }
 @media (max-width:1180px){ .bar .ttlbox .sub-ttl{display:none} }
@@ -254,7 +256,7 @@ body.focus .main{grid-template-columns:minmax(380px,1fr) minmax(480px,1.9fr)}
   box-shadow:var(--gc-inset-l1-scr-line-strong-r1-scr-line-strong);
   font-family:var(--gc-font-mono);font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:4px}
 .dlg .pr{color:var(--scr-ink);font-weight:600;flex:none}
-.dlg input{flex:1;min-width:9em;border:1px solid var(--scr-line-strong);color:var(--scr-ink);padding:4px 7px;border-radius:var(--gc-radius-md)}
+.dlg input{flex:1;min-width:9em;background:var(--scr);border:1px solid var(--scr-line-strong);color:var(--scr-ink);padding:4px 7px;border-radius:var(--gc-radius-md)}
 .dlg input:focus-visible{outline:2px solid var(--scr-accent);outline-offset:0}
 .dlg input:disabled{opacity:.55}
 .dlg input::placeholder{color:var(--scr-muted)}
@@ -289,7 +291,7 @@ textarea#raw:focus{outline:2px solid var(--scr-accent);outline-offset:-2px}
 .sk:hover{background:var(--gc-hover)}
 .sk:active{transform:translateY(1px)}
 .sk:empty{visibility:hidden}
-.sk .kh{display:block;font-size:.74em;color:var(--gc-muted);margin-top:2px;font-weight:400}
+.sk .kh{display:block;font-size:.74em;color:var(--gc-ink-2);margin-top:2px;font-weight:400}
 html[data-tips="off"] :is(.sk,.switch,.srow) .kh{display:none}
 .switch .kh,.srow .kh{font-family:var(--gc-font-mono);font-size:11px;color:var(--gc-muted)}
 .sk.go{border-color:var(--gc-accent);box-shadow:var(--gc-inset-t3-accent-fill)}
@@ -314,7 +316,7 @@ html[data-skin="426"] .sk:hover{background:var(--scr-2)}
 html[data-skin="426"] .sk .kh{color:var(--scr-muted)}
 html[data-skin="426"] .sk.go{border-color:var(--scr-accent);box-shadow:var(--gc-inset-t3-scr-accent)}
 html[data-skin="426"] .sk.on{background:var(--scr-accent-soft);border-color:var(--scr-accent);box-shadow:none}
-html[data-skin="426"] .sk:focus-visible{outline-color:var(--gc-focus)}
+html[data-skin="426"] .sk:focus-visible{outline-color:var(--scr-accent)}
 html[data-skin="426"] .mode{font-family:var(--gc-font-mono)}
 /* ---- controller skin "430 Steel": the 3-D view first, a thin steel frame, the dialog line above a flat white screen,
         flat keys in two groups of four with a rule on top ---- */
@@ -340,11 +342,15 @@ html[data-skin="430"] .mode[aria-checked="true"]{box-shadow:none;border-color:va
 }
 
 /* ================= graphics ================= */
-.gfx{flex:1;position:relative;min-height:0;background:var(--scene-bg);overflow:hidden}
+.gfx{flex:1;position:relative;min-height:0;background:var(--scene-bg);overflow:hidden;isolation:isolate}   /* its labels stay under the bars pinned to the screen */
 #gl{display:block;width:100%;height:100%;touch-action:none}
+#gl:focus-visible{outline-offset:-3px;outline-width:3px}
+.zoomk{display:none}                           /* zoom by a tap, where there is no wheel: the keys + and - do it with a keyboard */
 .ovl{position:absolute;font-family:var(--gc-font-mono);font-size:12.5px;pointer-events:none;line-height:1.6;color:var(--gc-ink-2)}
 .ovl-tl{top:8px;left:10px}.ovl-tr{top:8px;right:10px;text-align:right}
 .ovl b{font-weight:600;color:var(--gc-ink)}
+/* words over the picture stand on a plate of their own: the part or the tool behind them can be any colour */
+.ovl:is(.ovl-tl,.ovl-tr),.lgd{background:color-mix(in srgb,var(--gc-canvas) 82%,transparent);border-radius:var(--gc-radius-btn);padding:2px 6px}
 .lgd{position:absolute;bottom:8px;left:10px;display:flex;gap:12px;flex-wrap:wrap;font-family:var(--gc-font-mono);font-size:12px;color:var(--gc-ink-2);pointer-events:none}
 .lgd i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:4px}
 .lgd i.dash{background:repeating-linear-gradient(90deg,var(--gc-warning) 0 4px,transparent 4px 6px)}
@@ -381,6 +387,7 @@ html[data-motion="full"] .alarm.crash{animation:alarmflash var(--gc-dur-alarm) s
 .coach-ft .pg{font-family:var(--gc-font-mono);font-size:13px;color:var(--gc-ink-2);flex:1}
 .cbtn{font-size:13px;font-weight:500;background:transparent;color:var(--gc-ink);border:1px solid var(--gc-line-strong);padding:0 14px;border-radius:var(--gc-radius-btn);min-height:32px}
 .cbtn:hover{background:var(--gc-hover)}
+.cbtn:focus-visible{outline-width:3px;outline-offset:1px}   /* in a row that stands on half a pixel a 2 px ring loses one side */
 .cbtn.pri{background:var(--gc-accent-fill);border-color:var(--gc-accent-fill);color:var(--gc-on-accent)}
 .cbtn.pri:hover{background:var(--gc-accent-fill-hover)}
 .cbtn:disabled{opacity:.4;cursor:default}
@@ -428,18 +435,18 @@ body.focus .col-side{display:none}
 .stabs button:hover{color:var(--gc-ink)}
 .stabs button[aria-selected=true]{color:var(--gc-ink);font-weight:600;border-bottom-color:var(--chosen)}
 .card{border-bottom:1px solid var(--gc-line)}
-.card>h3{margin:0;padding:8px 12px 2px;font-size:12px;line-height:16px;font-weight:600;color:var(--gc-ink-2);display:flex;justify-content:space-between;align-items:center;gap:6px}
-.card>h3 .tagx{font-family:var(--gc-font-mono);font-weight:400;color:var(--gc-ink)}
+.card>h2{margin:0;padding:8px 12px 2px;font-size:12px;line-height:16px;font-weight:600;color:var(--gc-ink-2);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card>h2 .tagx{font-family:var(--gc-font-mono);font-weight:400;color:var(--gc-ink)}
 .card .in{padding:6px 12px 10px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:13px;line-height:18px;margin:0}
 .kv dt{color:var(--gc-muted)}
 .kv dd{margin:0;font-family:var(--gc-font-mono);text-align:right;color:var(--gc-ink);font-variant-numeric:tabular-nums}
 .elist{font-family:var(--gc-font-mono);font-size:12.5px;line-height:17px;display:grid;gap:2px;max-height:190px;overflow:auto}
-.elist div{padding:3px 6px 3px 8px;border-radius:var(--gc-radius-btn);background:var(--gc-elevated);color:var(--gc-ink);cursor:pointer}
-.elist div::before{content:"\2716  ";color:var(--gc-danger)}
-.elist div.warn::before{content:"\25B2  ";color:var(--gc-warning)}
-.elist div.info::before{content:"\2139  ";color:var(--gc-accent)}
-.elist div.ok{cursor:default;background:none}.elist div.ok::before{content:"\2713  ";color:var(--gc-success)}
+.elist>*{padding:3px 6px 3px 8px;min-height:24px;border:0;border-radius:var(--gc-radius-btn);background:var(--gc-elevated);color:var(--gc-ink);text-align:left}
+.elist>*::before{content:"\2716  ";color:var(--gc-danger)}
+.elist>.warn::before{content:"\25B2  ";color:var(--gc-warning)}
+.elist>.info::before{content:"\2139  ";color:var(--gc-accent)}
+.elist>.ok{background:none}.elist>.ok::before{content:"\2713  ";color:var(--gc-success)}
 .cmp{display:grid;grid-template-columns:auto auto auto auto;gap:2px 7px;font-size:13px;align-items:baseline}
 .cmp .h{color:var(--gc-muted);font-size:12px;font-weight:500;border-bottom:1px solid var(--gc-line-strong);padding-bottom:3px}
 .cmp .l{color:var(--gc-muted)}
@@ -489,6 +496,8 @@ body.focus .col-side{display:none}
 .refbody{padding:10px 12px;font-size:13px;line-height:1.5;color:var(--gc-ink)}
 .refbody table{border-collapse:collapse;width:100%;font-family:var(--gc-font-mono);font-size:12px}.refbody td,.refbody th{padding:3px 5px;border-bottom:1px solid var(--gc-line);text-align:left;vertical-align:top}
 .refbody th{color:var(--gc-ink-2);font-weight:600} .refbody td.k{color:var(--gc-ink);font-weight:600;white-space:nowrap}
+/* a table row that opens something: a real button in its cell, the whole row for the mouse */
+.rowbtn{display:block;width:100%;min-height:24px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}
 .refbody .cyc{cursor:pointer}.refbody .cyc:hover{background:var(--gc-hover)}
 .refbody tr.now td{font-weight:600;box-shadow:var(--gc-inset-b1-accent)}
 .pgroup{border-bottom:1px solid var(--gc-line)}.pgroup>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:12.5px;list-style:none}
@@ -548,7 +557,6 @@ body.focus .col-side{display:none}
 .docs{overflow-wrap:anywhere;white-space:normal}
 .docs h3{font-size:15px;line-height:21px;font-weight:600;margin:0 0 8px}.docs section{border-top:1px solid var(--gc-line);padding:14px 0 6px}
 .docs h4{font-size:12.5px!important;color:var(--gc-ink-2)!important}.docs p,.docs li{font-size:14px;line-height:21px}
-.docs:focus-visible{outline-offset:4px}
 .prose{max-width:72ch;font-size:15px;line-height:1.55;color:var(--gc-ink)}
 .prose h4,.prose:not(.docs)>h3:not(.sech){font-size:15px;font-weight:600;margin:1.2em 0 .4em;color:var(--gc-ink)}
 .prose h4:first-child,.prose:not(.docs)>h3:first-child{margin-top:0}
@@ -663,7 +671,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .sk:focus-visible,.mode:focus-visible,.hbtn:focus-visible,.chb:focus-visible,.mtabs button:focus-visible,.stabs button:focus-visible,.rb:focus-visible,.tile:focus-visible,.switch:focus-visible,
 .skpager button:focus-visible,.modal [role=tablist] button:focus-visible,.gear:focus-visible{outline:2px solid var(--gc-focus);outline-offset:-2px}
 .tile:focus-visible,.chb.ico:focus-visible{outline-offset:1px}   /* their chosen border is blue too: the ring stands outside it */
-.rb.go:focus-visible,.hbtn.pri:focus-visible,.cbtn.pri:focus-visible{outline-color:var(--gc-on-accent);outline-offset:-4px}
+/* a chosen one has the accent for its own mark: its ring is ink */
+:is(.mode,.stabs button,.mtabs button,.mtabs2 button,.setnav button):is([aria-checked=true],[aria-selected=true]):focus-visible,.sk:is(.on,.go):focus-visible{outline-color:var(--gc-ink)}
+html[data-skin="426"] .sk:is(.on,.go):focus-visible{outline-color:var(--scr-ink)}
+/* in a box that scrolls the ring stands inside, or its edge is cut off */
+:is(.elist>*,.rowbtn,.lcard,.help-manual summary,.pgroup>summary,#cmp-box>summary,.mbody,.zoomk .chb,.docs,.diag,.srow select):focus-visible{outline-offset:-2px}
+.rb.go:focus-visible,.hbtn.pri:focus-visible,.cbtn.pri:focus-visible{outline-width:2px;outline-color:var(--gc-on-accent);outline-offset:-4px}
 
 /* ================= tablets and narrow desktops: the inspector drops under the two views ================= */
 @media (max-width:1250px){
@@ -680,7 +693,14 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 /* iOS zooms into inputs under 16px; keep 16px wherever a finger types (pinch zoom stays on) */
 @media (max-width:900px),(pointer:coarse){
   input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
+  /* and every box and button a finger must hit is 44 px high */
+  .fld input:not([type=checkbox]):not([type=radio]),.fld select,.pnew input,.pnew button,.dlg input,.mgt .fld input{min-height:44px;box-sizing:border-box}
+  #about-gh{display:inline-flex;align-items:center;min-height:44px}
+  .elist>*,.rowbtn{min-height:44px}
+  .crt:focus-visible{outline-width:4px;outline-offset:-4px}   /* taller than the screen there: only its sides are in sight, so they are thicker */
 }
+
+::placeholder{color:var(--gc-ink-2);opacity:1}
 
 /* ================= phones (≤ 900 px): workspaces, drawer, dock ================= */
 @media (max-width:900px){
@@ -691,8 +711,11 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .app{height:auto;min-height:100vh;min-height:100dvh;display:block;padding-bottom:var(--dock-h,0px)}
   /* header: program and state · checks · run · MENU, then the four modes */
   .bar{gap:6px 6px;padding:calc(6px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) 6px calc(8px + env(safe-area-inset-left,0px))}
-  .brand,.bar .ttlbox{display:none}
-  .hdr-stat{display:grid;align-content:center;line-height:1.35;order:2}
+  .brand{display:none}
+  .bar .ttlbox{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}   /* the page keeps its main heading */
+  .hdr-stat{display:grid;align-content:center;font-size:12px;line-height:1.2;order:2}
+  .hdr-stat>b,.hdr-stat>span{white-space:normal;overflow:visible;overflow-wrap:anywhere}   /* a long state takes a second line instead of losing its end */
+  .lgd .hint{display:none}   /* the zoom buttons are on the view; the position display needs the room */
   .hdr-err{display:inline-flex;order:3}
   .bar .runbox{order:4;gap:2px}
   .rb,.rb.go{min-width:44px;min-height:44px;padding:0}
@@ -701,11 +724,11 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .bar .modes{order:9;width:100%;margin:0;flex-wrap:nowrap}
   .mode{flex:1 1 0;min-width:0;min-height:44px;padding:8px 4px;text-align:center}
   .mode .lg,.mode b{display:none}.mode .sm{display:inline}
-  /* the drawer: everything furthest from the machine code */
-  .hmore{display:flex;flex-direction:column;align-items:stretch;gap:8px;position:fixed;top:0;right:0;bottom:0;z-index:55;
-    width:100%;padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));
+  /* the menu: everything furthest from the machine code. A sheet from the top edge, as tall as what is in it; the page stays in sight, dimmed, under it */
+  .hmore{display:flex;flex-direction:column;align-items:stretch;gap:8px;position:fixed;top:0;left:0;right:0;z-index:55;
+    max-height:100vh;max-height:100dvh;border-bottom:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-0-0-xl-xl);box-shadow:var(--gc-shadow-3);padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));
     background:var(--gc-surface);overflow-y:auto;overscroll-behavior:contain;
-    transform:translateX(105%);visibility:hidden;transition:transform var(--gc-dur-2) var(--gc-ease),visibility 0s linear var(--gc-dur-2)}
+    transform:translateY(-105%);visibility:hidden;transition:transform var(--gc-dur-2) var(--gc-ease),visibility 0s linear var(--gc-dur-2)}
   .hmore.open{transform:none;visibility:visible;transition:transform var(--gc-dur-2) var(--gc-ease)}
   .hmore>*{order:0}
   .hmore>#b-new{margin-left:0}
@@ -718,6 +741,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .dhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
   .dtitle{flex:1;font-weight:600;color:var(--gc-ink-2)}
   .hmore .dclose{width:44px;min-width:44px;justify-content:center;padding:0}
+  .zoomk{display:flex;gap:4px} .zoomk .chb{min-width:44px;min-height:44px}
   .gear-row{display:block;margin-top:8px;padding-top:16px;border-top:1px solid var(--gc-line)}
   .gear-row .gear{width:100%;justify-content:flex-start;min-height:48px;border-color:var(--gc-line);padding:0 12px}
   .gear-row .gear .lb{display:inline;font-size:13px;font-weight:500}
@@ -811,12 +835,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   /* one row for the position, at 320 px with five axes too; spindle, feed and tool stand under it, right of the legend */
   .ovl-dro{left:6px;right:6px;bottom:24px;max-width:none;flex-wrap:nowrap;justify-content:space-between;gap:0 2px;padding:3px 6px;white-space:nowrap}
   .ovl-dro .drow{font-size:min(12.5px,3.15vw);gap:2px;padding:0;background:none}
-  .ovl-dro .tech{position:absolute;right:0;top:calc(100% + 1px);display:flex;gap:8px}
-  .lgd{bottom:4px;left:6px;font-size:12px;gap:8px}
+  .ovl-dro .tech{position:absolute;right:0;top:calc(100% + 1px);display:flex;gap:8px;background:color-mix(in srgb,var(--gc-canvas) 82%,transparent);border-radius:var(--gc-radius-btn);padding:0 6px}
+  .lgd{bottom:4px;left:6px;font-size:12px;line-height:18px;gap:8px;padding:0 6px}
 }
 @media (max-width:600px){ .hdr-menu [data-i18n="btn.menu"]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} .hdr-menu{min-width:48px;justify-content:center} }
 @media (min-width:601px) and (max-width:900px){
-  .bar .modes{order:1;width:auto;flex:0 1 auto}
+  .bar .modes{order:1;width:auto;flex:0 1 auto;min-width:min-content}.mode{flex:0 1 auto;min-width:min-content;padding:8px}   /* no name is cut */
 }
 @media (max-width:900px) and (max-height:500px){       /* short landscape: smaller header, the tab bar stays */
   .bar{padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:3px}
@@ -825,7 +849,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   .mtabs button{min-height:44px}
   .dock .sks,html[data-skin] .dock .sks{grid-template-columns:repeat(24,minmax(0,1fr))}
   .dock .sk,html[data-skin] .dock .sk{min-height:44px;font-size:11.5px}
-  .col-gfx>.ch{display:none}
+  .col-gfx{position:relative!important} .col-gfx>.ch{display:contents} .col-gfx>.ch>:not(.zoomk){display:none}
+  .zoomk{position:absolute;z-index:2;right:6px;top:calc(var(--q-h,0px) + 66px)} .zoomk .chb{background:var(--gc-surface)}
+}
+@media (max-width:480px) and (max-height:480px){       /* a page zoomed to 400 %: bars pinned to the screen would fill it, so they scroll along */
+  .dock,.mtabs{position:static}
+  .app{padding-bottom:0}
 }
 </style>
 
@@ -839,19 +868,19 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
      <button class="mode" type="button" role="radio" data-m="single" aria-checked="false" tabindex="-1"><b>3</b><span class="lg" data-i18n="mode.single">SINGLE-BLOCK</span><span class="sm" data-i18n="mode.single.s">SINGLE</span></button>
      <button class="mode" type="button" role="radio" data-m="full"   aria-checked="false" tabindex="-1"><b>4</b><span class="lg" data-i18n="mode.full">FULL-RUN</span><span class="sm" data-i18n="mode.full.s">FULL</span></button>
    </div>
+   <!-- phones: program + state + checks at a glance; everything else is behind MENU -->
+   <span class="hdr-m hdr-stat" id="hdr-stat" aria-hidden="true"></span>
+   <button class="hdr-m hdr-err" id="hdr-err" type="button" aria-describedby="hdr-err-d"><span id="hdr-err-t">0</span></button>
+   <span class="sr-only" id="hdr-err-d" data-i18n="hdr.errdesc">Öppnar kontrollerna i arbetsytan Status</span>
    <!-- run · pause · stop: the simulator's own NC START, NC STOP (feed hold) and RESET -->
    <div class="runbox" id="runbox" role="group" aria-label="Körning" data-i18n-label="aria.run">
      <button class="rb go" id="b-start" type="button" aria-label="Kör" data-i18n-label="run.start" data-i18n-tip="tip.run" data-key="SPACE"><svg class="ic solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg><span class="lb" data-i18n="run.start">Kör</span></button>
      <button class="rb" id="b-stop" type="button" aria-label="Paus" data-i18n-label="run.pause" data-i18n-tip="tip.pause" data-key="ESC"><svg class="ic solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><span class="lb" data-i18n="run.pause">Paus</span></button>
      <button class="rb" id="b-reset" type="button" aria-label="Stopp" data-i18n-label="run.stop" data-i18n-tip="tip.stop" data-key="R"><svg class="ic solid" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5h9v9h-9z"/></svg><span class="lb" data-i18n="run.stop">Stopp</span></button>
    </div>
-   <!-- phones: program + state + checks at a glance; everything else is behind MENU -->
-   <span class="hdr-m hdr-stat" id="hdr-stat" aria-hidden="true"></span>
-   <button class="hdr-m hdr-err" id="hdr-err" type="button" aria-describedby="hdr-err-d"><span id="hdr-err-t">0</span></button>
-   <span class="sr-only" id="hdr-err-d" data-i18n="hdr.errdesc">Öppnar kontrollerna i arbetsytan Status</span>
    <!-- program, machine, inspector, help, profile: in the bar on wide screens, a drawer (MENU) on phones -->
    <div class="hmore" id="hmore" aria-labelledby="hmore-t">
-   <div class="dhead"><span class="dtitle" id="hmore-t" data-i18n="drawer.title">Meny</span>
+   <div class="dhead"><h2 class="dtitle" id="hmore-t" data-i18n="drawer.title">Meny</h2>
      <button class="hbtn dclose" id="hmore-x" type="button" aria-label="Stäng" data-i18n-label="btn.close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
    <button class="hbtn" id="b-new" type="button" aria-haspopup="dialog" data-i18n-tip="tip.new" data-key="N"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span data-i18n="btn.new">Nytt program</span></button>
    <button class="hbtn" id="b-mach" type="button" aria-haspopup="dialog" data-i18n-tip="set.machine">TNC 426</button><!-- opens Settings › Machine and tools, where the machine is chosen -->
@@ -871,14 +900,13 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
    <button class="hbtn hdr-menu" id="b-menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hmore"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg> <span data-i18n="btn.menu">Meny</span></button>
  </header>
 
- <!-- phones and small tablets: one workspace at a time (swipe left / right, or these tabs) -->
- <div class="mtabs" id="mtabs" role="tablist" aria-label="Arbetsyta" data-i18n-label="aria.workspace">
-   <button role="tab" id="mt-pgm" data-pane="pgm" aria-controls="ws-pgm" aria-selected="false"><span data-i18n="ws.program">Program</span></button>
-   <button role="tab" id="mt-gfx" data-pane="gfx" aria-controls="ws-gfx" aria-selected="true"><span data-i18n="ws.graphics">Grafik</span></button>
-   <button role="tab" id="mt-side" data-pane="side" aria-controls="ws-side" aria-selected="false"><span data-i18n="ws.status">Status</span> <span class="tbadge" id="mt-badge" hidden></span></button>
- </div>
-
  <main class="main" data-pane="gfx">
+   <!-- phones and small tablets: one workspace at a time (swipe left / right, or these tabs) -->
+   <div class="mtabs" id="mtabs" role="tablist" aria-label="Arbetsyta" data-i18n-label="aria.workspace">
+     <button role="tab" id="mt-pgm" data-pane="pgm" aria-controls="ws-pgm" aria-selected="false"><span data-i18n="ws.program">Program</span></button>
+     <button role="tab" id="mt-gfx" data-pane="gfx" aria-controls="ws-gfx" aria-selected="true"><span data-i18n="ws.graphics">Grafik</span></button>
+     <button role="tab" id="mt-side" data-pane="side" aria-controls="ws-side" aria-selected="false"><span data-i18n="ws.status">Status</span> <span class="tbadge" id="mt-badge" hidden></span></button>
+   </div>
    <!-- PROGRAM -->
    <section class="col col-pgm" id="ws-pgm" aria-label="Program">
      <div class="ch">
@@ -895,7 +923,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
      <div class="crt" id="crt" tabindex="0" role="region" aria-label="Programlista" data-i18n-label="aria.listing">
        <div class="plist scan" id="plist"></div>
        <div class="mgt scan" id="mgt" hidden></div>
-       <div class="flowhost" id="flow" hidden></div>
+       <div class="flowhost" id="flow" lang="en" hidden></div>
      </div>
      <textarea id="raw" data-autosave-exempt="hidden mirror of the editor; the program itself is saved by the profile" hidden spellcheck="false" aria-label="Programtext" data-i18n-label="aria.raw"></textarea>
      <div class="dlg">
@@ -915,20 +943,23 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 
    <!-- GRAPHICS -->
    <section class="col col-gfx" id="ws-gfx" aria-label="Testgrafik">
-     <div class="ch"><span data-i18n="panel.testgfx">Testgrafik</span><span class="grow"></span><span class="rt" id="gfx-rt">3-D VIEW</span></div>
+     <div class="ch"><span data-i18n="panel.testgfx">Testgrafik</span><span class="grow"></span><span class="rt" id="gfx-rt">3-D VIEW</span>
+       <span class="zoomk" role="group" aria-label="Zoom" data-i18n-label="cam.zoom"><button class="chb ico" type="button" id="b-zout" aria-label="Zooma ut" data-i18n-label="cam.out"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button><button class="chb ico" type="button" id="b-zin" aria-label="Zooma in" data-i18n-label="cam.in"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button></span></div>
      <div class="qbar" id="qbar"><span class="vl" id="qbar-l" data-i18n="panel.q">Q-parametrar</span>
        <div class="qscroll" id="qscroll" role="group" aria-labelledby="qbar-l"><dl class="qlist" id="qlist"></dl></div></div><!-- ui.js renderCounts(): not live, a run would flood a screen reader -->
      <div class="gfx" id="gfx">
-       <canvas id="gl" role="img" aria-label="3D-testgrafik: ämne, verktyg och verktygsbana" aria-describedby="ovl-l ovl-r" data-i18n-label="aria.canvas"></canvas>
+       <!-- application: a screen reader hands the arrows on to it (ui.js, the view by its keys) -->
+       <canvas id="gl" role="application" tabindex="0" aria-label="3D-testgrafik: ämne, verktyg och verktygsbana" aria-describedby="ovl-l ovl-r gl-desc gl-keys" data-i18n-label="aria.canvas"></canvas>
+       <span class="sr-only" id="gl-desc"></span><span class="sr-only" id="gl-keys" data-i18n="cam.keys"></span>
        <div class="callouts" id="callouts"></div>
        <div class="ovl ovl-tl" id="ovl-l"></div>
        <div class="ovl ovl-tr" id="ovl-r"></div>
        <div class="ovl ovl-dro" id="dro" role="group" aria-label="Position" data-i18n-label="panel.position"></div>
        <div class="alarm" id="alarm" role="alert" hidden></div>
        <div class="coach" id="coach" hidden>
-         <div class="coach-hd"><span class="k" id="coach-k"></span><span class="t" id="coach-t"></span>
+         <div class="coach-hd"><span class="k" id="coach-k"></span><h2 class="t" id="coach-t" lang="en"></h2>
            <button id="coach-x" type="button" aria-label="Stäng lektionen" data-i18n-label="coach.close">&times;</button></div>
-         <div class="coach-bd" id="coach-bd"></div>
+         <div class="coach-bd" id="coach-bd" lang="en"></div>
          <div class="coach-ft"><span class="pg" id="coach-pg"></span>
            <button class="cbtn" id="coach-back" type="button" data-i18n="coach.back">Bakåt</button><button class="cbtn pri" id="coach-next" type="button">Nästa</button></div>
        </div>
@@ -952,7 +983,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
    </section>
 
    <!-- INSPECTOR -->
-   <aside class="col col-side" id="ws-side" aria-label="Inspektör">
+   <div class="col col-side" id="ws-side" role="complementary" aria-label="Inspektör"><!-- a div: on phones it becomes a tab panel, which an aside may not be -->
      <div class="insp-hd"><span data-i18n="btn.insp">Inspektör</span><span class="grow"></span>
        <button class="xbtn" id="insp-x" type="button" aria-label="Stäng inspektören" data-i18n-label="insp.close" data-i18n-tip="insp.close" data-key="F"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
      <div class="stabs" role="tablist" id="stabs" aria-label="Inspektör" data-i18n-label="btn.insp">
@@ -961,9 +992,9 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
        <button role="tab" data-tab="progs" aria-controls="sp-progs" aria-selected="false" id="tab-progs">Program</button>
      </div>
      <div class="spane" id="sp-diag" role="tabpanel" aria-labelledby="st-diag">
-     <div class="card card-run"><h3><span data-i18n="panel.run">Körning</span> <span class="tagx" id="run-state">READY</span></h3>
+     <div class="card card-run"><h2><span data-i18n="panel.run">Körning</span> <span class="tagx" id="run-state">READY</span></h2>
        <div class="in"><dl class="kv" id="runkv"></dl></div></div>
-     <div class="card card-zone" id="zcard"><h3><span class="lh"><span data-i18n="panel.zone">Cutting forces</span><span data-hn="panel.zone" data-help="zone.d zone.idle tier.force!free"></span></span><span class="tagx ztag" id="z-tag" data-z="unknown">--</span></h3>
+     <div class="card card-zone" id="zcard"><h2><span class="lh"><span data-i18n="panel.zone">Cutting forces</span><span data-hn="panel.zone" data-help="zone.d zone.idle tier.force!free"></span></span><span class="tagx ztag" id="z-tag" data-z="unknown">--</span></h2>
        <div class="in">
          <canvas class="zmap" id="z-map" width="320" height="200" tabindex="0" role="img" aria-label="Speed × feed map" data-i18n-label="zone.map"></canvas>
          <ul class="zleg" aria-hidden="true">
@@ -977,7 +1008,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
          <p class="note" id="c-why" aria-live="polite"></p>
          <button class="mini" id="z-open" type="button" data-i18n="zone.data">Your machine and tool data</button>
        </div></div>
-     <div class="card card-checks"><h3><span data-i18n="panel.checks">Kontroller</span> <span class="tagx" id="errc">0</span></h3>
+     <div class="card card-checks"><h2><span data-i18n="panel.checks">Kontroller</span> <span class="tagx" id="errc">0</span></h2>
        <div class="in"><div class="elist" id="elist"></div></div></div>
      <div class="card card-compare"><span class="cmpq" data-hn="panel.compare" data-help="cmp.d"></span><details id="cmp-box"><summary><span data-i18n="panel.compare">Jämför två körningar</span><span class="tagx" id="cmp-t"></span></summary>
        <div class="in"><div class="cmp" id="cmp"></div>
@@ -999,7 +1030,8 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
          <button class="mini" id="b-proj-add" type="button" data-i18n="btn.projadd">Lägg aktuellt program i aktivt projekt</button>
 </div></details>
      </div>
-   </aside>
+   </div>
+   <div class="tip" id="tip" role="tooltip" hidden></div>
  </main>
 
  <!-- bottom: the settings gear, the run state and the checks at a glance -->
@@ -1020,11 +1052,10 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr-only" id="sr-live" aria-live="polite" aria-atomic="true"></div>
-<div class="tip" id="tip" role="tooltip" hidden></div>
 
 <!-- ================= FIRST-RUN SETUP (skippable; never asks for a key) ================= -->
 <section class="setup" id="setup" role="dialog" aria-modal="false" aria-labelledby="setup-t" hidden>
-  <div class="setup-hd"><span class="st"><span id="setup-t"></span><span id="setup-q"></span></span><span class="sn" id="setup-n"></span></div>
+  <div class="setup-hd"><span class="st"><h2 id="setup-t"></h2><span id="setup-q"></span></span><span class="sn" id="setup-n"></span></div>
   <div class="setup-bd" id="setup-bd"></div>
   <div class="setup-ft">
     <button class="cbtn" id="setup-skip" type="button" data-i18n="setup.skip">Hoppa över</button><span class="grow"></span>
@@ -1140,6 +1171,6 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
     <button role="tab" type="button" data-tab="features" aria-selected="true" data-i18n="dev.features">Funktioner</button>
     <button role="tab" type="button" data-tab="history" aria-selected="false" data-i18n="dev.history">Versionshistorik</button>
   </div>
-  <div class="mbody" id="dev-body" role="tabpanel"><div class="prose docs" id="dev-doc" tabindex="0" role="document"></div></div>
+  <div class="mbody" id="dev-body" role="tabpanel"><div class="prose docs" id="dev-doc" lang="en" tabindex="0" role="document"></div></div>
  </div>
 </div>

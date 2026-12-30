@@ -154,6 +154,9 @@
     var ok = el('button', { type: 'submit', 'class': 'cbtn pri', 'data-i18n': 'unlock.ok' }, T('unlock.ok'));
     form.append(lab, input, ok);
     msg = el('span', { id: 'unlock-msg' });
+    /* a wrong code: the words, and the field says it is the one they are about */
+    function wrong(on) { msg.textContent = on ? T('unlock.bad') : ''; if (on) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'unlock-msg'); } else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); } }
+    input.addEventListener('input', function () { wrong(false); });
     onLine = el('span', { id: 'unlock-on', 'data-i18n': 'unlock.on' }, T('unlock.on'));
     offBtn = el('button', { type: 'button', 'class': 'cbtn', id: 'unlock-off', 'data-i18n': 'unlock.off' }, T('unlock.off'));
     line.append(haveBtn, form, msg, onLine, offBtn);
@@ -161,7 +164,7 @@
 
     function close(focus) { form.hidden = true; haveBtn.setAttribute('aria-expanded', 'false'); if (focus) haveBtn.focus(); }
     haveBtn.addEventListener('click', function () {
-      var open = form.hidden; form.hidden = !open; haveBtn.setAttribute('aria-expanded', String(open)); msg.textContent = '';
+      var open = form.hidden; form.hidden = !open; haveBtn.setAttribute('aria-expanded', String(open)); wrong(false);
       if (open) { input.value = ''; input.focus(); }
     });
     /* the simulator's own keys do not reach a field (ui.js skips INPUT); Esc closes here and goes no further */
@@ -172,8 +175,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       enter(input.value).then(function (good) {
-        if (good) { input.value = ''; close(false); msg.textContent = ''; offBtn.focus(); announce(T('unlock.done')); }
-        else { msg.textContent = T('unlock.bad'); announce(T('unlock.bad')); input.focus(); input.select(); }
+        if (good) { input.value = ''; close(false); wrong(false); offBtn.focus(); announce(T('unlock.done')); }
+        else { wrong(true); announce(T('unlock.bad')); input.focus(); input.select(); }
       });
     });
     offBtn.addEventListener('click', function () { off(); haveBtn.focus(); announce(T('unlock.offdone')); });

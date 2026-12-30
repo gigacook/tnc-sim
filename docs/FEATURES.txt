@@ -1,6 +1,27 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
 Updated 2026-12-30
 
+2026-12-30: THE SIMULATOR WITHOUT A MOUSE AND WITHOUT SIGHT (sim/ui.js,
+sim-shell.html, settings.js, unlock.js, i18n.js; tests/a11y).
+  - The 3-D view is a stop of TAB. While it has the focus: arrows turn and
+    tilt, SHIFT + arrows move the picture, + - and PAGE UP / PAGE DOWN zoom,
+    HOME fits it. After a click on it the keys stay the control's own.
+    On a phone two buttons over the view zoom (a pinch is not needed).
+  - The picture in words for a screen reader: program, block, tool,
+    position. The time slider says time and block. The block the arrow keys
+    reach in the listing, and the file in PGM MGT, are spoken when they rest.
+  - Rapid moves are dashed lines, feed moves solid, as the legend says.
+  - A message stays 5 seconds or longer, by its number of words.
+  - Rows that open something (checks, cycles, own programs) are buttons.
+  - Settings, General: "Shortcuts of one character" on / off (default on).
+    Off: letters, digits and signs do nothing; ENTER, ESC, SPACE, arrows,
+    F1 to F4 and CTRL keys stay.
+  - Reduced motion: coolant off at the start, no glide of the camera, no
+    comet along the path.
+  - MENU on a phone is as tall as its rows; the page under it is dimmed and
+    a tap there closes it. A holder set to Shown stays over reloads.
+  Tests: node tests/a11y/run.mjs --apps sim, tests/ui/keys.mjs.
+
 2026-12-30: CLEAN IN FRONT, HEAVY BEHIND (docs/UI-STANDARD.md; sim/parts.js,
 settings.js, ui.js, sim-shell.html). The screen follows one standard, on a phone
 and on a desktop.

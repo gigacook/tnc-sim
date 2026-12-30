@@ -94,6 +94,8 @@ const HTML_LANG = { sv: /^sv/, en: /^en/, sr: /^sr-Latn/ };
 /** the same in every language: NC words, names, numbers, units, keys, programs */
 const NEUTRAL = /^(?:[^\p{L}]*|(?:[A-Z]{1,5}\d*[.,:+\-/×]?\s*)+|.*\.(?:H|T|ZIP|json)\b.*|TNC.*|NC SW.*|Svenska|English|Srpski|AI|MAX|OVR|START|STOP|RESET|ENT|END|DEL|ESC|TEST|PLAN|Status|Program|Operator|GitHub|HEIDENHAIN|DR\. JOHANNES.*|[\d.,×x ]+\s*(?:mm|cm³|rpm|°|%|s|min|N|Nm|kW)?|5511|fil15|dmc125|.*@.*|https?:.*|Cold Steel|Workshop Night)$/u;
 const ENGLISH = /\b(the|and|of|to|is|are|with|your|you|for|from|this|not|no|in|on|or|by|as|at|be|it|that|all|open|close|save|load|tool|list|block|blocks|name|back|abort|finish|cancel|store|table|file|files|program|programs|holder|length|radius|current|select|loading|question|menu|keys|machine|speed|feed|blank|view|wait|next|step|click|type|needs|used|own|new|old|step|entry|required|created|edited|bytes|project|show|hide|drop|anywhere|closes|stores|value)\b/i;
+/** words that are spelled the same in that language: BLOCK and PROGRAM are Swedish too, PROGRAM is Serbian too */
+const SAME = { sv: /^(?:PROGRAM ›|BLOCK (?:\d+|--)?)$/, sr: /^PROGRAM ›$/ };
 /** English that comes from the program on the screen or from a standard, not from the simulator's own words */
 const CONTENT = /^(; ?|BEGIN PGM|END PGM|BLK FORM|TOOL (CALL|DEF)|CYCL|LBL|CALL|L |C |CC |ISO \d+|N\d+ )/;
 export async function language(page, S, V, R, store) {
@@ -101,7 +103,7 @@ export async function language(page, S, V, R, store) {
   if (!HTML_LANG[lang].test(t.lang)) rows.push({ rule: 'html-lang', wcag: '3.1.1', impact: 'serious', target: 'html', html: `<html lang="${t.lang}">`, msg: `the page is set to ${lang}, <html lang> says "${t.lang}"` });
   if (lang === 'en') store.en = new Set(t.texts.map((x) => x.s));
   else if (store.en) for (const x of t.texts) {
-    if (x.lang || !store.en.has(x.s) || NEUTRAL.test(x.s) || CONTENT.test(x.s) || !ENGLISH.test(x.s)) continue;
+    if (x.lang || !store.en.has(x.s) || NEUTRAL.test(x.s) || SAME[lang].test(x.s) || CONTENT.test(x.s) || !ENGLISH.test(x.s)) continue;
     rows.push({ rule: 'english-left', wcag: '3.1.2', impact: 'moderate', target: x.t, html: x.h, msg: `still in English on the ${lang} page, and not marked lang="en" (${x.via}): "${x.s.slice(0, 90)}"`, key: 'english in ' + x.t.split(' ')[0] });   // one fault per place: its sentences are listed with it
   }
   await all(page, rows, R, S, V, 'language');

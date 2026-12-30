@@ -24,7 +24,7 @@ let REDUCED=SET?SET.reducedMotion():matchMedia('(prefers-reduced-motion: reduce)
 
 const toastEl=$('toast');
 function say(msg){ toastEl.textContent=window.TNC_I18N?TNC_I18N.toast(msg):msg; toastEl.classList.add('on');   // toasts are written in English and translated here
-  clearTimeout(say._t); say._t=setTimeout(()=>toastEl.classList.remove('on'),1900); }
+  clearTimeout(say._t); say._t=setTimeout(()=>toastEl.classList.remove('on'),Math.max(5000,toastEl.textContent.split(/\s+/).length*400)); }   // long enough to read; the next one takes its place
 
 /* prose from lessons: **bold**, `code`, blank-line paragraphs, "- " bullets */
 function md(text){
@@ -133,7 +133,7 @@ const S={
   mode:['edit','test','single','full'].includes(P.mode)?P.mode:'test',
   view:['3D','TOP','FRONT','SIDE'].includes(P.view)?P.view:'3D',
   cursor:0, editing:false, raw:false, mgt:false, mgtSel:0, flowView:!!P.flow,
-  fx:P.fx!==undefined?!!P.fx:!REDUCED, fxCool:P.cool!==undefined?!!P.cool:true, fxFire:!!P.fire,
+  fx:P.fx!==undefined?!!P.fx:!REDUCED, fxCool:P.cool!==undefined?!!P.cool:!REDUCED, fxFire:!!P.fire,
   labels:P.labels!==undefined?!!P.labels:true, sound:SET?!!SET.get('sound'):(P.sound!==undefined?!!P.sound:true),
   /* focusView = the inspector (right pane) is closed: the default layout. F or the Inspector control opens it; the choice is kept. */
   cmpRef:null, pos:null, seg:null, shake:0, lesson:null, focus:null, focusView:typeof edPref().inspector==='boolean'?!edPref().inspector:(P.focus!==undefined?!!P.focus:true), lock:null, cam:null, cutting:false, sideTab:P.side||'diag', ref:P.ref||'keys', pickPath:null, execB:-1, wiz:null, pick:null, tt:false
@@ -265,7 +265,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0b0b0d);   // applyEnv() sets it from the environment
 const FOV=40, camera=new THREE.PerspectiveCamera(FOV,1,1,6000); camera.up.set(0,0,1);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true; controls.dampingFactor=.09;
+controls.enableDamping=!REDUCED; controls.dampingFactor=.09;
 const LK=(+THREE.REVISION>=155)?Math.PI:1;       // r155+: physical light units; x PI keeps the r128 brightness
 const hemiL=new THREE.HemisphereLight(0x9fc4ff,0x0a0f18,.6*LK); scene.add(hemiL);
 const keyL=new THREE.DirectionalLight(0xffffff,1.35*LK); keyL.position.set(180,-140,260); scene.add(keyL);
@@ -307,7 +307,7 @@ window.TNC_UI=UIAPI;
 UIAPI.saveListing=(name,kind)=>{ const t=pg()[name]; if(t==null) return false; download(name,new Blob([listing(t)],{type:'text/plain'}),kind); return true; };
 
 let world=null, partRoot=null, toolRoot=null, rig=null, stockH=null;
-let gStock=null, gSkirt=null, gFloor=null, gPath=null, gTool=null, toolCutter=null, toolHolder=null, curToolT=null;
+let gStock=null, gSkirt=null, gFloor=null, gPaths=[], gTool=null, toolCutter=null, toolHolder=null, curToolT=null;
 let HM=null, NX=0, NY=0, DX=0, DY=0, ST=null, hmDirty=false, CO=null, gGrid=null;
 
 /* three.js throws a shader program away with the last material that uses it, and the next frame then links the same one again
@@ -343,15 +343,15 @@ function buildScene(){
   ax.position.set(ST.x0,ST.y0,ST.z1+.2); partRoot.add(ax);
 
   /* toolpath, revealed progressively with drawRange */
-  const n=S.segs.length, pp=new Float32Array(n*6), pc=new Float32Array(n*6);
-  const CA=new THREE.Color(0xffb03a), CF=new THREE.Color(0x6fdcff);
-  S.segs.forEach((s,i)=>{ pp.set([s.a.x,s.a.y,s.a.z,s.b.x,s.b.y,s.b.z],i*6);
-    const c=s.kind==='rapid'?CA:CF; pc.set([c.r,c.g,c.b,c.r,c.g,c.b],i*6); });
-  const pg_=new THREE.BufferGeometry();
-  pg_.setAttribute('position',new THREE.BufferAttribute(pp,3)); pg_.setAttribute('color',new THREE.BufferAttribute(pc,3));
-  pg_.setDrawRange(0,0);
-  gPath=new THREE.LineSegments(pg_,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.8}));
-  partRoot.add(gPath);
+  const dash=Math.max(w,h)*.02;                        // rapid dashed, feed solid, as the legend says: never by colour alone
+  gPaths=[[true,new THREE.LineDashedMaterial({color:0xffb03a,dashSize:dash,gapSize:dash*.6,transparent:true,opacity:.8})],
+    [false,new THREE.LineBasicMaterial({color:0x6fdcff,transparent:true,opacity:.8})]].map(([rapid,mat])=>{
+    const n=S.segs.length, till=new Uint32Array(n+1);   // how many of its moves are among the first i of the program
+    S.segs.forEach((s,i)=>{ till[i+1]=till[i]+((s.kind==='rapid')===rapid?1:0); });
+    const pp=new Float32Array(till[n]*6), g=new THREE.BufferGeometry();
+    S.segs.forEach((s,i)=>{ if(till[i+1]>till[i]) pp.set([s.a.x,s.a.y,s.a.z,s.b.x,s.b.y,s.b.z],till[i]*6); });
+    g.setAttribute('position',new THREE.BufferAttribute(pp,3)); g.setDrawRange(0,0);
+    const l=new THREE.LineSegments(g,mat); if(rapid) l.computeLineDistances(); partRoot.add(l); return {g,till}; });
 
   buildTrace();
   setTool(firstTool());
@@ -408,7 +408,7 @@ function calloutsFor(){
     const hk=mset().holderType==='SK40'?'SK40':'ISO 50';
     if(e&&toolHolder) CO.add('holder',toolHolder,/FACEMILL/.test(e.name)?hk+' SHELL-MILL ARBOR':(/PROBE/.test(e.name)?'TS 640 PROBE BODY':(window.TNC_TOOLS3D&&TNC_TOOLS3D.holderLabel?TNC_TOOLS3D.holderLabel():hk+' · ER COLLET CHUCK')),{anchor:nose(),offset:[80,-20],color:'#a596ff'});
     const mesh=stockH?stockH.mesh:gStock;
-    if(mesh) CO.add('part',mesh,`BLANK ${fmt(st.x1-st.x0)}×${fmt(st.y1-st.y0)}×${fmt(st.z1-st.z0)} ${alloy}`,{anchor:[st.x1,st.y0,st.z1],offset:[40,40],color:'#63e6b0'});
+    if(mesh) CO.add('part',mesh,`${X('BLANK')} ${fmt(st.x1-st.x0)}×${fmt(st.y1-st.y0)}×${fmt(st.z1-st.z0)} ${alloy}`,{anchor:[st.x1,st.y0,st.z1],offset:[40,40],color:'#63e6b0'});
   }catch(err){}
 }
 /* the blank on screen (canvas px) while it is small there: the labels then keep off it. null: it fills the view, they may lie on it */
@@ -538,14 +538,14 @@ function tracePoint(d){
 }
 function traceTick(dt){
   if(!trace||!gComet) return;
-  const show=!S.running && !S.lesson?.hideTrace && trace.loops<2;       // two passes, then it stands still
+  const show=!S.running && !REDUCED && !S.lesson?.hideTrace && trace.loops<2;       // two passes, then it stands still
   gTrace.visible=!S.running; gComet.visible=show; if(!show){ gTrace.material.opacity=.35; return; }
   trace.u+=dt/trace.period; if(trace.u>=1){ trace.u-=1; trace.loops++; }
   const head=trace.u*trace.L, pos=gComet.geometry.attributes.position, col=gComet.geometry.attributes.color, N=pos.count;
   const tail=Math.min(trace.L*0.35, 22);
   for(let k=0;k<N;k++){ const d=Math.max(0,head-tail*(k/(N-1))); const q=tracePoint(d);
     pos.array[k*3]=q[0]; pos.array[k*3+1]=q[1]; pos.array[k*3+2]=q[2];
-    const f=REDUCED?(k===0?1:0):Math.pow(1-k/(N-1),1.6); col.array[k*3]=f; col.array[k*3+1]=f; col.array[k*3+2]=f; }
+    const f=Math.pow(1-k/(N-1),1.6); col.array[k*3]=f; col.array[k*3+1]=f; col.array[k*3+2]=f; }
   pos.needsUpdate=col.needsUpdate=true;
   gTrace.material.opacity=.55+.4*Math.sin(performance.now()/260)**2;
 }
@@ -553,6 +553,22 @@ function traceTick(dt){
 /* ---------- views ---------- */
 function fitView(){ setView(S.view); }
 function setView(v){ wake(); S.cam=null; S.view=v; fitCamera(); viewLabel(); writePrefs(); }
+/* the view by its keys: only while the view itself has the focus (TAB to it), never after a click on it (keepsKey), so the control's own
+   keys stay whole. Arrows turn and tilt, + - and PAGE UP / DOWN zoom, SHIFT + arrows move the picture, HOME fits it again. */
+const CAMKEY={ArrowLeft:['turn',-1,0],ArrowRight:['turn',1,0],ArrowUp:['turn',0,-1],ArrowDown:['turn',0,1],'+':['in'],'=':['in'],PageUp:['in'],'-':['out'],_:['out'],PageDown:['out'],Home:['fit']};
+function camMove(what,x=0,y=0){ wake();
+  if(what==='fit'){ fitView(); announce(T('cam.fit')); return; }
+  const d=camera.position.clone().sub(controls.target), up=camera.up;
+  if(what==='pan'){ const s=d.length()*.08, right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0), top=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+    right.multiplyScalar(x*s).add(top.multiplyScalar(-y*s)); camera.position.add(right); controls.target.add(right); }
+  else { if(what==='turn'){ if(x) d.applyAxisAngle(up,x*Math.PI/12);
+      if(y){ const at=d.angleTo(up), to=clamp(at+y*Math.PI/18,.02,Math.PI-.02); d.applyAxisAngle(new THREE.Vector3().setFromMatrixColumn(camera.matrix,0).normalize(),to-at); } }
+    else d.multiplyScalar(clamp(d.length()*(what==='in'?.8:1.25),2,20000)/d.length());
+    camera.position.copy(controls.target).add(d); }
+  controls.update(); viewFitted=false; announce(T('cam.'+what)); }
+canvas.addEventListener('keydown',e=>{ const k=capKey(e), c=CAMKEY[k]; if(!c||e.ctrlKey||e.metaKey||e.altKey||!keepsKey(canvas,k)) return;
+  e.preventDefault(); if(e.shiftKey&&c[0]==='turn') camMove('pan',c[1],c[2]); else camMove(...c); });
+$('b-zin').onclick=()=>camMove('in'); $('b-zout').onclick=()=>camMove('out');
 /* camera presets (bridge tnc:camera): orbit = the 3-D view, plan = from above, part = the blank alone from the far corner,
    tool = close on the cutter, pov = from the spindle down the tool. tool and pov follow the tool while the run moves it. */
 const CAMS=['orbit','pov','tool','part','plan'];
@@ -725,7 +741,7 @@ function seek(t, fire){ wake();
     if(hit) t=hit.t;
   } else { const i=S.events.findIndex(e=>!passed(e,t)); S.evIdx=i<0?S.events.length:i; }
   if(t<S.stampT-1e-9) rewind(t); else applyCuts(t);
-  S.t=t; scrub.value=S.total>0?Math.round(t/S.total*1000):0;
+  S.t=t; scrub.value=S.total>0?Math.round(t/S.total*1000):0; scrubText();
   if(hit){ S.running=false; S.stepTo=null; syncExec(hit.seg); setState('CRASH · FEED HOLD'); }
   return hit;
 }
@@ -807,7 +823,10 @@ function stepBlock(){                                   // NC START in SINGLE-BL
 function stepRun(k){ S.stepTo={t:startT(k+1),k}; S.at=k; S.since=k-1; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
 function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(k+1); const was=setState.last; setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK');
   announce(stepNews(k)+(was===setState.last?'':' · '+TR(setState.last))); }
-function setState(s){ wake(); $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
+/* the run position in words, for a screen reader: while the program runs it stands still, or a focused slider would be read all the time */
+function scrubText(){ if(S.running) return; const s=S.segs.length?S.segs[segAt(S.t)]:null, t=fmtT(S.t)+' / '+fmtT(S.total)+(s?' · '+T('chk.block')+' '+nOf(s.block):'');
+  if(scrub.getAttribute('aria-valuetext')!==t) scrub.setAttribute('aria-valuetext',t); }
+function setState(s){ wake(); $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(TR(s)); } }
 /* what the web app is told about the run (bridge tnc:state) */
 function runState(){ const s=S.seg, e=toolEntry(curToolT), p=S.pos, u=s?clamp((S.t-s.t0)/Math.max(1e-9,s.t1-s.t0),0,1):0;
   const ax=k=>s&&s.a&&s.a[k]!=null?s.a[k]+((s.b[k]||0)-s.a[k])*u:0, sp=s?(s.spindle||0):0;
@@ -881,7 +900,7 @@ function renderPieces(B){
 }
 function pieceOn(p){ const h=pieceHTML(p); if(p.on&&h===p.html) return; p.on=true; p.html=h; p.el.style.cssText=''; p.el.innerHTML=h;
   const add=(i,cls)=>{ if(i>=p.from&&i<p.from+ROWS) p.el.children[i-p.from]?.classList.add(cls); };
-  add(lastCur,'cur'); if(execOn) add(lastExec,'exec'); if(S.focus?.length) focusRows(p.el); }
+  add(lastCur,'cur'); if(lastCur>=p.from&&lastCur<p.from+ROWS) p.el.children[lastCur-p.from]?.setAttribute('aria-current','true'); if(execOn) add(lastExec,'exec'); if(S.focus?.length) focusRows(p.el); }
 function pieceOff(p){ const t=pieceText(p); if(p.on){ p.h=p.el.offsetHeight||p.h; p.on=false; } else if(t===p.text) return;
   p.text=t; const h=p.h||p.n*rowH; p.el.style.cssText=`height:${h}px;content-visibility:auto;contain-intrinsic-size:auto ${h}px;overflow:hidden;white-space:pre;line-height:${h/p.n}px`; p.el.textContent=t; }
 /* the row of block i; showRow: also when its piece is out of sight */
@@ -904,8 +923,8 @@ function focusRows(box){ const f=new Set(S.focus||[]); focused=f.size>0;
   for(const el of box.querySelectorAll('.blk')){ const b=S.res.blocks[+el.dataset.i]; el.classList.toggle('focus',focused&&f.has(b.n)&&!b.indent); } }
 function markRows(scroll){
   const set=(i,cls,on)=>{ rowAt(i)?.classList.toggle(cls,on); };
-  if(lastCur>=0) set(lastCur,'cur',false); if(lastExec>=0) set(lastExec,'exec',false);
-  execOn=S.execB!==S.cursor&&S.running; set(S.cursor,'cur',true); if(execOn) set(S.execB,'exec',true);
+  if(lastCur>=0){ set(lastCur,'cur',false); rowAt(lastCur)?.removeAttribute('aria-current'); } if(lastExec>=0) set(lastExec,'exec',false);
+  execOn=S.execB!==S.cursor&&S.running; set(S.cursor,'cur',true); rowAt(S.cursor)?.setAttribute('aria-current','true'); if(execOn) set(S.execB,'exec',true);
   lastCur=S.cursor; lastExec=S.execB;
   if(S.focus?.length||focused) focusRows(plist);
   if(scroll!==false){ const el=showRow(S.cursor); if(el){ const r=el.offsetTop, h=crt.clientHeight;
@@ -921,6 +940,9 @@ function followCursor(){                                // run modes: selecting 
   const k=stepFor(S.cursor); if(k>=0){ selectStep(k); placed(); }
 }
 function moveCursor(i){ S.cursor=clamp(i,0,Math.max(0,S.res.blocks.length-1)); markRows(); }
+/* the keys move a highlight, not the focus: the block they reach is said once they rest (announce waits), with what is wrong in it */
+function cursorNews(){ const i=S.cursor, b=S.res.blocks[i]; if(!b) return; const er=(S.res.errors||[]).find(e=>e.block===i)||S.events.find(e=>e.block===i&&e.sev==='crash');
+  announce((b.n!=null&&!b.indent?b.n+' ':'')+shown(b.raw||'')+(leftOut.has(i)?' '+T('skip.left'):'')+(er?' · '+TR(er.msg):'')); }
 plist.addEventListener('click',e=>{ const d=e.target.closest('.blk'); if(!d) return;
   moveCursor(+d.dataset.i); followCursor(); });
 plist.addEventListener('dblclick',e=>{ if(e.target.closest('.blk')) beginEdit(); });
@@ -946,7 +968,7 @@ function renderChecks(){
   const nCrash=ev.filter(e=>e.sev==='crash').length, nWarn=ev.filter(e=>e.sev==='warn').length;
   $('errc').textContent=errs.length+nCrash+nWarn?`${errs.length} ${T('chk.err')} · ${nCrash} ${T('chk.crash')} · ${nWarn} ${T('chk.warn')}`:T('chk.clear');
   checksBadge(errs.length,nCrash,nWarn);
-  $('elist').innerHTML=items.length?items.map((x,i)=>`<div class="${x.cls}" data-k="${i}">${T('chk.block')} ${nOf(x.block)} &nbsp;${esc(TR(x.msg))}</div>`).join('')
+  $('elist').innerHTML=items.length?items.map((x,i)=>`<button type="button" class="${x.cls}" data-k="${i}">${T('chk.block')} ${nOf(x.block)} &nbsp;${esc(TR(x.msg))}</button>`).join('')
     :`<div class="ok">${T('chk.ok')}</div>`;
   $('elist').onclick=e=>{ const d=e.target.closest('[data-k]'); if(!d) return; const x=items[+d.dataset.k];
     if(x.t!=null&&TIER.paid()) scrubTo(Math.max(0,x.t-1e-3)); moveCursor(x.block); if(x.seg!=null&&TIER.paid()) S.k=S.segs[x.seg].seq; };
@@ -1069,22 +1091,25 @@ function skRows(){ if(S.wiz) return wizSK(); if(S.editing) return lineSK(); if(S
 const SKKEY={ed:'E',ins:'I',del:'DEL',undo:'CTRL Z',redo:'CTRL Y',rawt:'TAB',tt:'T',mgt:'M',focus:'F',flow:'V',start:'SPACE',stop:'ESC',reset:'R',
   v3:'G',vt:'G',vf:'G',vs:'G',ovrd:'−',ovru:'+',skip:'/',cycldef:'Y','w:TOOLCALL':'W',apprdep:'A','w:Q':'Q',load:'CTRL O',save:'CTRL S',new:'N',mdel:'DEL',restore:'R',end:'ESC',
   ttend:'ESC',pickend:'END',wend:'END',wcancel:'ESC',wskip:'⇧ ENTER',wok:'ENTER',wsign:'− / +',wact:'#',wce:'DELETE',redlg:'F2',edok:'ENTER',edesc:'ESC',wtext:'F2'};
-function skKey(a){ if(a==='step') return S.mode==='single'?'SPACE / S':'S'; if(a.startsWith('wa:')) return 'XYZ'.includes(a.slice(3))?'':a.slice(3); return SKKEY[a]||''; }
+const oneKey=()=>!SET||SET.get('keys');                         // shortcuts of one character: Settings › General switches them off (WCAG 2.1.4)
+function skKey(a){ const k=skCap(a); return oneKey()||S.wiz?k:k==='SPACE / S'?'SPACE':k.length===1?'':k; }
+function skCap(a){ if(a==='step') return S.mode==='single'?'SPACE / S':'S'; if(a.startsWith('wa:')) return 'XYZ'.includes(a.slice(3))?'':a.slice(3); return SKKEY[a]||''; }
 function skClass(a){ const on=(a==='polar'&&S.polarArm)||(a==='rawt'&&S.raw)||(a==='flow'&&S.flowView)||(a==='tt'&&S.tt)||(a==='mgt'&&S.mgt)||(a==='skip'&&skipOn()), wide=a==='skip'?' wide':'';
   return wide+((a==='start'||(a==='step'&&S.mode==='single'))?' go':(a==='stop'?' stop':(on?' on':''))); }
 /* the P key (426/430 keyboard: P = polar coordinates, manual 6.5): armed, the path keys show and open their polar form */
 const POLAR_OF={'w:L':'LP','w:C':'CP','w:CT':'CTP'};
 function renderSK(){ const tr=window.TNC_I18N?(x=>TNC_I18N.tr(x)):(x=>x);
-  sks.innerHTML=skRows().map(([l,a])=>{ if(S.polarArm&&POLAR_OF[a]) l=POLAR_OF[a]; else if(S.polarArm&&a==='apprdep') l='APPR P\nDEP P'; const k=skKey(a), st=a==='polar'?S.polarArm:a==='skip'?skipOn():null; return `<button class="sk${skClass(a)}" data-a="${esc(a)}"${st!=null?` aria-pressed="${!!st}"`:''}>${esc(tr(l.replace(/\n/g,' '))===l.replace(/\n/g,' ')?l:tr(l.replace(/\n/g,' '))).replace(/\n/g,'<br>')}${a==='skip'?`<span class="onoff" aria-hidden="true">${esc(T(st?'skip.on':'skip.off'))}</span>`:''}${k?`<small class="kh">${esc(k)}</small>`:''}</button>`; }).join('');
+  sks.innerHTML=skRows().map(([l,a])=>{ if(S.polarArm&&POLAR_OF[a]) l=POLAR_OF[a]; else if(S.polarArm&&a==='apprdep') l='APPR P\nDEP P'; const k=skKey(a), st=a==='polar'?S.polarArm:a==='skip'?skipOn():null; return `<button class="sk${skClass(a)}" data-a="${esc(a)}"${st!=null?` aria-pressed="${!!st}"`:''}${l==='.'||a==='wsign'?` aria-label="${esc(T(l==='.'?'sk.point':'sk.sign'))}"`:''}>${esc(tr(l.replace(/\n/g,' '))===l.replace(/\n/g,' ')?l:tr(l.replace(/\n/g,' '))).replace(/\n/g,'<br>')}${a==='skip'?`<span class="onoff" aria-hidden="true">${esc(T(st?'skip.on':'skip.off'))}</span>`:''}${k?`<small class="kh">${esc(k)}</small>`:''}</button>`; }).join('');
   pageSK(); renderPath(); }
 function renderPath(){
   const el=$('skpath'); if(!el) return; let path=null, back='';
-  if(S.wiz){ path=['PROGRAM',S.wiz.spec.title,'QUESTION '+(S.wiz.i+1)+' / '+S.wiz.spec.steps.length]; back='DEL (ESC) = ABORT · END = FINISH'; }
-  else if(S.editing){ path=['PROGRAM','BLOCK '+nOf(S.cursor)]; back='ENT = STORE · ESC = CANCEL'; }
+  const own=new Set(['PROGRAM','PROGRAMS','TOOL LIST']), word=x=>own.has(x)?esc(X(x)):/^[A-Z]+\.T$/.test(x)||typeof x!=='string'?esc(String(x)):`<span lang="en">${esc(x)}</span>`;   // our words in the chosen language; the control's names are English
+  if(S.wiz){ path=['PROGRAM',S.wiz.spec.title,[X('QUESTION')+' '+(S.wiz.i+1)+' / '+S.wiz.spec.steps.length]]; back='DEL (ESC) = ABORT · END = FINISH'; }
+  else if(S.editing){ path=['PROGRAM',[T('chk.block')+' '+nOf(S.cursor)]]; back='ENT = STORE · ESC = CANCEL'; }
   else if(S.pick){ path=(S.pickPath||['PROGRAM']); back='ESC = ONE LEVEL UP'; }
   else if(S.mgt){ path=['PROGRAMS']; back='ESC / M = BACK TO THE PROGRAM'; }
   else if(S.tt){ path=['TOOL LIST','TOOL.T']; back='ESC / T / END = BACK'; }
-  el.hidden=!path; if(path) el.innerHTML=path.map((x,i)=>i===path.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')+`<span class="back">${esc(back)}</span>`;
+  el.hidden=!path; if(path) el.innerHTML=path.map((x,i)=>i===path.length-1?`<b>${word(x)}</b>`:word(x)).join(' › ')+`<span class="back">${esc(X(back))}</span>`;
 }
 sks.addEventListener('click',e=>{ const b=e.target.closest('.sk'); if(b&&b.dataset.a) act(b.dataset.a); if(S.wiz||S.editing) dlgIn.focus(); });
 function act(a){
@@ -1131,6 +1156,10 @@ function act(a){
 
 /* ================= block editing — the dialog line ================= */
 const dlgIn=$('dlg-in'), dlgPr=$('dlg-pr'), dlgHint=$('dlg-hint');
+/* text in an element; the control's own dialogue is English in every language and says so, for a voice that reads it */
+function put(el,s,control){ el.textContent=s; if(control) el.lang='en'; else el.removeAttribute('lang'); }
+/* the block line with nothing open: which keys work here (none of them while shortcuts of one character are off) */
+function dlgIdle(){ put(dlgPr,T('chk.block')); put(dlgHint,oneKey()?T('dlg.hint'):''); }
 const lines=()=>S.text.split('\n');
 function srcLine(bi){ return clamp(bi,0,lines().length-1); }     // one source line per block, blank lines included
 /* E / ENTER / double click on a block. A polar block (LP, CP, CTP) opens in its dialog, question by question with the
@@ -1139,7 +1168,7 @@ function beginEdit(asText){
   const b=S.res.blocks[S.cursor]; if(!b) return;
   if(asText!==true&&DLG&&!S.insertPending){ const d=DLG.parseBlock(b.raw); if(d&&DLG.isPolar(DLG.PATH[d.id])){ reopenBlock(d); return; } }
   S.editing=true; S.running=false; dlgIn.disabled=false; dlgIn.value=b.raw||'';
-  dlgPr.textContent='BLOCK '+(b.n==null?'':b.n); dlgHint.textContent='ENT accept · ESC cancel · TAB takes the grey suggestion';
+  put(dlgPr,T('chk.block')+' '+(b.n==null?'':b.n)); put(dlgHint,T('dlg.edit'));
   dlgIn.focus(); dlgIn.select(); ghostUpdate(); renderSK();
   setTimeout(()=>{ if(S.editing&&document.activeElement!==dlgIn){ dlgIn.focus(); ghostUpdate(); } },0);   // after a dialog closes
 }
@@ -1199,7 +1228,7 @@ function endEdit(accept){
   if(!S.editing) return;
   const val=dlgIn.value, pend=S.insertPending; S.insertPending=false; S.editing=false; dlgIn.disabled=true; dlgIn.value=''; ghostShow('');
   if(pend&&(!accept||!val.trim())){ const ls=lines(), i=srcLine(S.cursor); if(!(ls[i]||'').trim()){ ls.splice(i,1); setText(ls.join('\n')); moveCursor(i-1); } accept=false; }
-  dlgPr.textContent='BLOCK'; dlgHint.textContent=T('dlg.hint');
+  dlgIdle();
   if(accept){ const ls=lines(), i=srcLine(S.cursor), ind=(ls[i].match(/^\s*/)||[''])[0];
     ls[i]=(S.res.blocks[S.cursor]&&S.res.blocks[S.cursor].indent?ind:'')+val.trim(); edit(ls.join('\n'),S.cursor,'BLOCK '+nOf(S.cursor)+' STORED'); }
   document.activeElement&&document.activeElement.blur(); renderSK();
@@ -1211,7 +1240,7 @@ function deleteBlock(){ const ls=lines(); if(ls.length<=1) return; const i=srcLi
 function copyBlock(){ const ls=lines(), i=srcLine(S.cursor); ls.splice(i+1,0,ls[i]); edit(ls.join('\n'),S.cursor+1,'BLOCK COPIED'); }
 dlgIn.addEventListener('keydown',e=>{ if(/^[so]$/.test(cmdKey(e))) return;   // CTRL+S, CTRL+O: the handler of the whole page
   if(S.wiz){ if(wizKey(e)) e.preventDefault(); e.stopPropagation(); return; }
-  if(S.editing&&(e.key==='Tab'||(e.key==='ArrowRight'&&dlgIn.selectionStart===dlgIn.value.length))&&ghostEl&&ghostEl.dataset.full){ e.preventDefault(); ghostAccept(); e.stopPropagation(); return; }
+  if(S.editing&&((e.key==='Tab'&&!e.shiftKey)||(e.key==='ArrowRight'&&dlgIn.selectionStart===dlgIn.value.length))&&ghostEl&&ghostEl.dataset.full){ e.preventDefault(); ghostAccept(); e.stopPropagation(); return; }
   if(S.editing&&e.key==='F2'){ e.preventDefault(); e.stopPropagation(); reopenBlock(); return; }
   if(e.key==='Enter'){ e.preventDefault(); endEdit(true); }
   else if(e.key==='Escape'){ e.preventDefault(); endEdit(false); } e.stopPropagation(); });
@@ -1319,22 +1348,21 @@ function closeMgt(){ if(!S.mgt) return; S.mgt=false; mgtEl.hidden=true; plist.hi
   renderSK(); $('pgm-path').textContent='TNC:\\'+S.pgm; setState('READY'); }
 function renderMgt(){
   const names=mgtNames();
-  mgtEl.innerHTML=`<div class="mhd"><span class="lh">FILE NAME${TNC_PARTS.help('mgt.marks','mgt.d')}</span><span style="text-align:right">BYTES</span><span>STATUS</span><span>PROJECT</span></div>`+
+  mgtEl.innerHTML=`<div class="mhd"><span class="lh">${esc(X('FILE NAME'))}${TNC_PARTS.help('mgt.marks','mgt.d')}</span><span style="text-align:right">BYTES</span><span>STATUS</span><span>PROJECT</span></div>`+
     names.map((n,i)=>{ const t=pg()[n], o=S.orig[S.machine][n];
       const st=(n===S.pgm?'S':' ')+(o==null?'+':(t!==o?'*':' '));
       const pj=S.projects.filter(p=>p.pgms.some(r=>r.m===S.machine&&r.name===n)).map(p=>p.name).join(', ')||'—';
-      return `<div class="mrow${i===S.mgtSel?' sel':''}" data-i="${i}"><span>${esc(n)}</span><span class="by">${t.length}</span><span class="st">${st}</span><span class="pj">${esc(pj)}</span></div>`; }).join('')+
-    `<div class="mft">TNC:\\ · ${M().label} · ${names.length} FILES<div class="khint">S SELECTED · * MODIFIED · + YOURS<br>`+
-    `↑ ↓ SELECT · ENT OPEN · N NEW · L LOAD FROM PC · R RESTORE ORIGINAL · DEL DELETE · ESC BACK<br>`+
-    `DROP .H FILES ANYWHERE ON THIS PANEL TO LOAD THEM</div></div>`;
+      return `<div class="mrow${i===S.mgtSel?' sel':''}"${i===S.mgtSel?' aria-current="true"':''} data-i="${i}"><span>${esc(n)}</span><span class="by">${t.length}</span><span class="st">${st}</span><span class="pj">${esc(pj)}</span></div>`; }).join('')+
+    `<div class="mft">TNC:\\ · ${M().label} · ${names.length} ${esc(X('FILES'))}<div class="khint">${esc(X('S SELECTED · * MODIFIED · + YOURS'))}<br>`+
+    `${esc(X('↑ ↓ SELECT · ENT OPEN · N NEW · L LOAD FROM PC · R RESTORE ORIGINAL · DEL DELETE · ESC BACK'))}<br>`+
+    `${esc(X('DROP .H FILES ANYWHERE ON THIS PANEL TO LOAD THEM'))}</div></div>`;
   const sel=mgtEl.querySelector('.mrow.sel'); if(sel) sel.scrollIntoView({block:'nearest'});
 }
 mgtEl.addEventListener('click',e=>{ const r=e.target.closest('.mrow'); if(!r) return;
   const i=+r.dataset.i; if(i===S.mgtSel) openPgm(mgtNames()[i]); else { S.mgtSel=i; renderMgt(); } });
 function mgtKey(e){
   const n=mgtNames().length, k=e.key;
-  if(k==='ArrowUp'){ e.preventDefault(); S.mgtSel=(S.mgtSel-1+n)%n; renderMgt(); }
-  else if(k==='ArrowDown'){ e.preventDefault(); S.mgtSel=(S.mgtSel+1)%n; renderMgt(); }
+  if(k==='ArrowUp'||k==='ArrowDown'){ e.preventDefault(); S.mgtSel=(S.mgtSel+(k==='ArrowUp'?n-1:1))%n; renderMgt(); announce(mgtNames()[S.mgtSel]+' · '+(S.mgtSel+1)+' / '+n); }
   else if(k==='Enter'){ e.preventDefault(); openPgm(mgtNames()[S.mgtSel]); }
   else if(k==='Escape'||k==='m'||k==='M'){ e.preventDefault(); closeMgt(); }
   else if(k==='n'||k==='N'){ e.preventDefault(); closeMgt(); openNew(); }
@@ -1462,12 +1490,13 @@ function lessonDone(kind,idx,L){ const o=lessonsDone(); o[lessonKey(kind,idx,L)]
 
 /* ================= modals ================= */
 let openModalEl=null;
-let modalReturn=null;
-function openModal(id){ const back=openModalEl?modalReturn:document.activeElement; closeModal(true); closeDrawer(true); tipHide(); TNC_PARTS.close();
+let modalReturn=null, lastReturn=null;
+function openModal(id){ const ev=window.event, by=ev?.type==='click'&&ev.target.closest?.('button');   // Safari gives a clicked button no focus: the event names the opener
+  const inside=by&&by.closest('.modal'), back=openModalEl||inside?modalReturn||lastReturn:by||document.activeElement; closeModal(true);   // from one dialog into the next: the way back stays the first one's closeDrawer(true); tipHide(); TNC_PARTS.close();
   const m=$(id); m.hidden=false; openModalEl=m; modalReturn=back; S.running=false; setInert(true);
   const f=m.querySelector('[data-close]'); f&&f.focus(); }
 function closeModal(keep){ if(!openModalEl) return; openModalEl.hidden=true; openModalEl=null; setInert(false);
-  if(keep) return; const r=modalReturn; modalReturn=null; restoreFocus(r); }
+  if(keep) return; const r=modalReturn; lastReturn=r; modalReturn=null; restoreFocus(r); }
 /* background of a modal: not clickable, not focusable, not read */
 function setInert(on){ ['.app','#scrim'].forEach(q=>{ const el=document.querySelector(q); if(el) el.inert=on; }); }
 function restoreFocus(el){ if(!el||el===document.body) return;
@@ -1499,13 +1528,13 @@ function renderHelp(){
   if(!Ls){ body.innerHTML=`<div class="prose"><p>${esc(T('help.none'))}</p></div>`; return; }
   if(helpTab==='learn'||helpTab==='break'){
     const learn=helpTab==='learn', list=learn?Ls.learn:Ls.breakit, kind=learn?'learn':'breakit', done=lessonsDone();
-    body.innerHTML=`<div class="lgrid">${list.map((L,i)=>`<button type="button" class="lcard ${learn?'learn':'break'}" data-i="${i}"><span class="n">${esc(T(learn?'help.lesson':'help.pitfall'))} ${i+1}</span><span class="t">${esc(L.title)}</span>${done[lessonKey(kind,i,L)]?`<span class="dn">✓ ${esc(T('help.done'))}</span>`:''}<span class="b">${esc(L.blurb||'')}</span></button>`).join('')}</div>`;
+    body.innerHTML=`<div class="lgrid">${list.map((L,i)=>`<button type="button" class="lcard ${learn?'learn':'break'}" data-i="${i}"><span class="n">${esc(T(learn?'help.lesson':'help.pitfall'))} ${i+1}</span><span class="t" lang="en">${esc(L.title)}</span>${done[lessonKey(kind,i,L)]?`<span class="dn">✓ ${esc(T('help.done'))}</span>`:''}<span class="b" lang="en">${esc(L.blurb||'')}</span></button>`).join('')}</div>`;
     body.onclick=e=>{ const c=e.target.closest('.lcard'); if(c) startLesson(kind,+c.dataset.i); };
     return;
   }
-  body.innerHTML='<div class="prose help-manual">'+(Ls.manual||[]).map(sec=>`<details><summary>${esc(sec.title)}</summary>${md(sec.body)}`+
+  body.innerHTML='<div class="prose help-manual" lang="en">'+(Ls.manual||[]).map(sec=>`<details><summary>${esc(sec.title)}</summary>${md(sec.body)}`+
     (sec.rows&&sec.rows.length?`<div class="tblw"><table><thead><tr>${sec.rows[0].map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
-      sec.rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'')+(sec.keys?`<div class="actrow"><button class="cbtn" type="button" data-keys-go>${esc(T('help.keys.go'))}</button></div>`:'')+'</details>').join('')+'</div>';
+      sec.rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'')+(sec.keys?`<div class="actrow"><button class="cbtn" type="button" data-keys-go lang="${(LOCALES[LANG()]||{html:'en'}).html}">${esc(T('help.keys.go'))}</button></div>`:'')+'</details>').join('')+'</div>';
   body.onclick=e=>{ if(e.target.closest('[data-keys-go]')) openHelp('keys'); };
 }
 $('b-help').onclick=()=>openHelp();
@@ -1514,13 +1543,13 @@ $('help-setup').onclick=()=>{ closeModal(true); setupOpen(0); };
 /* ---------- NEW PROGRAM ---------- */
 /* NEW PROGRAM: one dialog, two tabs. Manual = the name, then block by block; AI = describe the part: that view is aigen.js, mounted into #new-ai. */
 function openNew(which){ openModal('m-new'); newGo(which||'scratch'); }
-function newGo(w){
+function newGo(w,byKey){
   w=w==='ai'?'ai':'scratch';
   [...$('new-tabs').children].forEach(b=>{ b.setAttribute('aria-selected',b.dataset.go===w); });
   $('new-scratch').hidden=w!=='scratch'; $('new-ai').hidden=w!=='ai';
-  if(w==='scratch') $('ns-name').focus();   // the AI view (aigen.js) takes the focus itself when its panel is shown
+  if(w==='scratch'&&!byKey) $('ns-name').focus();   // the AI view (aigen.js) takes the focus itself when its panel is shown; a tab chosen with the arrows keeps it
 }
-$('new-tabs').addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g) newGo(g.dataset.go); });
+$('new-tabs').addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g) newGo(g.dataset.go,!e.detail); });
 $('ns-go').onclick=()=>{
   const name=($('ns-name').value.trim()||'MY_PART').toUpperCase().replace(/[^A-Z0-9_]/g,'_').slice(0,16);
   const txt=[`BEGIN PGM ${name} MM`,`END PGM ${name} MM`].join('\n');     // what the control creates: nothing else
@@ -1571,9 +1600,9 @@ function renderProfile(){
   if(!(PROF&&PROF.name)) setTimeout(()=>nm.focus(),30);
 }
 function toolTableHTML(){
-  return `<div class="tblw"><table class="ttab"><thead><tr><th>T</th><th>${esc(X('NAME'))}</th><th>L</th><th>R</th><th></th></tr></thead><tbody>${
-  mtools().map(x=>`<tr data-t="${x.t}"${x.mine?' class="mine"':''}${x.t===curToolT?' data-cur="1"':''}><td>${x.t}${x.mine?' *':''}</td><td><input data-k="name" data-autosave="tool-${S.machine}-${x.t}-name" data-autosave-commit value="${esc(x.name)}" maxlength="16" aria-label="T${x.t} name"></td>
-   <td><input data-k="l" data-autosave="tool-${S.machine}-${x.t}-l" data-autosave-commit inputmode="decimal" value="${(+x.l).toFixed(3)}" aria-label="T${x.t} length"></td><td><input data-k="r" data-autosave="tool-${S.machine}-${x.t}-r" data-autosave-commit inputmode="decimal" value="${(+x.r).toFixed(3)}" aria-label="T${x.t} radius"></td>
+  return `<div class="tblw"><table class="ttab"><thead><tr><th>T</th><th>${esc(X('NAME'))}</th><th>L</th><th>R</th><th><span class="sr-only">${esc(X('Remove your entry'))}</span></th></tr></thead><tbody>${
+  mtools().map(x=>`<tr data-t="${x.t}"${x.mine?' class="mine"':''}${x.t===curToolT?' data-cur="1"':''}><td>${x.t}${x.mine?' *':''}</td><td><input data-k="name" data-autosave="tool-${S.machine}-${x.t}-name" data-autosave-commit value="${esc(x.name)}" maxlength="16" aria-label="T${x.t} ${esc(X('name'))}"></td>
+   <td><input data-k="l" data-autosave="tool-${S.machine}-${x.t}-l" data-autosave-commit inputmode="decimal" value="${(+x.l).toFixed(3)}" aria-label="T${x.t} ${esc(X('length'))}"></td><td><input data-k="r" data-autosave="tool-${S.machine}-${x.t}-r" data-autosave-commit inputmode="decimal" value="${(+x.r).toFixed(3)}" aria-label="T${x.t} ${esc(X('radius'))}"></td>
    <td>${x.mine?`<button data-del="${x.t}" data-tip="${esc(X('Remove your entry'))}" aria-label="${esc(X('Remove your entry'))} T${x.t}">×</button>`:''}</td></tr>`).join('')}</tbody></table></div>
 <div class="actrow"><label class="fld" style="flex-direction:row;align-items:center;gap:6px"><span>T</span><input data-tt="new" data-autosave="new-tool" inputmode="numeric" style="width:70px" aria-label="${esc(X('New tool number'))}"></label>
  <button class="cbtn" data-tt="add">${esc(X('Add tool'))}</button><button class="cbtn" data-tt="missing">${esc(X('Add tools this program calls'))}</button>
@@ -1661,9 +1690,9 @@ function startWiz(spec,at){
 function wizStep(){ return S.wiz.spec.steps[S.wiz.i]; }
 function wizShow(){
   const st=wizStep(), d=st.dflt!=null&&st.dflt!==''?st.dflt:null;
-  dlgPr.textContent=st.ask;
-  dlgHint.textContent=S.wiz.spec.title+' · '+(S.wiz.i+1)+'/'+S.wiz.spec.steps.length+' · ENT '+(d!=null?'= '+d:(st.opt||st.type==='feed'||st.type==='m'?'= NONE':''))
-    +(padStep(st)?' · '+(st.type==='coords'?'X 10 Y 20 · ':'')+'I INCR.'+(st.type==='coords'?' · P POLAR':''):'')+' · ⇧ENT NO ENT · END · ESC DEL';
+  put(dlgPr,st.ask,true);
+  put(dlgHint,S.wiz.spec.title+' · '+(S.wiz.i+1)+'/'+S.wiz.spec.steps.length+' · ENT '+(d!=null?'= '+d:(st.opt||st.type==='feed'||st.type==='m'?'= NONE':''))
+    +(padStep(st)?' · '+(st.type==='coords'?'X 10 Y 20 · ':'')+'I INCR.'+(st.type==='coords'?' · P POLAR':''):'')+' · ⇧ENT NO ENT · END · ESC DEL',true);
   dlgIn.value=''; dlgIn.placeholder=d!=null?shown(String(d)):''; renderSK(); wizPreview(); dlgIn.focus();
 }
 /* the block as far as it is answered, in its screen form; a polar dialog says so */
@@ -1755,7 +1784,7 @@ function wizEnd(){
   }
   if(S.wiz) wizFinish();
 }
-function wizDone(){ S.wiz=null; dlgIn.value=''; dlgIn.placeholder=''; dlgIn.disabled=true; dlgPr.textContent='BLOCK'; dlgHint.textContent=T('dlg.hint'); wizPreview(); renderSK(); }
+function wizDone(){ S.wiz=null; dlgIn.value=''; dlgIn.placeholder=''; dlgIn.disabled=true; dlgIdle(); wizPreview(); renderSK(); }
 function wizCancel(){ if(!S.wiz) return; wizDone(); say('DIALOG CANCELLED'); }
 function wizFinish(){
   const txt=S.wiz.spec.build(S.wiz.v), add=txt.split('\n'), ls=lines(), at=S.wiz.at;
@@ -1771,7 +1800,7 @@ function wizFinish(){
 /* ================= tool table in the machine view (T) ================= */
 function openTT(){ if(S.wiz) wizCancel(); if(S.editing) endEdit(false); if(S.mgt) closeMgt(); S.tt=true;
   plist.hidden=true; $('flow').hidden=true; mgtEl.hidden=false; renderTT(); renderSK(); $('pgm-path').textContent='TNC:\\TOOL.T'; showPane('pgm'); }
-function renderTT(){ const ms=mset(); mgtEl.innerHTML=`<div class="ttview"><div class="mhd khint" style="display:block">TOOL LIST · ${esc(M().label)} · TNC:\\TOOL.T · * = YOURS · ENT STORES A VALUE · T / END CLOSES</div>
+function renderTT(){ const ms=mset(); mgtEl.innerHTML=`<div class="ttview"><div class="mhd khint" style="display:block">${esc(X('TOOL LIST'))} · ${esc(M().label)} · TNC:\\TOOL.T · ${esc(X('* = YOURS · ENT STORES A VALUE · T / END CLOSES'))}</div>
   <div class="tthold"><span class="hd"><label for="tt-ht">${esc(T('tt.holder'))}</label><span class="grow"></span><span>L, R</span>${TNC_PARTS.help('tt.fields','tt.l.d')}</span>
   <select id="tt-ht"><option value="ISO50">ISO 50 (SK50) ER32 · A = 100 mm</option><option value="SK40">SK40 ER32 · A = 70 mm</option></select></div>
   ${toolTableHTML()}</div>`;
@@ -1808,17 +1837,17 @@ function renderRef(){
   const v=REFS.includes(S.ref)?S.ref:'cycles', b=$('ref-body');
   $('ref-pick').innerHTML=TNC_PARTS.tiles('ref',REFS.map(k=>[k,T('ref.'+k)]),v,T('tab.ref'),{attr:'data-ref',group:'data-group="ref"',long:false});
   if(v==='cycles'&&DLG) b.innerHTML='<table>'+
-    DLG.GROUPS.map((g,gi)=>`<tr><th colspan="2">${esc(g[1].replace(/\n/g,' '))}${gi?'':TNC_PARTS.help('ref.cycles','ref.cycles.d')}</th></tr>`+DLG.cycleList(g[0]).map(c=>`<tr class="cyc" data-cy="${c.num}"><td>${c.num}</td><td>${esc(c.name)}</td></tr>`).join('')).join('')+'</table>';
-  else if(v==='tools') b.innerHTML='<table><tr><th>T</th><th>NAME</th><th>R</th><th>L'+TNC_PARTS.help('ref.tools','ref.tools.d')+'</th></tr>'+
+    DLG.GROUPS.map((g,gi)=>`<tr><th colspan="2">${esc(g[1].replace(/\n/g,' '))}${gi?'':TNC_PARTS.help('ref.cycles','ref.cycles.d')}</th></tr>`+DLG.cycleList(g[0]).map(c=>`<tr class="cyc" data-cy="${c.num}"><td>${c.num}</td><td><button type="button" class="rowbtn"><span class="sr-only">${c.num} </span>${esc(c.name)}</button></td></tr>`).join('')).join('')+'</table>';
+  else if(v==='tools') b.innerHTML='<table><tr><th>T</th><th>'+esc(X('NAME'))+'</th><th>R</th><th>L'+TNC_PARTS.help('ref.tools','ref.tools.d')+'</th></tr>'+
     mtools().map(t=>`<tr${t.t===curToolT?' class="now"':''}><td>${t.t}${t.mine?' *':''}</td><td>${esc(t.name)}</td><td>${(+t.r).toFixed(3)}</td><td>${(+t.l).toFixed(2)}</td></tr>`).join('')+'</table>';
   else if(v==='machine'){ const mc=M().machine; b.innerHTML=mc?`<table>
-    <tr><td>Axes</td><td>${esc(M().axes.join(' '))}</td></tr>`+Object.entries(mc.limits).map(([a,l])=>`<tr><td>Limit ${a}</td><td>${l[0]} … ${l[1]}${'AB'.includes(a)?'°':' mm'}</td></tr>`).join('')+
-    `<tr><td>Spindle max</td><td>${mc.sMax} rpm (MP 3515)</td></tr><tr><td>Feed max</td><td>${mc.fMax} mm/min (MP 1020)</td></tr>
-     <tr><td>Rapid X Y Z</td><td>${mc.rapid.x} / ${mc.rapid.y} / ${mc.rapid.z} mm/min</td></tr><tr><td>Rapid A B</td><td>${mc.rapid.a} / ${mc.rapid.b} °/min</td></tr>
-     <tr><td>Acceleration</td><td>${mc.accel} m/s² (MP 1060)</td></tr><tr><td>Arc end tolerance</td><td>${mc.arcTol} mm (MP 7431)</td></tr>
-     <tr><td>Pocket overlap</td><td>${mc.pocketK} × R (MP 7430)</td></tr><tr><td>Head</td><td>B carries A · A− → Y− · B− → X+ · pivots ≈ ${mc.head.pivotA} mm</td></tr>
-     <tr><td>Cycle 19</td><td>positions A/B itself (MP 7500 bit 2)</td></tr></table>`
-    :'<p>Generic TNC 426: no machine limits. Choose <b>TNC 430</b> in the machine selector for the operator\'s machine.</p>'; }
+    <tr><td>${esc(X('Axes'))}</td><td>${esc(M().axes.join(' '))}</td></tr>`+Object.entries(mc.limits).map(([a,l])=>`<tr><td>${esc(X('Limit'))} ${a}</td><td>${l[0]} … ${l[1]}${'AB'.includes(a)?'°':' mm'}</td></tr>`).join('')+
+    `<tr><td>${esc(X('Spindle max'))}</td><td>${mc.sMax} rpm (MP 3515)</td></tr><tr><td>${esc(X('Feed max'))}</td><td>${mc.fMax} mm/min (MP 1020)</td></tr>
+     <tr><td>${esc(X('Rapid'))} X Y Z</td><td>${mc.rapid.x} / ${mc.rapid.y} / ${mc.rapid.z} mm/min</td></tr><tr><td>${esc(X('Rapid'))} A B</td><td>${mc.rapid.a} / ${mc.rapid.b} °/min</td></tr>
+     <tr><td>${esc(X('Acceleration'))}</td><td>${mc.accel} m/s² (MP 1060)</td></tr><tr><td>${esc(X('Arc end tolerance'))}</td><td>${mc.arcTol} mm (MP 7431)</td></tr>
+     <tr><td>${esc(X('Pocket overlap'))}</td><td>${mc.pocketK} × R (MP 7430)</td></tr><tr><td>${esc(X('Head'))}</td><td>${esc(X('B carries A · A− → Y− · B− → X+ · pivots ≈ {n} mm',{n:mc.head.pivotA}))}</td></tr>
+     <tr><td>${esc(X('Cycle'))} 19</td><td>${esc(X('positions A/B itself'))} (MP 7500 bit 2)</td></tr></table>`
+    :'<p>'+esc(X('Generic TNC 426: no machine limits. Settings › Machine and tools has the TNC 430 with the limits of a real machine.'))+'</p>'; }
   b.onclick=e=>{ const c=e.target.closest('[data-cy]'); if(c) act('cy:'+c.dataset.cy); };
 }
 const fmtD=iso=>{ if(!iso) return '—'; const d=new Date(iso); return d.toLocaleDateString(undefined,{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); };
@@ -1830,7 +1859,7 @@ function renderUserPrograms(){
   const lbl=who==='My'?T('progs.my'):T('progs.of').replace('{name}',who), tab=$('tab-progs'); if(tab) tab.textContent=lbl;
   $('up-t').textContent=lbl; $('up-n').textContent=rows.length;
   $('uplist').innerHTML=rows.length?'<table><tr><th>PROGRAM</th><th>MACHINE</th><th>CREATED</th><th>EDITED</th><th>V</th></tr>'+
-    rows.map(r=>`<tr class="pg${r.id===S.machine&&r.n===S.pgm?' cur':''}" data-m="${r.id}" data-n="${esc(r.n)}"><td>${esc(r.n)}</td><td>${esc((MACHINES[r.id]||{}).label||r.id)}</td><td>${fmtD(r.m.c)}</td><td>${fmtD(r.m.m)}</td><td>${r.m.v||'—'}</td></tr>`).join('')+'</table>'
+    rows.map(r=>`<tr class="pg${r.id===S.machine&&r.n===S.pgm?' cur':''}" data-m="${r.id}" data-n="${esc(r.n)}"><td><button type="button" class="rowbtn">${esc(r.n)}</button></td><td>${esc((MACHINES[r.id]||{}).label||r.id)}</td><td>${fmtD(r.m.c)}</td><td>${fmtD(r.m.m)}</td><td>${r.m.v||'—'}</td></tr>`).join('')+'</table>'
     :`<p class="note" style="padding:0 12px 10px">${T('progs.none')}</p>`;
   const pn=$('proj-t'); if(pn) pn.textContent=S.projects.length;
 }
@@ -1897,7 +1926,7 @@ const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],[
   ['SPACE','NC START (what the mode does) / NC STOP'],['S · R','Single block · reset'],['E I D C','Edit · insert · delete · copy'],['CTRL+Z','Undo  (CTRL+SHIFT+Z / CTRL+Y redo)'],
   ['CTRL+S','Save as .H'],['CTRL+O','Load .H from your computer'],['TAB','Raw text editor (when no control has the focus; otherwise TAB moves the focus)'],['M','Programs'],['N','New program (manual or AI)'],['H','Help, lessons, manual'],
   [',','Settings'],['F2','A path block as its dialog (while editing a block) · back to text'],
-  ['V','Flowchart view'],['J','Path drawing over the listing: on / off'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['F1 – F4','Operating mode'],['5 – 9','Speed 1× 4× 16× 50× MAX (paid; free runs at 1×, real time)'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
+  ['V','Flowchart view'],['J','Path drawing over the listing: on / off'],['G','3D / TOP / FRONT / SIDE'],['3-D VIEW','TAB to the view, then: arrows turn · SHIFT + arrows move · + − zoom · HOME fits'],['1 – 4','Operating mode'],['F1 – F4','Operating mode'],['5 – 9','Speed 1× 4× 16× 50× MAX (paid; free runs at 1×, real time)'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
   ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],['/','Block skip ON / OFF: leave out the blocks marked / (TEST, SINGLE-BLOCK, FULL-RUN)'],
   ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder: shown · hidden · outline (always)'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
 
@@ -1906,7 +1935,10 @@ const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],[
    A control reached with the KEYBOARD (TAB, a screen reader, a script) keeps the keys it works with: SPACE / ENTER on a
    button, the arrows on a slider or a list. A control that was only CLICKED keeps none: the browser leaves the focus on it, and SPACE
    would press RESET again and an arrow would change the operating mode. Every other key is a shortcut, wherever the focus is. */
-const clicked=new WeakSet(); let ptrDown=false, lastFocus=null;
+const clicked=new WeakSet(); let ptrDown=false, lastFocus=null, touched=false;
+/* touched: the operator has done something on this page. Until then TAB is the browser's and goes to the first control ("Skip to the program") */
+addEventListener('pointerdown',()=>{ touched=true; },true);
+addEventListener('keydown',e=>{ if(!/^(Tab|Shift|Control|Alt|AltGraph|Meta|CapsLock)$/.test(e.key)) touched=true; },true);
 addEventListener('pointerdown',e=>{ ptrDown=true; const c=e.target.closest?.('button,input,select,textarea,summary,a[href],[tabindex]'); if(c) clicked.add(c); },true);
 for(const ev of ['pointerup','pointercancel','keydown']) addEventListener(ev,()=>{ ptrDown=false; },true);
 addEventListener('click',e=>{ if(e.detail&&document.activeElement) clicked.add(document.activeElement); });   // a click that redrew its own button (radio groups)
@@ -1918,6 +1950,7 @@ function listOpen(el){ try{ return el.matches('select:open'); }catch{ return fal
 function typesText(el){ return el.isContentEditable||el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!/^(range|checkbox|radio|button|submit|reset|image|color|file)$/.test(el.type))||listOpen(el); }
 function keepsKey(el,k){ if(onlyClicked(el)) return false;
   const press=k==='Enter'||k===' ', move=/^(Arrow|Page)|^(Home|End)$/.test(k);
+  if(el===canvas) return k in CAMKEY;
   if(el.matches('select')) return press||move||k==='F4';
   if(el.matches('input[type=range]')) return move;
   if(el.matches('input[type=radio]')) return k===' '||/^Arrow/.test(k);
@@ -1943,6 +1976,7 @@ addEventListener('keydown',e=>{
   const own=(typesText(t)&&t!==dlgIn)||keepsKey(t,k), esc=k==='Escape'&&!listOpen(t);
   if(S.tt&&!S.pick&&(esc||(k==='End'&&!own))){ e.preventDefault(); if(mgtEl.contains(t)) t.blur(); closeTT(); return; }   // as its END key: a value on the way is stored
   if(own){ if(esc){ if(t.tagName==='INPUT') t.blur(); stop(); } return; }      // ESC leaves the field and is NC STOP everywhere
+  if((S.wiz||S.editing)&&k==='Tab'&&t!==document.body&&t!==dlgIn) return;    // from a soft key of the question TAB goes on, as everywhere
   if(S.wiz){ dlgIn.focus(); if(wizKey(e)) e.preventDefault(); else typeKey(e,k); return; }
   if(S.pick&&k==='End'){ e.preventDefault(); act('pickend'); return; }
   if(S.pick&&k==='Escape'){ e.preventDefault(); if(S.pickPath&&S.pickPath.length>2&&S.pickPath[1]==='CYCL DEF') act('cycldef'); else { S.pick=null; renderSK(); } return; }
@@ -1951,11 +1985,13 @@ addEventListener('keydown',e=>{
   const covered=S.mgt||S.tt||S.raw;                               // the listing is not on screen: the keys that edit it or move its cursor wait
   if(cmd==='y'||cmd==='z'){ e.preventDefault(); if(!covered) cmd==='y'||e.shiftKey?redo():undo(); return; }
   if(e.ctrlKey||e.metaKey||e.altKey) return;                      // leave browser shortcuts alone
+  if(!oneKey()&&(k==='Tab'||(k.length===1&&k!==' '))) return;     // switched off: letters, digits and signs do nothing, TAB only moves the focus
   if(e.repeat&&!/^(Arrow|Page|Tab$|F\d)|^[-+=_]$/.test(k)){ e.preventDefault(); return; }   // a key held down is one press: SPACE would start and stop in turn
   if(S.mgt){ mgtKey({key:k,preventDefault:()=>e.preventDefault()}); if(e.defaultPrevented) return; }
   if(covered&&(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End|Delete|[eidcywaq])$/i.test(k)||(k==='Enter'&&S.mode==='edit'))) return;
   if(k.length===1) e.preventDefault();                            // a shortcut types nothing: the w of W (TOOL CALL) landed in the first question
   const nb=(S.res.blocks||[]).length;
+  if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(k)) setTimeout(cursorNews);   // after the move and what it says itself
   switch(k){
     case 'ArrowUp': e.preventDefault(); moveCursor(S.cursor-1); followCursor(); break;
     case 'ArrowDown': e.preventDefault(); moveCursor(S.cursor+1); followCursor(); break;
@@ -1968,7 +2004,7 @@ addEventListener('keydown',e=>{
     case 'End': e.preventDefault(); moveCursor(nb-1); break;
     case 'PageUp': e.preventDefault(); moveCursor(S.cursor-12); break;
     case 'PageDown': e.preventDefault(); moveCursor(S.cursor+12); break;
-    case 'Tab': if(e.shiftKey||(t!==document.body&&t!==document.documentElement&&!(t===crt&&onlyClicked(crt)))) break;   // a focused control: TAB moves the focus (keyboard access, no trap)
+    case 'Tab': if(e.shiftKey||!touched||(t!==document.body&&t!==document.documentElement&&!(t===crt&&onlyClicked(crt)))) break;   // a focused control: TAB moves the focus (keyboard access, no trap)
       e.preventDefault(); toggleRaw(); break;
     case 'Delete': e.preventDefault(); deleteBlock(); break;
     case '+': act('ovru'); break;
@@ -2117,10 +2153,13 @@ function layout(){ const phone=isPhone(), dock=$('dock'), act=document.activeEle
   const gear=$('b-gear'), gh=phone?$('gear-row'):$('sbar');                 // the settings gear: bottom bar, or the bottom of the drawer on phones
   if(gear.parentElement!==gh) gh.insertBefore(gear,gh.firstChild);
   const pm=$('b-mgt'), ph=phone?document.querySelector('.col-pgm .ch'):document.querySelector('.bar');   // program access: in the top bar, or in the Program workspace on phones
-  if(pm.parentElement!==ph){ ph.insertBefore(pm,phone?$('b-tools'):$('hdr-stat')); pm.className=phone?'chb':'hbtn'; }
+  if(pm.parentElement!==ph){ ph.insertBefore(pm,phone?$('b-tools'):$('hmore')); pm.className=phone?'chb':'hbtn'; }
+  const bar=document.querySelector('.bar'), md=$('modes'), low=matchMedia('(max-width:600px)').matches;       // narrow phones draw the modes on the second row: TAB goes there last
+  if(low?bar.lastElementChild!==md:md.nextElementSibling!==$('hdr-stat')) bar.insertBefore(md,low?null:$('hdr-stat'));
+  $('set-tabs').setAttribute('aria-orientation',phone?'horizontal':'vertical');
   if(act&&act!==document.activeElement&&act.isConnected) try{ act.focus({preventScroll:true}); }catch(e){}
   PANES.forEach(p=>{ const sec=$('ws-'+p); if(phone){ sec.setAttribute('role','tabpanel'); sec.setAttribute('aria-labelledby','mt-'+p); sec.removeAttribute('aria-label'); }
-    else { sec.removeAttribute('role'); sec.removeAttribute('aria-labelledby'); sec.setAttribute('aria-label',T({pgm:'panel.program',gfx:'panel.testgfx',side:'btn.insp'}[p])); } });
+    else { if(p==='side') sec.setAttribute('role','complementary'); else sec.removeAttribute('role'); sec.removeAttribute('aria-labelledby'); sec.setAttribute('aria-label',T({pgm:'panel.program',gfx:'panel.testgfx',side:'btn.insp'}[p])); } });
   if(phone){ hmore.removeAttribute('aria-labelledby'); hmore.setAttribute('aria-labelledby','hmore-t'); showPane(paneNow()); }
   else { closeDrawer(true); hmore.removeAttribute('role'); hmore.removeAttribute('aria-modal'); hmore.removeAttribute('aria-labelledby'); }
   pageSK(); measure(); requestAnimationFrame(resize); }
@@ -2133,7 +2172,7 @@ function measure(){ const r=document.documentElement.style, d=$('dock'), tb=$('m
     r.setProperty('--kb',Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px'); } }
 new ResizeObserver(measure).observe($('dock'));
 if(window.visualViewport){ visualViewport.addEventListener('resize',measure); visualViewport.addEventListener('scroll',measure); }
-PHONE.addEventListener('change',layout);
+PHONE.addEventListener('change',layout); matchMedia('(max-width:600px)').addEventListener('change',layout);
 /* a field that gets focus inside a dialog or the dock stays above the software keyboard */
 document.addEventListener('focusin',e=>{ if(!isPhone()) return; const t=e.target; if(!t.matches||!t.matches('input,textarea,select')) return;
   if(t.closest('.modal,.dock')) setTimeout(()=>{ measure(); if(t.closest('.modal')) t.scrollIntoView({block:'nearest'}); },300); });
@@ -2143,7 +2182,7 @@ layout();
 const tipEl=$('tip'); let tipT=0, tipFor=null;
 function tipHide(){ clearTimeout(tipT); tipFor=null; if(tipEl) tipEl.hidden=true; }
 function tipShow(el){ const t=el.getAttribute('data-tip'); if(!t||!el.isConnected) return; tipFor=el;
-  const k=SET&&!SET.get('tips')?'':el.getAttribute('data-key');
+  const c=el.getAttribute('data-key')||'', k=(SET&&!SET.get('tips'))||(c.length===1&&!oneKey())?'':c;
   tipEl.innerHTML=esc(t)+(k?`<kbd>${esc(k)}</kbd>`:''); tipEl.hidden=false;
   const r=el.getBoundingClientRect(), w=tipEl.offsetWidth, h=tipEl.offsetHeight; let y=r.bottom+6; if(y+h>innerHeight-6) y=r.top-h-6;
   tipEl.style.left=clamp(r.left+r.width/2-w/2,6,Math.max(6,innerWidth-w-6))+'px'; tipEl.style.top=Math.max(6,y)+'px'; }
@@ -2155,7 +2194,8 @@ document.addEventListener('pointerdown',e=>{ const el=e.pointerType==='touch'&&e
   if(el){ tipShow(el); tipT=setTimeout(tipHide,1600); } },true);
 addEventListener('keydown',e=>{ if(e.key==='Escape') tipHide(); },true);
 addEventListener('scroll',tipHide,true);
-document.querySelectorAll('[data-key]').forEach(el=>{ const k=el.getAttribute('data-key'); if(k&&k.length<8) el.setAttribute('aria-keyshortcuts',k.replace(/^CTRL /,'Control+').replace(/^SPACE$/,'Space').replace(/^ESC$/,'Escape')); });
+function keysApply(){ const one=oneKey(); document.documentElement.setAttribute('data-onekey',one?'on':'off');
+  document.querySelectorAll('[data-key]').forEach(el=>{ const k=el.dataset.key; if(one||k.length>1) el.setAttribute('aria-keyshortcuts',k.replace(/^CTRL /,'Control+').replace(/^SPACE$/,'Space').replace(/^ESC$/,'Escape')); else el.removeAttribute('aria-keyshortcuts'); }); }
 
 /* ================= settings (settings.js): applied here; the panel behind the gear =================
    Presentation only: language, controller skin, environment, graphics quality, motion, sound, hints. Nothing here reaches the interpreter. */
@@ -2172,11 +2212,11 @@ function qualityApply(){ const q=SET?SET.get('quality'):'high', dpr=window.devic
   renderer.setPixelRatio(q==='low'?1:Math.min(dpr,q==='medium'?1.5:2));
   if(window.TNC_LOOK) try{ TNC_LOOK.set({fxaa:q!=='low'}); }catch{}
   document.documentElement.setAttribute('data-quality',q); resize(); }
-function motionApply(){ if(SET) REDUCED=SET.reducedMotion(); document.documentElement.setAttribute('data-motion',REDUCED?'reduced':'full'); if(REDUCED) S.shake=0; }
+function motionApply(){ if(SET) REDUCED=SET.reducedMotion(); document.documentElement.setAttribute('data-motion',REDUCED?'reduced':'full'); controls.enableDamping=!REDUCED; if(REDUCED) S.shake=0; }
 try{ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',motionApply); }catch{}
 function skinApply(){ document.documentElement.setAttribute('data-skin',SET?SET.skinFor(S.machine):(S.machine==='430'?'430':'426')); requestAnimationFrame(resize); }
 function tipsApply(){ document.documentElement.setAttribute('data-tips',SET&&!SET.get('tips')?'off':'on'); }
-function settingsApply(){ motionApply(); tipsApply(); envApply(); qualityApply(); skinApply(); }
+function settingsApply(){ motionApply(); tipsApply(); keysApply(); envApply(); qualityApply(); skinApply(); }
 /* what the web app is told (bridge tnc:settings) and may set (tnc:present): the effective values */
 function presentNow(){ return {lang:LANG(), skin:SET?SET.skinFor(S.machine):'426', env:SET?SET.get('env'):'cold-steel', quality:SET?SET.get('quality'):'high',
   motion:REDUCED?'reduced':'full', sound:!!S.sound}; }
@@ -2191,6 +2231,7 @@ if(SET) SET.on((keys,o)=>{
   if(keys.includes('skin')) skinApply();
   if(keys.includes('sound')){ S.sound=!!SET.get('sound'); writePrefs(); }
   if(keys.includes('tips')) tipsApply();
+  if(keys.includes('keys')){ keysApply(); renderSK(); if(!S.wiz&&!S.editing) dlgIdle(); }
   if(keys.includes('path')) pathDraw(true);
   if(keys.includes('hand')&&!SET.get('hand')) S.handAt=null;
   if(keys.includes('vice')) recompile();
@@ -2208,7 +2249,7 @@ function langSync(){
   $('tp-state').textContent=T('tp.'+S.mode); $('sb-hint').textContent=T('sb.hint'); lockText(); profChip(); renderUserPrograms(); if(S.sideTab==='ref') renderRef();
   if(S.lesson){ $('coach-k').textContent=T(S.lesson.kind==='learn'?'coach.learn':'coach.break'); $('coach-next').textContent=T(S.lesson.i===S.lesson.steps.length-1?'coach.finish':'coach.next'); }
   else $('coach-next').textContent=T('coach.next');
-  if(!S.wiz&&!S.editing) dlgHint.textContent=T('dlg.hint'); if(S.wiz) wizPreview();
+  if(!S.wiz&&!S.editing) dlgIdle(); if(S.wiz) wizPreview(); calloutsFor();
   if(openModalEl===$('m-help')) renderHelp(); if(openModalEl===$('m-prof')) renderProfile();
   renderProjects(); if(S.tt) renderTT(); if(S.mgt) renderMgt(); renderSettings(); if(openModalEl===$('m-dev')) renderDev();
   layout();
@@ -2251,7 +2292,7 @@ function renderSettings(){
   const MS=Object.values(MACHINES).map(m=>[m.id,m.label]);
   const H={
     general:()=>pick('lang','set.lang',LANGS)+pick('decimal','set.decimal',[['auto',T('dec.auto'),'',(LOCALES[LANG()]||{}).decimal===','?'X+1,5':'X+1.5'],['comma',T('dec.comma'),'','X+1,5'],['point',T('dec.point'),'','X+1.5']])+
-      pick('motion','set.motion',choices('motion','motion.'))+sw('sound','set.sound')+`<div class="khint-row">${sw('tips','set.tips')}</div>`+
+      pick('motion','set.motion',choices('motion','motion.'))+sw('sound','set.sound')+`<div class="khint-row">${sw('tips','set.tips')}${sw('keys','set.keys')}</div>`+
       PT.row('set.profile','set.profile.d',sbtn('set-prof','set.open'),{cls:'lr'}),
     look:()=>pick('skin','set.skin',choices('skin','skin.',[S.machine==='430'?'s430':'s426','s426','s430']))+pick('env','set.env',choices('env','env.',['ecs','ewn','ebk']))+pick('quality','set.quality',choices('quality','q.')),
     view:()=>pick('holder','set.holder',choices('holder','holder.'))+pick('path','set.path',[['auto',T('vice.auto')],['show',T('holder.show')],['hide',T('holder.hide')]]),
@@ -2386,7 +2427,7 @@ function tick(now){
       const sg=S.segs[segAt(S.t)]; if(sg?.tool&&!tc) S.inSpindle=sg.tool;
       if(tc) handHold(tc); else if(nt>=end-1e-9){ if(S.stepTo) stepDone(S.stepTo.k); else programEnd('PROGRAM END · M2'); } } }
   if(hmDirty){ paintAcc+=dt; if(!S.running||paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
-  if(gPath){ const n=S.segs.length?segAt(S.t)+1:0; gPath.geometry.setDrawRange(0,S.t>0?n*2:0); }
+  { const n=S.segs.length&&S.t>0?segAt(S.t)+1:0; for(const p of gPaths) p.g.setDrawRange(0,p.till[n]*2); }
   renderDro(now);
   // S.turning is read where it is asked for (see turningNow): before the first block and after M2 the spindle stands still
   if(toolCutter&&S.turning&&!REDUCED) toolCutter.rotation.z+=dt*Math.sign(S.seg.spindle)*-Math.min(Math.abs(S.seg.spindle)/60,9)*Math.PI*2*.25;
@@ -2400,9 +2441,10 @@ function tick(now){
   traceTick(dt);
   if(now-kvT>250){ kvT=now; renderKV(); pathDraw();
     const b=S.res.blocks[S.cursor];
-    $('ovl-l').innerHTML=`PGM <b>${esc(S.pgm)}</b><br>BLOCK <b>${b&&b.n!=null?b.n:'--'}</b> / ${(S.res.blocks.filter(x=>x.n!=null).pop()||{n:0}).n}<br>`+
-      `BLANK <b>${fmt(ST.x1-ST.x0)}×${fmt(ST.y1-ST.y0)}×${fmt(ST.z1-ST.z0)}</b> mm`;
-    hdrStat();
+    $('ovl-l').innerHTML=`PGM <b>${esc(S.pgm)}</b><br>${esc(T('chk.block'))} <b>${b&&b.n!=null?b.n:'--'}</b> / ${(S.res.blocks.filter(x=>x.n!=null).pop()||{n:0}).n}<br>`+
+      `${esc(X('BLANK'))} <b>${fmt(ST.x1-ST.x0)}×${fmt(ST.y1-ST.y0)}×${fmt(ST.z1-ST.z0)}</b> mm`;
+    hdrStat(); scrubText();
+    { const e=toolEntry(curToolT), p=S.pos||{x:0,y:0,z:0}, t='T'+curToolT+(e&&e.name?' '+e.name:'')+' · X '+fmt(p.x)+' Y '+fmt(p.y)+' Z '+fmt(p.z), d=$('gl-desc'); if(!S.running&&d.textContent!==t) d.textContent=t; }   // the picture in words
     $('ovl-r').innerHTML=`${S.view} · ${S.speed?S.speed+'×':'MAX'}<br>${fmtT(S.t)} / ${fmtT(S.total)}<br>OVR <b>${S.ovr}%</b>${skipOn()?`<br>${esc(T('skip.name'))}: <b>${esc(T('skip.on'))}</b>`:''}`;
     if(!ovlPainted){ ovlPainted=true; if(viewFitted) fitCamera(); } }   // the first fit ran before the overlays had text
   controls.update(); fitClip();                          // the far plane follows a zoom out

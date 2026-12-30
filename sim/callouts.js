@@ -53,6 +53,7 @@ var TNC_CALLOUTS = (function () {
 
     var svg = document.createElementNS(SVGNS, 'svg');
     svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;';
+    svg.setAttribute('aria-hidden', 'true');   // lines and dots: the labels carry the words
     wrap.appendChild(svg);
 
     var items = {};       // id -> item

@@ -1106,7 +1106,7 @@ async function businessChecks(browser, tag) {
     // About
     await page.click('#b-gear'); await page.click('#set-t-about');
     const about = await page.evaluate(() => { const a = document.getElementById('about-gh'); return { text: a.textContent, href: a.getAttribute('href'), rel: a.rel, notice: document.getElementById('about-notice').textContent }; });
-    ok(about.text === 'gigacook on GitHub' && about.href === 'https://github.com/gigacook' && /noopener/.test(about.rel), `${L}: About links "gigacook on GitHub"`, JSON.stringify(about));
+    ok(/^gigacook (on|på|na) GitHub(-u)?$/.test(about.text) && about.href === 'https://github.com/gigacook' && /noopener/.test(about.rel), `${L}: About links "gigacook on GitHub"`, JSON.stringify(about));
     ok(/HEIDENHAIN/.test(about.notice) && /Inte knuten/.test(about.notice), `${L}: About carries the non-affiliation notice`, about.notice);
     // the shortcut list has one home: Help
     await page.keyboard.press('Escape'); await page.click('#b-help'); await page.click('#help-tabs [data-tab="keys"]'); await page.waitForTimeout(150);

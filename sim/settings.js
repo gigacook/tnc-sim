@@ -15,6 +15,8 @@
      sound    boolean
      setup    0 | 1                              1 = the first-run setup was finished or skipped
      tips     boolean                            shortcut hints on the keys and in tooltips
+     keys     boolean                            shortcuts of one character (letters, digits, signs); false = off, for speech input and
+                                                 unsteady hands (WCAG 2.1.4). ENTER, ESC, SPACE, the arrows, F1 to F4 and CTRL shortcuts stay
      holder   'show' | 'hide' | 'outline'        default 'hide'. The tool holder, always (running or stopped; holderview.js); the crash check counts it anyway
      path     'auto' | 'show' | 'hide'           the drawing of the block's path over the listing; 'auto' = where the screen is 700 px high or more
      hand     boolean                            the tool change by hand (hand.js); false = the tool changer does it
@@ -26,7 +28,8 @@
    Migration (first read without a "tnc.settings.v1"): the language from "tnc.lang" and the sound switch from the
    "tnc426_prefs" cookie. First read without `vice`: the old on / off switch of that cookie (on = 'auto', off = 'off').
    The old keys are read, never deleted. Unknown or malformed values fall back to the default.
-   A store written before v2 with holder 'show' held only the old default (nobody had to choose it): it becomes 'hide'.
+   A store written before v2 with holder 'show' held only the old default (nobody had to choose it): it becomes 'hide', once. The
+   store is written back with v 2 at the same moment, so a Shown chosen after that stays.
    The edition (?edition=business|play, anything else = core) is read here too and put on <html data-edition>.
    ============================================================ */
 var TNC_SETTINGS = (function () {
@@ -37,7 +40,7 @@ var TNC_SETTINGS = (function () {
   var LOCALES = { sv: { html: 'sv', name: 'Svenska', comma: true }, en: { html: 'en', name: 'English', comma: false }, sr: { html: 'sr-Latn', name: 'Srpski', comma: true } };
   var ENUM = { lang: Object.keys(LOCALES), decimal: ['auto', 'comma', 'point'], skin: ['auto', '426', '430'], env: ['cold-steel', 'workshop-night', 'black'],
     quality: ['low', 'medium', 'high'], motion: ['auto', 'full', 'reduced'], holder: ['show', 'hide', 'outline'], path: ['auto', 'show', 'hide'], vice: ['auto', 'on', 'off'] };
-  var DEF = { v: 2, lang: 'sv', decimal: 'auto', skin: 'auto', env: 'cold-steel', quality: 'high', motion: 'auto', sound: true, setup: 0, tips: true, holder: 'hide', path: 'auto', vice: 'auto', skip: false, hand: false };
+  var DEF = { v: 2, lang: 'sv', decimal: 'auto', skin: 'auto', env: 'cold-steel', quality: 'high', motion: 'auto', sound: true, setup: 0, tips: true, keys: true, holder: 'hide', path: 'auto', vice: 'auto', skip: false, hand: false };
   var hasWin = typeof window !== 'undefined';
 
   function lsGet(k) { try { return hasWin && window.localStorage ? window.localStorage.getItem(k) : null; } catch { return null; } }
@@ -45,7 +48,7 @@ var TNC_SETTINGS = (function () {
   /* one value, checked: the value itself or undefined */
   function clean(k, v) {
     if (ENUM[k]) return ENUM[k].indexOf(v) >= 0 ? v : undefined;
-    if (k === 'sound' || k === 'tips' || k === 'skip' || k === 'hand') return typeof v === 'boolean' ? v : undefined;
+    if (k === 'sound' || k === 'tips' || k === 'keys' || k === 'skip' || k === 'hand') return typeof v === 'boolean' ? v : undefined;
     if (k === 'setup') return v === 1 || v === true ? 1 : (v === 0 || v === false ? 0 : undefined);
     return undefined;
   }
@@ -68,8 +71,9 @@ var TNC_SETTINGS = (function () {
   try { stored = JSON.parse(lsGet(KEY) || 'null'); } catch { stored = null; }
   /* v1 (until 2026-12-30) wrote every value, chosen or not, and the holder was 'show' by default: a stored 'show' says nothing about a
      choice, so it takes the new default. 'hide' and 'outline' were chosen and stay. From v2 on, what is stored is kept. */
-  if (stored && typeof stored === 'object' && !(stored.v >= 2) && stored.holder === 'show') delete stored.holder;
-  if (stored && typeof stored === 'object') { merge(S, stored); if (!('vice' in stored) && fromEarlierKeys().vice) { S.vice = 'off'; save(); } }
+  var old = !!stored && typeof stored === 'object' && !(stored.v >= 2);
+  if (old && stored.holder === 'show') delete stored.holder;
+  if (stored && typeof stored === 'object') { merge(S, stored); if (!('vice' in stored) && fromEarlierKeys().vice) { S.vice = 'off'; old = true; } if (old) save(); }
   else { merge(S, fromEarlierKeys()); migrated = true; }
 
   var subs = [];

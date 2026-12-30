@@ -93,7 +93,7 @@ export const SIM = [
   dialog('set-advanced', 'Settings: advanced', '#b-gear', click('#set-t-adv'), { covers: ['#set-t-adv'] }),
   dialog('set-about', 'Settings: about', '#b-gear', click('#set-t-about'), { covers: ['#set-t-about'] }),
   dialog('profile', 'The profile', '#b-prof', null, { covers: ['#m-prof'] }),
-  dialog('log', 'The developer log: features', '#b-gear', click('#set-t-adv', '#set-dev'), { covers: ['#m-dev', '#dev-tabs', '#dev-tabs [data-tab=features]'] }),
+  dialog('log', 'The developer log: features', '#b-gear', click('#set-t-adv', '#set-dev'), { covers: ['#m-dev', '#dev-tabs', '#dev-body', '#dev-tabs [data-tab=features]'] }),
   dialog('log-history', 'The developer log: history', '#b-gear', click('#set-t-adv', '#set-dev', '#dev-tabs [data-tab=history]'), { covers: ['#dev-tabs [data-tab=history]'] }),
   dialog('drawer', 'The drawer behind MENU', '#b-menu', null, { go: enter('#b-menu'), views: phone, covers: ['#hmore'] }),
 
