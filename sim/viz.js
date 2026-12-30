@@ -34,7 +34,7 @@ var TNC_VIZ = (function () {
     function arc(color, n) { var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 3), 3));
       var l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: color, depthTest: false, transparent: true, opacity: .95 })); l.renderOrder = 9; l.frustumCulled = false; return l; }
 
-    var vg = new THREE.Group(), lx = seg(0xff6b5e), ly = seg(0x7ddc7d), lz = seg(0x6fa8ff), lr = seg(0xffffff, true), aA = arc(0xffb03a, 32), aB = arc(0xffd27a, 32);
+    var vg = new THREE.Group(), lx = seg(0xff6b5e), ly = seg(0x7ddc7d), lz = seg(0x6fa8ff), lr = seg(0xffffff, true), aA = arc(0xffb03a, 32), aB = arc(0xffd27a, 32); aA.name = 'arc-a'; aB.name = 'arc-b';
     [lx, ly, lz, lr, aA, aB].forEach(function (o) { vg.add(o); });
     var LX = lab('x'), LY = lab('y'), LZ = lab('z'), LA = lab('r'), LB = lab('r');
 
@@ -85,12 +85,20 @@ var TNC_VIZ = (function () {
       }
       el.style.left = x + 'px'; el.style.top = y + 'px';
     }
+    /* two labels that landed on each other: the second goes under the first */
+    function stack(a, b) {
+      if (a.hidden || b.hidden) return;
+      var dx = parseFloat(b.style.left) - parseFloat(a.style.left), dy = parseFloat(b.style.top) - parseFloat(a.style.top), h = a.offsetHeight + 2;
+      if (Math.abs(dx) < (a.offsetWidth + b.offsetWidth) / 2 && Math.abs(dy) < h) b.style.top = (parseFloat(a.style.top) + h) + 'px';
+    }
     var f3 = function (v) { return (v >= 0 ? '+' : '') + v.toFixed(3); };
-    function arcPts(l, c, r, axis, deg) {
-      var p = l.geometry.attributes.position.array, n = p.length / 3 - 1;
-      for (var i = 0; i <= n; i++) { var t = deg * Math.PI / 180 * i / n;
-        // A: about X, the tip swings from -Z toward +Y; B: about Y, the tip swings from -Z toward +X
-        var q = axis === 'A' ? { x: c.x, y: c.y + r * Math.sin(t), z: c.z - r * Math.cos(t) } : { x: c.x + r * Math.sin(t), y: c.y, z: c.z - r * Math.cos(t) };
+    /* the point r from c the way the tool points at A, B (degrees): Ry(B)·Rx(A)·(0,0,-1), as renderDro() in ui.js poses it */
+    function swing(c, r, A, B) { var a = A * Math.PI / 180, b = B * Math.PI / 180;
+      return { x: c.x - r * Math.sin(b) * Math.cos(a), y: c.y + r * Math.sin(a), z: c.z - r * Math.cos(b) * Math.cos(a) }; }
+    /* the swing of one axis: B from straight down, then A in the plane B has turned to, so the A arc ends where the tool points */
+    function arcPts(l, c, r, A0, B0, A1, B1) {
+      var p = l.geometry.attributes.position.array, n = p.length / 3 - 1, i, q;
+      for (i = 0; i <= n; i++) { q = swing(c, r, A0 + (A1 - A0) * i / n, B0 + (B1 - B0) * i / n);
         p[i * 3] = q.x; p[i * 3 + 1] = q.y; p[i * 3 + 2] = q.z; }
       l.geometry.attributes.position.needsUpdate = true;
     }
@@ -109,10 +117,9 @@ var TNC_VIZ = (function () {
           A = s.a.a + ((s.b.a || 0) - s.a.a) * u; B = s.a.b + ((s.b.b || 0) - s.a.b) * u; }
         aA.visible = aB.visible = A !== null;
         if (A !== null) {
-          arcPts(aA, p, 26, 'A', A); arcPts(aB, p, 34, 'B', B);
+          arcPts(aB, p, 34, 0, 0, 0, B); arcPts(aA, p, 26, 0, B, A, B);
           LA.textContent = 'A ' + A.toFixed(2) + '°'; LB.textContent = 'B ' + B.toFixed(2) + '°';
-          toScreen({ x: p.x, y: p.y + 26 * Math.sin(A * Math.PI / 360), z: p.z - 26 * Math.cos(A * Math.PI / 360) }, LA);
-          toScreen({ x: p.x + 34 * Math.sin(B * Math.PI / 360), y: p.y, z: p.z - 34 * Math.cos(B * Math.PI / 360) }, LB);
+          toScreen(swing(p, 26, A / 2, B), LA); toScreen(swing(p, 34, 0, B / 2), LB); stack(LA, LB);
         } else { LA.hidden = LB.hidden = true; }
       }
       if (pick && mk.visible) {
