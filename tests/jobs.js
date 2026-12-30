@@ -54,6 +54,8 @@ ok(chip.toolsBroken === 1 && chip.scrap && /CHIP LOAD/.test(chip.fault.msg), 'U4
 const bad = J.judge(job, 0, P('reference').replace('TOOL CALL 9 Z S2500', 'TOOL CALL 7 Z S2500'));
 ok(!bad.pass && bad.fault.code === 'ERROR' && bad.scrap, 'a tool outside the job\'s two is an engine error in U1', JSON.stringify(bad.faults[0]));
 const crash = J.judge(job, 0, P('reference').replace('L Z-1 R0 F150', 'L Z-1 R0 FMAX'));
+const marked = P('reference').replace('L Z-1 R0 F150', '/L Z-1 R0 FMAX\nL Z-1 R0 F150');
+ok(!J.judge(job, 0, marked).pass && J.judge(job, LAST, marked, undefined, { blockSkip: true }).pass, 'a marked rapid into the part fails the unit; with block skip ON it is left out and the program passes');
 ok(!crash.pass && crash.fault.code === 'CRASH', 'a rapid into the plate is a CRASH with the engine\'s own code (' + (crash.fault && crash.fault.engine) + ')', JSON.stringify(crash.faults));
 
 console.log('Units in order');

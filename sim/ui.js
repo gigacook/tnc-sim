@@ -228,13 +228,13 @@ function compile(){
   if(!st||!(st.x1>st.x0)||!(st.y1>st.y0)||!(st.z1>st.z0)) res.stock=Object.assign({},DEFAULT_STOCK);
   S.res=res;
   try{ S.ex=m.expand(res); }catch(e){ S.ex={segs:[],total:0}; }
-  S.segs=S.ex.segs; S.total=S.ex.total; S.read=stepsOf(res,S.segs);
+  S.segs=S.ex.segs; S.total=S.ex.total;
   try{ S.events=checksOf(m,res); }catch{ S.events=[]; }
-  S.evIdx=0; S.t=0; S.stampT=0; S.running=false; S.stepTo=null; S.handAt=null; S.execB=-1; S.k=0; hideAlarm();
+  S.evIdx=0; S.t=0; S.stampT=0; S.running=false; S.stepTo=null; S.handAt=null; S.execB=-1; S.k=0; S.at=S.since=-1; hideAlarm();
   S.cursor=clamp(S.cursor,0,Math.max(0,res.blocks.length-1));
   buildScene(); if(FXO) FXO.clear();
   $('pgm-path').textContent='TNC:\\'+S.pgm;
-  renderList(); renderChecks(); renderKV(); renderCompare(); if(S.mgt) renderMgt(); flowUpdate(); traceFor(S.cursor);
+  countIndex(res); renderList(); renderChecks(); renderKV(); renderCompare(); if(S.mgt) renderMgt(); flowUpdate(); traceFor(S.cursor);
   scrub.value=0; setState(S.mode==='edit'?'EDITING':'READY');
 }
 const nOf=i=>{ const b=S.res&&S.res.blocks[i]; return b&&b.n!=null?b.n:'--'; };
@@ -701,7 +701,7 @@ function seek(t, fire){
    meanwhile); i = that move, now: the run stopped there or was put there. */
 function syncExec(i){
   if(!S.segs.length) return;
-  const sg=S.segs[i==null?segAt(S.t):i], b=sg.block; S.k=sg.seq;
+  const sg=S.segs[i==null?segAt(S.t):i], b=sg.block; if(S.at!==sg.seq){ const p=segFromSeq(sg.seq)-1; S.since=p<0?-1:S.segs[p].seq; } S.k=S.at=sg.seq;
   if(b!==S.execB||i!=null){ S.execB=b; if(!S.editing) S.cursor=b; markRows(); flowHighlight(); }
 }
 /* the run position moved by hand (slider, arrow keys): the highlight goes with it, except in PRG EDIT, where it is the edit position */
@@ -709,31 +709,20 @@ function scrubTo(t){ S.running=false; S.stepTo=null; seek(t,false); if(S.mode===
   if(S.t>0) syncExec(segAt(S.t)); else selectStep(0); placed(); }
 function placed(){ hideAlarm('crash'); setState(S.t>0?'FEED HOLD':'READY'); }
 /* ---- single block by NC block, in execution order (res.exec from the interpreter; moves carry seq) ----
-   The highlighted block is the one that runs next. The machine stands where it is just before it. */
+   The highlighted block is the one that runs next. The machine stands where it is just before it.
+   S.k = the step that runs next, or the one a run is in; S.at = the last step that has taken effect; S.since = the step before
+   the part just done (one block, or the blocks since the last move while it runs): what changed after it is new. */
 const EX=()=>(S.res&&S.res.exec)||[];
-/* Every move belongs to one step (its seq), in rising order: the search below depends on it. The engine leaves two gaps, closed here:
-   - an element it builds itself (RND, CHF) names its block but no step: that is the next time the block runs;
-   - a contour cycle reads its contour subprograms as steps after the CYCL CALL and its moves name the last one read: the moves
-     belong to the call, and the blocks read are no steps of their own. Returned: those, marked per step. */
-function stepsOf(res,segs){
-  const E=res.exec||[], read=new Uint8Array(E.length+1); let k=0;
-  for(const s of segs){ let q=s.seq;
-    if(q==null){ q=k; while(q<E.length&&E[q]!==s.block) q++; if(q>=E.length) q=k; }
-    else if(E[q]!==s.block){ let c=q; while(c>k&&E[c]!==s.block) c--; if(E[c]===s.block){ read.fill(1,c+1,q+1); q=c; } }
-    s.seq=k=Math.max(k,q); }
-  return read;
-}
-function nextK(k){ k++; while(S.read[k]) k++; return k; }   // the step after k
+/* every move carries the step it belongs to (seq), in rising order: the engine's promise, and what this search needs */
 function segFromSeq(k){ let lo=0,hi=S.segs.length; while(lo<hi){ const m=(lo+hi)>>1; if(S.segs[m].seq<k) lo=m+1; else hi=m; } return lo; }
 function startT(k){ const i=segFromSeq(k); return i<S.segs.length?S.segs[i].t0:S.total; }
 function highlightStep(k){                               // step k is the next to run: its block highlighted (past the end: the last line)
-  const E=EX(); S.k=k; S.cursor=k<E.length?E[k]:Math.max(0,S.res.blocks.length-1); S.execB=S.cursor; markRows(true); flowHighlight(); traceFor(S.cursor); }
+  const E=EX(); S.k=k; S.at=k-1; S.since=k-2; S.cursor=k<E.length?E[k]:Math.max(0,S.res.blocks.length-1); S.execB=S.cursor; markRows(true); flowHighlight(); traceFor(S.cursor); }
 function selectStep(k){                                  // machine to just before step k, highlight its block
   const E=EX(); if(!E.length) return; k=clamp(k,0,E.length); S.running=false; seek(startT(k),false); highlightStep(k);
 }
 function stepFor(block){                                 // the next time this block runs (after the current step), else its first time
-  const E=EX(), from=S.k||0, is=k=>E[k]===block&&!S.read[k]; for(let k=from;k<E.length;k++) if(is(k)) return k;
-  for(let k=0;k<E.length;k++) if(is(k)) return k; return -1;
+  const E=EX(), k=E.indexOf(block,S.k||0); return k<0?E.indexOf(block):k;
 }
 /* RESET, from any state: time 0, the whole blank, the tool and the display at the start, nothing pending, block 0 */
 function reset(){ S.running=false; S.stepTo=null; S.handAt=null; S.shake=0; hideAlarm(); if(FXO) FXO.clear(); if(S.viceAs!==viceMode()) compile(); selectStep(0); setState('READY'); }
@@ -770,7 +759,7 @@ function stop(){ if(S.running){ S.running=false; setState('FEED HOLD'); } }
 /* NC START does what the operating mode says: SINGLE-BLOCK = the next block, TEST / FULL-RUN = run, PROGRAM = nothing */
 function ncStart(){ if(S.mode==='single') stepBlock(); else if(S.mode==='edit') say('PROGRAM MODE — NC START WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN'); else start(); }
 function runMax(){ const st=S.stepTo; if(seek(st?st.t:S.total,true)) return; if(st) stepDone(st.k); else programEnd('PROGRAM END'); }
-function programEnd(msg){ S.running=false; syncExec(segAt(S.t)); S.stepTo=null; S.k=EX().length; setState(msg); }
+function programEnd(msg){ S.running=false; syncExec(segAt(S.t)); S.stepTo=null; S.k=EX().length; S.at=S.k-1; setState(msg); }
 function stepBlock(){                                   // NC START in SINGLE-BLOCK: exactly the highlighted block, then the next one is highlighted
   if(locked()) return;
   const E=EX(); if(!E.length) return;
@@ -781,10 +770,11 @@ function stepBlock(){                                   // NC START in SINGLE-BL
   if(!TIER.paid()){                                      // free: the block runs at real time (tick), tool change by hand included
     if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }
     stepRun(k); return; }
-  S.running=false; if(!seek(startT(nextK(k)),true)) stepDone(k);   // runs step k (a crash stops it where it happens)
+  S.running=false; if(!seek(startT(k+1),true)) stepDone(k);   // runs step k (a crash stops it where it happens)
 }
-function stepRun(k){ S.stepTo={t:startT(nextK(k)),k}; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
-function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(nextK(k)); setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK'); }
+function stepRun(k){ S.stepTo={t:startT(k+1),k}; S.at=k; S.since=k-1; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
+function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(k+1); const was=setState.last, news=stepNews(k); setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK');
+  if(news) announce((was===setState.last?'':TR(setState.last)+' · ')+news); }   // said once per NC START, never while a program runs
 function setState(s){ $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
 /* what the web app is told about the run (bridge tnc:state) */
 function runState(){ const s=S.seg, e=toolEntry(curToolT), p=S.pos, u=s?clamp((S.t-s.t0)/Math.max(1e-9,s.t1-s.t0),0,1):0;
@@ -830,6 +820,7 @@ const shown=t=>DLG?DLG.show(t,SET?SET.decimalComma():false):t;   // the resolved
 function hl(s){ const ci=s.indexOf(';'); let code=ci>=0?s.slice(0,ci):s; const cm=ci>=0?s.slice(ci):'';
   code=esc(code); for(const [re,rp] of HL) code=code.replace(re,rp);
   return code+(cm?'<i class="t-cm">'+esc(cm)+'</i>':''); }
+const blockHTML=i=>{ const h=hl(shown(S.res.blocks[i].raw||'')), r=REPS.get(i); return r&&r.now!=null?h.replace(/(REP\s*)(?:\d+|<i class="t-q">Q\d+<\/i>)(\s*\/\s*\d+)?/i,`$1<b class="rep">${r.n}/${r.now}</b>`):h; };
 let evBlocks={};
 function renderList(){
   evBlocks={}; S.events.forEach(e=>{ if(e.sev==='crash'||e.sev==='warn') evBlocks[e.block]=evBlocks[e.block]==='crash'?'crash':e.sev; });
@@ -837,7 +828,7 @@ function renderList(){
   plist.innerHTML=(S.res.blocks||[]).map((b,i)=>{
     const left=!!ran&&!ran.has(i)&&(slash(b)||(!!b.indent&&head)); if(!b.indent) head=left;
     const c=['blk']; if(left) c.push('leftout'); if(b.indent) c.push('ind'); if(b.error||evBlocks[i]==='crash') c.push('err'); else if(evBlocks[i]==='warn') c.push('warn');
-    return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${hl(shown(b.raw||''))}${left?`<span class="sr-only"> ${esc(T('skip.left'))}</span>`:''}</span></div>`;
+    return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${blockHTML(i)}${left?`<span class="sr-only"> ${esc(T('skip.left'))}</span>`:''}</span></div>`;
   }).join('');
   markRows(true);
 }
@@ -930,8 +921,54 @@ function renderDro(now){
   const R=[['x','X',x.toFixed(3)],['y','Y',y.toFixed(3)],['z','Z',z.toFixed(3)],...extra,
            ['s','S',(s&&s.sRpm!=null?s.sRpm:Math.abs(sp))+(sp<0?' M4':sp>0?' M3':' M5')],['f','F',s&&s.kind==='rapid'?'FMAX':f],['t','T',String(tl)]];
   $('dro').innerHTML=R.map(([c,a,v])=>`<div class="drow ${c}"><span class="ax">${a}</span><span class="val">${v}</span></div>`).join('');
-
+  renderCounts();
 }
+
+/* ================= Q parameters and program section repeats, where the run stands =================
+   Q line: the control shows one Q parameter at a time (Q key, number, ENT: its value in the dialog line; manual 280 476-xx, 10.7,
+   p. 366). A line with all of them is this simulator's own aid, not a TNC screen. Like the control's status displays it is there in
+   every operating mode except PROGRAMMING AND EDITING (1.4, p. 10). Values to 4 decimals, as Q values have (p. 356).
+   Shown: each Q the program uses. Of those the TNC fills in itself (Q100 to Q122, 10.10, p. 386) the tool radius Q108 and the tool
+   length Q114 always, the others when the program reads them. "--": nothing assigned yet in this run.
+   Repeats: "The number behind the slash after REP indicates the number of repetitions remaining to be run" (9.3, p. 344). REP1
+   (placeholder, the manual does not say when it changes): the jump back counts it down, so 5/4 stands during the first repeat and
+   5/0 during the last one, then the program goes on. The engine gives the count at each arrival (res.reps). */
+let QS=[], REPS=new Map(), countsAt='';
+const lastAt=(K,k)=>{ let lo=0,hi=K.length; while(lo<hi){ const m=(lo+hi)>>1; if(K[m]<=k) lo=m+1; else hi=m; } return lo-1; };   // the last entry of the rising list K that is not after k
+function countIndex(res){
+  const E=res.exec||[], by=new Map(), used=new Set(); let w=0;
+  for(const [k,q,v] of res.qlog||[]){ let e=by.get(q); if(!e){ e={q,k:[],v:[]}; by.set(q,e); } const r=Math.round(v*1e4)/1e4+0; e.k.push(k); e.v.push(r); }
+  for(const b of res.blocks){ if(/^(BEGIN|END|CALLPGM)$/.test(b.kind)) continue;      // names, not parameters
+    let c=String(b.raw||'').split(';')[0]; if(b.indent) c=c.replace(/^\s*Q\d+\s*=/i,'');   // a cycle's own input line, Q201=...: only what it reads
+    for(const m of c.matchAll(/(^|[^A-EG-Z0-9_])Q(\d+)/gi)) used.add(+m[2]); }
+  QS=[...new Set([...by.keys(),...used])].filter(q=>q<100||q>122||q===108||q===114||used.has(q)).sort((a,b)=>a-b).map(q=>by.get(q)||{q,k:[],v:[]});
+  for(const e of QS){ const n=String(e.q).length; w=Math.max(w,n+2); for(const v of e.v) w=Math.max(w,n+String(v).length); }
+  const L=$('qlist'); L.style.setProperty('--qw',(w+3)+'ch');                          // one width for the whole run: a value never moves its neighbours
+  L.innerHTML=QS.map(e=>`<div><dt>Q${e.q}</dt><dd></dd></div>`).join(''); $('qscroll').scrollTop=0; qFit();
+  REPS=new Map();
+  for(const [k,b,left,n] of res.reps||[]){ let r=REPS.get(b); if(!r){ r={n,k:[],left:[],now:null}; REPS.set(b,r); }
+    if(r.left[r.left.length-1]===0){ let j=r.k[r.k.length-1]+1; while(j<k&&E[j]>b) j++; if(j<k){ r.k.push(j); r.left.push(null); } }   // an outer loop went back above it: a new round
+    r.k.push(k); r.left.push(left); }
+  countsAt='';
+}
+function repNow(r){ const i=S.mode==='edit'?-1:lastAt(r.k,S.k); return i<0||r.left[i]==null?null:Math.max(0,r.left[i]-(S.k>r.k[i]?1:0)); }
+const qText=v=>{ const t=String(v); return SET?.decimalComma()?t.replace('.',','):t; };
+const justSet=(e,i)=>i>=0&&e.k[i]>S.since&&e.k[i]>=0;       // assigned by the block just done
+function renderCounts(){
+  const sig=[S.at,S.since,S.k,S.mode==='edit',SET?.decimalComma(),LANG()].join(); if(sig===countsAt) return; countsAt=sig;
+  const L=$('qlist').children, box=$('qscroll'); let first=null;
+  QS.forEach((e,n)=>{ const i=lastAt(e.k,S.at), on=justSet(e,i), d=L[n];
+    const h=(i<0?`<span aria-hidden="true">--</span><span class="sr-only">${esc(T('q.unset'))}</span>`:esc(qText(e.v[i])))+(on?`<span class="sr-only"> ${esc(T('q.new'))}</span>`:'');
+    if(d.lastChild.innerHTML!==h) d.lastChild.innerHTML=h; d.classList.toggle('new',on); if(on&&!first) first=d; });
+  if(first&&!S.running){ const a=first.offsetTop, b=a+first.offsetHeight; if(a<box.scrollTop) box.scrollTop=a; else if(b>box.scrollTop+box.clientHeight) box.scrollTop=b-box.clientHeight; }
+  REPS.forEach((r,b)=>{ const v=repNow(r); if(v===r.now) return; r.now=v; const el=plist.children[b]?.querySelector('.bt'); if(el) el.innerHTML=blockHTML(b); });
+}
+function qFit(){ const b=$('qscroll'); if(b.scrollHeight>b.clientHeight+1) b.tabIndex=0; else b.removeAttribute('tabindex'); }   // more Qs than fit: a keyboard can scroll them
+new ResizeObserver(()=>{ qFit(); requestAnimationFrame(measure); }).observe($('qbar'));   // measure() gives the view the height that is left; not inside this observer, the view has one too
+$('qscroll').addEventListener('keydown',e=>{ if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)) e.stopPropagation(); });   // scrolls the list, does not move the block cursor
+/* what step k did to them, in words for a screen reader */
+function stepNews(k){ const r=REPS.get(EX()[k]), out=r?[`REP ${r.n}/${repNow(r)}`]:[];
+  for(const e of QS){ const i=lastAt(e.k,k); if(i>=0&&e.k[i]===k) out.push(`Q${e.q} = ${qText(e.v[i])}`); } return out.slice(0,6).join(' · '); }
 
 /* ================= soft keys ================= */
 const sks=$('sks');
@@ -1743,7 +1780,8 @@ function setMode(m){ if(m!=='edit'){ if(S.wiz) wizCancel(); S.pick=null; } S.mod
   else { S.stepTo=null; setState('RUNNING'); }
   writePrefs(); }
 $('modes').addEventListener('click',e=>{ const b=e.target.closest('.mode'); if(b) setMode(b.dataset.m); });
-function setSpeed(v,quiet){ if(!TIER.speedOk(v)){ if(!quiet) tierRefuse(); v=1; quiet=true; } S.speed=v; [...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===v)?'1':'0'; }); writePrefs();
+function speedSync(){ [...$('spd').children].forEach(b=>{ const on=+b.dataset.s===S.speed; b.dataset.on=on?'1':'0'; b.setAttribute('aria-pressed',String(on)); }); }
+function setSpeed(v,quiet){ if(!TIER.speedOk(v)){ if(!quiet) tierRefuse(); v=1; quiet=true; } S.speed=v; speedSync(); writePrefs();
   if(v===0&&S.running) runMax(); if(!quiet) say(v?'SPEED '+v+'×':'MAX — RUNS TO THE END OR THE FIRST CRASH'); }
 $('spd').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setSpeed(+b.dataset.s); });
 function syncToggles(){ $('b-fx').dataset.on=S.fx?'1':'0'; $('b-cool').dataset.on=S.fxCool?'1':'0'; $('b-fire').dataset.on=S.fxFire?'1':'0';
@@ -1853,11 +1891,13 @@ var mainEl=document.querySelector('.main');
 function paneNow(){ return document.querySelector('.main').dataset.pane||'gfx'; }
 var PANES=['pgm','gfx','side'], paneScroll={};
 function paneTabs(){ return [...$('mtabs').querySelectorAll('[role=tab]')]; }
+let paneCur=0;                                         // the block that was highlighted when the listing was last in sight
 function showPane(p,how){ how=how||{}; if(!isPhone()||!PANES.includes(p)) return;
-  const was=paneNow(); if(was!==p) paneScroll[was]=scrollY;
+  const was=paneNow(); if(was!==p) paneScroll[was]=scrollY; if(was==='pgm') paneCur=S.cursor;
   mainEl.dataset.pane=p;
   paneTabs().forEach(b=>{ const on=b.dataset.pane===p; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; });
   if(was!==p) scrollTo(0,paneScroll[p]||0);
+  if(p==='pgm'&&was!==p&&S.cursor!==paneCur) plist.children[S.cursor]?.scrollIntoView({block:'nearest'});   // the run went on meanwhile
   if(how.focus) $('mt-'+p).focus();
   requestAnimationFrame(resize); }
 $('mtabs').addEventListener('click',e=>{ const b=e.target.closest('[role=tab]'); if(b) showPane(b.dataset.pane); });
@@ -1958,10 +1998,10 @@ function layout(){ const phone=isPhone(), dock=$('dock'), act=document.activeEle
   if(phone){ hmore.removeAttribute('aria-labelledby'); hmore.setAttribute('aria-labelledby','hmore-t'); showPane(paneNow()); }
   else { closeDrawer(true); hmore.removeAttribute('role'); hmore.removeAttribute('aria-modal'); hmore.removeAttribute('aria-labelledby'); }
   pageSK(); measure(); requestAnimationFrame(resize); }
-/* CSS sizes: dock height, tab-bar height, and how much of the screen the software keyboard covers */
+/* CSS sizes: dock height, tab-bar height, the Q line, and how much of the screen the software keyboard covers */
 function measure(){ const r=document.documentElement.style, d=$('dock'), tb=$('mtabs');
   r.setProperty('--dock-h',(isPhone()?d.offsetHeight:0)+'px'); r.setProperty('--tabs-h',(isPhone()?tb.offsetHeight:0)+'px');
-  r.setProperty('--bar-h2',(isPhone()?document.querySelector('.bar').offsetHeight:0)+'px');
+  r.setProperty('--q-h',$('qbar').offsetHeight+'px'); r.setProperty('--bar-h2',(isPhone()?document.querySelector('.bar').offsetHeight:0)+'px');
   const vv=window.visualViewport; if(vv){ r.setProperty('--vvh',vv.height+'px'); r.setProperty('--vvt',vv.offsetTop+'px');
     r.setProperty('--kb',Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px'); } }
 new ResizeObserver(measure).observe($('dock'));
@@ -2217,7 +2257,7 @@ loadStore();
 if(fresh) persist();
 raw.value=S.text;
 if(!TIER.speedOk(S.speed)) S.speed=1;
-[...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===S.speed)?'1':'0'; });
+speedSync();
 tierSync();
 modeSync(S.mode);
 inspSync();

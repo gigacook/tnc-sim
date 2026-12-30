@@ -9,18 +9,22 @@
  *     and slider after each step are the engine's own moves, in its own execution order (contour cycle and free tier too)
  *  4. the fitted views keep a small part readable under a long tool, no label on it
  *  5. block skip (manual 280 476-xx, p. 415): key, soft key, listing, status, which blocks run, kept over a reload
- * On 426 and 430, 1440 px and 390 px. TNC_SHOTS=<folder> saves the pictures; TNC_UI_ONLY=run,vice,samples,free,skip
+ *  6. the Q line and the count in CALL LBL n REP x/y against the engine's lists: single block, slider, run, RESET, PROGRAM
+ *     END, nested loops, seventy parameters, block skip; Chromium and WebKit
+ *  7. a job is judged on the program as it runs on the screen, block skip included
+ * On 426 and 430, 1440 px and 390 px. TNC_SHOTS=<folder> saves the pictures; TNC_UI_ONLY=run,vice,samples,free,skip,q,job
  * runs only those sections (development); unset = everything. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { webkit } from 'playwright';
 import { offlineSim, ROOT } from '../e2e/lib.mjs';
 
 const { ok, context, open, shot, finish } = await offlineSim('run control');
 const section = (n) => !process.env.TNC_UI_ONLY || process.env.TNC_UI_ONLY.split(',').includes(n);
 const FX = (f) => join(ROOT, 'tests', 'fx-shop', f);
 
-async function sim({ width = 1440, height = 900, machine = '426', tier = 'paid', settings = {}, prefs = null } = {}) {
-  const ctx = await context({ width, height });
+async function sim({ width = 1440, height = 900, machine = '426', tier = 'paid', settings = {}, prefs = null, browser = null } = {}) {
+  const ctx = browser ? await browser.newContext({ viewport: { width, height }, isMobile: width <= 900, hasTouch: width <= 900, deviceScaleFactor: 1, reducedMotion: 'reduce' }) : await context({ width, height });
   await ctx.addInitScript((settings) => {
     try { if (!localStorage.getItem('tnc.settings.v1')) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang: 'en', setup: 1, quality: 'low', ...settings })); } catch {}
   }, settings);
@@ -237,5 +241,120 @@ if (section('skip')) for (const [width, height] of [[1440, 900], [390, 844]]) {
   ok(s.ran === 0 && /BLOCK SKIP WORKS IN/.test(s.toast), 'in PRG EDIT the key only says where it works', s.toast);
   ok(!errors.length, 'no page errors', errors.join(' | '));
   await ctx.close();
+}
+/* 6. the Q line and the REP count. What must be there is worked out from the engine's own lists (res.qlog, res.reps):
+   the value of a Q after step k is its last row up to k; a CALL LBL n REP shows the repeats left, counted down by the jump back */
+const counts = (page) => page.evaluate(() => { const S = TNC_UI.state, box = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width].map(Math.round); }, sc = document.getElementById('qscroll');
+  const q = [...document.querySelectorAll('#qlist > div')].map((d) => { const v = d.querySelector('dd').cloneNode(true); for (const x of v.querySelectorAll('.sr-only')) x.remove(); return { q: +d.querySelector('dt').textContent.slice(1), v: v.textContent, on: d.classList.contains('new'), sr: d.querySelector('dd').textContent, fits: d.scrollWidth <= d.clientWidth + 1 }; });
+  return { q, k: S.k, running: S.running, t: S.t, seq: S.t > 0 && S.segs.length ? S.segs.find((s) => s.t1 >= S.t - 1e-9).seq : -1, bar: box('qbar'), gfx: box('gfx'), dock: innerWidth <= 900 ? document.getElementById('dock').getBoundingClientRect().top : innerHeight,
+    tab: sc.getAttribute('tabindex'), more: sc.scrollHeight > sc.clientHeight + 1, wide: document.documentElement.scrollWidth > innerWidth, cursor: S.cursor, top: sc.scrollTop,
+    reps: [...document.querySelectorAll('#plist .blk')].map((e, i) => [i, (e.textContent.match(/REP\s*(\S+)/) || [])[1], !!e.querySelector('.rep')]).filter((r) => r[1]) }; });
+const engineList = (page) => page.evaluate(() => { const r = TNC_UI.state.res; return { qlog: r.qlog, reps: r.reps, exec: r.exec, raw: r.blocks.map((b) => b.raw) }; });
+/* the Q line after step `at` (from = the first step of the part just done): what is wrong with it */
+function qWrong(c, E, at, from) {
+  const bad = [];
+  for (const e of c.q) { const rows = E.qlog.filter((r) => r[1] === e.q && r[0] <= at), last = rows[rows.length - 1], n = Number(e.v.replace(',', '.'));
+    if (!last ? e.v !== '--' : !(Math.abs(n - last[2]) <= 5.001e-5) || (e.v.split(/[.,]/)[1] || '').length > 4 || /e|-0$/.test(e.v)) bad.push(`Q${e.q} reads ${e.v}, engine ${last && last[2]}`);
+    if (from != null && e.on !== !!(last && last[0] >= from && last[0] >= 0)) bad.push(`Q${e.q} ${e.on ? '' : 'not '}marked as changed`);
+    if (e.on && !/changed/.test(e.sr)) bad.push(`Q${e.q}: the change is not said`);
+    if (!e.fits) bad.push(`Q${e.q}: ${e.v} is cut off`); }
+  return bad;
+}
+if (section('q')) {
+  let wk = null; try { wk = await webkit.launch(); } catch (e) { console.log('  SKIPPED WebKit: ' + String(e.message).split('\n')[0]); }
+  for (const [name, browser, width, height, machine] of [['Chromium', null, 1440, 900, '426'], ['Chromium', null, 390, 844, '430'], ...(wk ? [['WebKit', wk, 1440, 900, '430'], ['WebKit', wk, 390, 844, '426']] : [])]) {
+    console.log(`\nQ line and REP count, ${name}, TNC ${machine}, ${width} px`);
+    const { ctx, page, errors } = await sim({ width, height, machine, browser }), phone = width < 900, all = name === 'Chromium' && !phone;
+    await upload(page, 'shop-tools.t'); await upload(page, 'HEXKEY24.H'); await frames(page, 8);
+    const E = await engineList(page), CALL = E.reps[0][1], raw = () => page.evaluate((i) => document.querySelectorAll('#plist .blk')[i].querySelector('.bt').textContent, CALL), paint = () => page.waitForTimeout(100);
+    let c = await counts(page); const first = c;
+    ok(c.q.map((e) => e.q).join() === '1,108,114' && c.q.every((e) => e.v === '--' && /not assigned/.test(e.sr)), 'at the start: the program\'s Q1 and the tool\'s Q108 and Q114, none assigned yet', JSON.stringify(c.q));
+    ok(await raw() === E.raw[CALL] && !c.reps[0][2], 'and CALL LBL ... REP as it is programmed', JSON.stringify(c.reps));
+    ok(c.bar[0] >= 0 && c.bar[1] <= c.gfx[0] + 1 && c.gfx[1] <= c.dock + 1 && !c.wide, 'the line is in sight above the view, the whole view above the soft keys', JSON.stringify([c.bar, c.gfx, c.dock]));
+
+    /* single block: after every step */
+    await page.keyboard.press('3'); await frames(page); const bad = [], seen = [], n = all ? E.exec.length : 60;
+    for (let k = 0; k < n && bad.length < 4; k++) { await page.keyboard.press('Space'); await until(page, (k) => TNC_UI.state.k === k, k + 1, 5000); await paint(); c = await counts(page);
+      bad.push(...qWrong(c, E, k, k).map((w) => `step ${k}: ${w}`));
+      const next = E.reps.find((r) => r[0] === k + 1); if (next && c.reps[0][1] !== `${next[3]}/${next[2]}`) bad.push(`step ${k}: at the call it reads ${c.reps[0][1]}, engine ${next[3]}/${next[2]}`);
+      if (seen[seen.length - 1] !== c.reps[0][1]) seen.push(c.reps[0][1]);
+      if (c.bar[2] !== first.bar[2] || c.gfx[2] !== first.gfx[2]) bad.push(`step ${k}: the layout moved`); }
+    ok(!bad.length, `SINGLE-BLOCK, ${n} steps: the Q line is the engine's list after each one, the changed ones marked, nothing moves`, bad.join(' | '));
+    ok(seen.slice(0, 7).join(' ') === '5/5 5/4 5/3 5/2 5/1 5/0 5/5', 'REP counts 5/5 5/4 5/3 5/2 5/1 5/0, and from 5/5 again on the next pass', seen.join(' '));
+    const said = await page.evaluate(async () => { const S = TNC_UI.state, B = S.res.reps[0], live = document.getElementById('sr-live'), out = []; TNC_UI.exec('reset');
+      while (S.k < B[0]) { TNC_UI.exec('step'); } await new Promise((r) => setTimeout(r, 500)); TNC_UI.exec('step'); await new Promise((r) => setTimeout(r, 600)); out.push(live.textContent); return out.join(); });
+    ok(/REP 5\/4/.test(said), 'a screen reader hears what the step did', said);
+    if (phone) { await page.click('#mt-pgm'); await page.evaluate(() => document.activeElement.blur()); await frames(page); }
+    if (phone) ok(await page.evaluate(() => { const r = document.querySelector('#plist .blk.cur').getBoundingClientRect(); return r.top >= document.getElementById('mtabs').getBoundingClientRect().bottom - 1 && r.bottom <= document.getElementById('dock').getBoundingClientRect().top + 1; }), 'the Program tab opens at the block the machine is at');
+    await shot(page, `run-rep-${name}-${width}.png`);
+    if (phone) { await page.click('#mt-gfx'); await page.evaluate(() => document.activeElement.blur()); await frames(page); }
+    await page.keyboard.press('r'); await paint(); c = await counts(page);
+    ok(!qWrong(c, E, -1, 0).length && await raw() === E.raw[CALL] && !c.reps[0][2], 'RESET: the start values, and the programmed REP', JSON.stringify([c.q, c.reps]));
+
+    /* the slider: before, inside and after the loop */
+    const bads = [];
+    for (const v of [50, 200, 450, 700, 990]) { await page.evaluate((v) => { const s = document.getElementById('scrub'); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, v); await paint(); c = await counts(page);
+      bads.push(...qWrong(c, E, c.seq).map((w) => `slider ${v}: ${w}`)); const r = E.reps.filter((r) => r[0] < c.seq).pop(), left = r ? Math.max(0, r[2] - 1) : null, again = r && r[2] === 0 && E.reps.some((x) => x[0] > c.seq) && E.exec.slice(r[0], c.seq + 1).some((b) => b < CALL);
+      const want = !r || again ? E.raw[CALL].match(/REP\s*(\S+)/)[1] : `${r[3]}/${left}`; if (c.reps[0][1] !== want) bads.push(`slider ${v}: REP ${c.reps[0][1]}, engine ${want}`); }
+    ok(!bads.length, 'the slider: the Q line and the count belong to where the machine stands', bads.join(' | '));
+
+    /* a run: held a few times on the way, watched to its end; a screen reader is not flooded */
+    await page.keyboard.press('r'); await page.keyboard.press('4'); await page.keyboard.press('7'); const held = [];
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(500); await page.keyboard.press('Escape'); await paint(); c = await counts(page); held.push(...qWrong(c, E, c.seq).map((w) => `at ${c.t.toFixed(1)} s: ${w}`)); }
+    ok(!held.length && c.t > 0, 'FULL-RUN held four times: the line is right each time', held.join(' | '));
+    const run = await page.evaluate(async (CALL) => { const S = TNC_UI.state, live = document.getElementById('sr-live'), row = () => document.querySelectorAll('#plist .blk')[CALL].textContent.match(/REP\s*(\S+)/)[1], seen = new Set(); let says = 0, last = '';
+      const mo = new MutationObserver(() => { const t = live.textContent; if (t && t !== last) { says++; last = t; } }); mo.observe(live, { childList: true, characterData: true, subtree: true });
+      TNC_UI.exec('reset'); await new Promise((r) => setTimeout(r, 500)); says = 0; document.querySelector('#spd [data-s="50"]').click(); TNC_UI.exec('play');
+      for (const t0 = Date.now(); Date.now() - t0 < 60000 && !(S.t >= S.total - 1e-6 && !S.running);) { seen.add(row()); await new Promise((r) => requestAnimationFrame(r)); }
+      await new Promise((r) => setTimeout(r, 500)); seen.add(row()); return { seen: [...seen].sort().join(' '), says, end: row(), inQ: !!document.querySelector('#qbar[aria-live], #qbar [aria-live], #qbar [role=status], #plist[aria-live]') }; }, CALL);
+    ok(run.seen === '5/0 5/1 5/2 5/3 5/4 5/5' && run.end === '5/0', 'a run at 50x shows every count, 5/0 at the end', JSON.stringify(run));
+    ok(run.says <= 3 && !run.inQ, `during the run a screen reader hears its state only (${run.says} messages)`, JSON.stringify(run));
+    c = await counts(page); ok(!qWrong(c, E, E.exec.length - 1).length, 'at PROGRAM END: the last values', JSON.stringify(c.q));
+    const speed = await page.evaluate(() => [...document.querySelectorAll('#spd button')].map((b) => b.textContent.trim() + ' ' + b.getAttribute('aria-pressed')).join(', '));
+    ok(/50. true/.test(speed) && (speed.match(/true/g) || []).length === 1 && (speed.match(/false/g) || []).length === 4, 'the chosen speed is told, not only shown', speed);
+
+    /* two loops, one in the other: the inner count starts again with each round; Q names in comments, program names and a cycle's own inputs are no parameters of the program */
+    await page.evaluate(() => { TNC_UI.open('Q99.H', 'BEGIN PGM Q99 MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+100 Z+0\nTOOL CALL 1 Z S2000\nL Z+50 R0 FMAX M3\nLBL 1\nQ1 = Q1 + Q7 ; not Q55\nLBL 2\nL IX+1 R0 F2000\nCALL LBL 2 REP 2/2\nCYCL DEF 200 DRILLING\n  Q200=2\n  Q201=-Q9\n  Q206=150\n  Q202=5\n  Q210=0\n  Q203=+0\n  Q204=50\n  Q211=0\nQ3 = 1\nCALL LBL 1 REP Q3\nL Z+100 R0 FMAX M2\nEND PGM Q99 MM'); document.querySelector('.mode[data-m=single]').click(); TNC_UI.exec('reset'); });
+    const N = await engineList(page), both = []; await paint();
+    for (let k = 0; k < N.exec.length; k++) { await page.evaluate(() => TNC_UI.exec('step')); await paint(); c = await counts(page); const t = c.reps.map((r) => r[1]).join(' '); if (both[both.length - 1] !== t) both.push(t); }
+    ok(both.join(', ') === '2/2 Q3, 2/1 Q3, 2/0 Q3, 2/0 1/1, 2/2 1/0, 2/1 1/0, 2/0 1/0', 'a loop in a loop: the inner count starts again; a count given as a Q reads as its number', both.join(', '));
+    ok(c.q.map((e) => e.q).join() === '1,3,7,9,108,114' && c.q[2].v === '--', 'only the program\'s own parameters are listed; one that is read and never assigned stays "--"', JSON.stringify(c.q));
+
+    /* many: two rows, the rest scrolls inside, with the keyboard too */
+    await page.evaluate(() => { TNC_UI.open('MANY.H', 'BEGIN PGM MANY MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+100 Z+0\nTOOL CALL 1 Z S2000\nL Z+50 R0 FMAX M3\n' + Array.from({ length: 70 }, (_, i) => `Q${i + 1} = ${i % 3 ? -99999.9999 + i : i / 7}`).join('\n') + '\nL X+5 R0 F500\nL Z+100 R0 FMAX M2\nEND PGM MANY MM'); TNC_UI.exec('reset'); }); await paint();
+    const M = await engineList(page); let m = await counts(page); const barH = m.bar[2], cur = m.cursor;
+    ok(m.q.length === 72 && barH <= 50 && m.more && m.tab === '0' && !m.wide, 'seventy Q parameters: the line stays two rows high and scrolls inside', JSON.stringify([m.q.length, m.bar, m.tab]));
+    await page.focus('#qscroll'); await page.keyboard.press('End'); await until(page, () => document.getElementById('qscroll').scrollTop > 0, null, 3000); m = await counts(page);
+    ok(m.top > 0 && m.cursor === cur, 'End scrolls it, the block cursor stays', JSON.stringify([m.top, m.cursor])); await page.evaluate(() => document.activeElement.blur());
+    for (let i = 0; i < 60; i++) await page.evaluate(() => TNC_UI.exec('step')); await paint(); m = await counts(page);
+    const vis = await page.evaluate(() => { const b = document.getElementById('qscroll').getBoundingClientRect(), r = document.querySelector('#qlist .new')?.getBoundingClientRect(); return !!r && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; });
+    ok(!qWrong(m, M, 59, 59).length && vis && m.bar[2] === barH, 'the changed one is scrolled into sight, no value is cut off, the height stays', qWrong(m, M, 59, 59).join(' | '));
+    await shot(page, `run-many-${name}-${width}.png`);
+    await page.keyboard.press('1'); await frames(page); ok(await page.evaluate(() => getComputedStyle(document.getElementById('qbar')).display) === 'none', 'PROGRAMMING AND EDITING has no status display (manual p. 10)');
+
+    /* block skip on and off: the same rule, other blocks */
+    for (const skip of [false, true]) { await page.evaluate((s) => TNC_SETTINGS.set('skip', s), skip); await upload(page, 'TWOPART.H'); await page.keyboard.press('2'); const T = await engineList(page), w = [];
+      for (const v of [30, 300, 600, 950]) { await page.evaluate((v) => { const s = document.getElementById('scrub'); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, v); await paint(); c = await counts(page); w.push(...qWrong(c, T, c.seq).map((x) => `slider ${v}: ${x}`)); }
+      const ran = T.raw.filter((r, i) => /^\s*\//.test(r) && T.exec.includes(i)).length;
+      ok(!w.length && c.q.length >= 4 && (skip ? ran === 0 : ran === 7), `TWOPART with block skip ${skip ? 'ON' : 'OFF'}: the Q line follows the blocks that run (${ran} marked ones)`, w.join(' | ')); }
+    ok(!errors.length, 'no page errors', errors.join(' | ')); await ctx.close();
+  }
+  if (wk) await wk.close();
+}
+
+/* 7. a job's verdict is on the program as it runs on the screen: block skip ON leaves the marked blocks out of both */
+if (section('job')) {
+  console.log('\nA job with block skip');
+  const { ctx, page, errors } = await sim();
+  await page.evaluate(() => { TNC_JOBS_UI.open('job1'); const j = TNC_JOBS.byId('job1'), text = TNC_JOBS.program(j, 'reference'); TNC_UI.changeProgram('JOB1.H', text.replace('L Z-1 R0 F150', '/L Z-1 R0 FMAX\nL Z-1 R0 F150')); document.querySelector('.mode[data-m=full]').click(); document.querySelector('#spd [data-s="0"]').click(); });
+  for (const skip of [false, true, false]) {
+    const r = await page.evaluate(async (skip) => { TNC_SETTINGS.set('skip', skip); const st = TNC_JOBS_UI.state, n = st.runs.length; TNC_JOBS_UI.run(); await new Promise((r) => setTimeout(r, 300)); const crash = TNC_UI.state.events.some((e) => e.sev === 'crash'), stop = document.getElementById('run-state').textContent;
+      if (TNC_JOBS_UI.current().waiting) TNC_JOBS_UI.finish(); return { runs: st.runs.length - n, pass: st.last.pass, faults: st.last.faults.map((f) => f.code), crash, stop }; }, skip);
+    ok(r.runs === 1 && r.crash === !skip && r.pass === skip && r.faults.includes('CRASH') === !skip, `block skip ${skip ? 'ON: the marked rapid into the part does not run, the unit passes' : 'OFF: the marked rapid crashes on the screen and in the verdict'}`, JSON.stringify(r));
+  }
+  /* changed while the run is under way: the verdict that waits for its end is made again */
+  const mid = await page.evaluate(async () => { document.querySelector('#spd [data-s="1"]').click(); TNC_JOBS_UI.run(); await new Promise((r) => setTimeout(r, 300)); const was = TNC_JOBS_UI.current().waiting; TNC_SETTINGS.set('skip', true); TNC_JOBS_UI.finish(); return { was, pass: TNC_JOBS_UI.state.last.pass }; });
+  ok(mid.was && mid.pass, 'switched ON during the run: judged as it now runs', JSON.stringify(mid));
+  ok(!errors.length, 'no page errors', errors.join(' | ')); await ctx.close();
 }
 await finish();

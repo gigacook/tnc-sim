@@ -239,6 +239,10 @@ var TNC_I18N = (function () {
       'skip.on': 'ON',
       'skip.off': 'OFF',
       'skip.left': '(skipped)',
+      /* lane RUN 2026-12-30, phase B: Q parameters */
+      'panel.q': 'Q parameters',
+      'q.new': '(changed)',
+      'q.unset': 'not assigned',
       'title.newprogram': 'New program',
       'title.profile': 'Profile',
       /* shell: phones (workspaces, drawer, dock) and accessible names */
@@ -533,6 +537,10 @@ var TNC_I18N = (function () {
       'skip.on': 'PÅ',
       'skip.off': 'AV',
       'skip.left': '(hoppas över)',
+      /* lane RUN 2026-12-30, phase B: Q parameters */
+      'panel.q': 'Q-parametrar',
+      'q.new': '(ändrad)',
+      'q.unset': 'ej tilldelad',
       'title.newprogram': 'Nytt program',
       'title.profile': 'Profil',
       'btn.menu': 'Meny',
@@ -825,6 +833,10 @@ var TNC_I18N = (function () {
       'skip.on': 'UKLJ.',
       'skip.off': 'ISKLJ.',
       'skip.left': '(preskočen)',
+      /* lane RUN 2026-12-30, phase B: Q parameters */
+      'panel.q': 'Q-parametri',
+      'q.new': '(promenjen)',
+      'q.unset': 'nije dodeljen',
       'title.newprogram': 'Novi program',
       'title.profile': 'Profil',
       'btn.menu': 'Meni',

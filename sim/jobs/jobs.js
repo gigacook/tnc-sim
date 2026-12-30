@@ -6,8 +6,9 @@
  *   TNC_JOBS.add(job) / .list / .byId(id)
  *   TNC_JOBS.program(job, stage, seed)      the job's program at a stage: 'reference', 'handover' or a named stage
  *   TNC_JOBS.dims(job, seed)                the drawing's dimensions (with the seed's variation, when the job has one)
- *   TNC_JOBS.inspect(job, text, seed)       one run on the engine: errors, events, cycle time, every drawing dimension
- *   TNC_JOBS.judge(job, unitIndex, text, seed)   the unit's verdict: {pass, faults, rows, seconds, scrap, toolsBroken}
+ *   TNC_JOBS.inspect(job, text, seed, opts) one run on the engine: errors, events, cycle time, every drawing dimension
+ *                                           opts.blockSkip: the blocks marked "/" are left out, as on the screen
+ *   TNC_JOBS.judge(job, unitIndex, text, seed, opts)   the unit's verdict: {pass, faults, rows, seconds, scrap, toolsBroken}
  *   TNC_JOBS.fresh(job, seed) / .record(job, state, unitIndex, result) / .canOpen(state, i)     progress and the run ledger
  *   TNC_JOBS.allowed(job, paid)             may this job be opened on this plan (free jobs always)
  *   TNC_JOBS.bill(job, ledger, seconds)     the bill: tools, machine hours, blanks, scrap, against the quote and the budget
@@ -185,11 +186,11 @@ var TNC_JOBS = (function () {
   }
 
   /* ---------- one run on the engine ---------- */
-  function inspect(job, text, seed) {
+  function inspect(job, text, seed, opts) {
     let out = { errors: [], events: [], completed: false, seconds: null, env: {}, rows: [] };
     if (!E || !E.ready()) throw new Error('TNC engine not loaded');
     let tools = E.TOOLS.filter(function (t) { return job.tools.indexOf(t.t) >= 0; });
-    let r = E.run(String(text || ''), { tools: tools, machine: MACHINES[job.machine] || null, holder: { stack: function () { return HOLDER_A; } } });
+    let r = E.run(String(text || ''), { tools: tools, machine: MACHINES[job.machine] || null, holder: { stack: function () { return HOLDER_A; } }, blockSkip: !!(opts && opts.blockSkip) });
     out.errors = r.errors.map(function (e) { return { block: e.block, msg: e.msg }; });
     if (out.errors.length || !r.moves.length) { if (!out.errors.length) out.errors.push({ block: 0, msg: 'NO MOVES TO RUN' }); out.rows = rows(job, out.env, seed, null); return out; }
     let st = r.stock, ex = E.SIM.expand(r), g = E.SIM.grid(st, ex.segs);
@@ -316,10 +317,10 @@ var TNC_JOBS = (function () {
   function maxCycle(job) { return Math.floor(job.order.windowS / job.order.qty) - job.order.changeS; }
 
   /* the unit's verdict. Each unit looks one layer deeper (job.units[i].layer); the last looks at everything. */
-  function judge(job, unitIndex, text, seed) {
+  function judge(job, unitIndex, text, seed, opts) {
     let u = job.units[unitIndex];
     if (!u) throw new Error('job ' + job.id + ': no unit ' + unitIndex);
-    let ins = inspect(job, text, seed), all = faults(job, ins);
+    let ins = inspect(job, text, seed, opts), all = faults(job, ins);
     let seen = all.filter(function (f) { return LAYERS[f.code] <= u.layer; });
     let broken = all.filter(function (f) { return f.code === 'CHIP_LOAD' || f.code === 'SPEED' || f.code === 'COOLANT'; }).length ? 1 : 0;
     /* scrap is about the part, whatever the unit has looked at so far: stopped, broken or a dimension out */
