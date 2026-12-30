@@ -105,8 +105,8 @@
   /* ---------- the simulator's plug-in bus: first in line, before the simulator's own plug-ins ---------- */
   window.TNC_UI_PLUGINS = [(ui) => {
     P.ui = ui; mark('ui');
-    ui.on('scene', (e) => { P.stock = e.gStock; mark('program'); });
-    ui.on('ready', () => { mark('ready'); P.frame().then((f) => { P.marks.frame = f.end; }); });
+    ui.on('scene', (e) => { P.stock = e.gStock; mark('program'); e.gStock.onBeforeRender = () => { P.pictured = true; }; });
+    ui.on('ready', () => { mark('ready'); const look = () => P.frame().then((f) => { if (P.pictured) P.marks.frame = f.end; else look(); }); look(); });   // the first frame with the part in it
   }];
 
   /* ---------- the start state of an operation; none of this is timed ---------- */
