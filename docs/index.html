@@ -542,6 +542,7 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
   /* Phone first, one column; tokens only. Flat: tone steps and space, no boxes, rules or shadows. md 42rem, lg 66rem. */
   *, *::before, *::after { box-sizing: border-box; }
   html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+  html { scroll-padding: var(--gc-space-3); } /* what Tab brings into view comes with its ring */
   body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); overflow-x: clip; }
   .skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); z-index: 2; display: inline-flex; align-items: center;
     min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
@@ -555,7 +556,7 @@ footer.gc-signature:empty::before, [data-gc-signature]:empty::before { content: 
   .langs { display: inline-flex; background: var(--gc-surface); border-radius: var(--gc-radius-btn); }
   .langs button { min-width: 48px; min-height: 44px; padding: 0 var(--gc-space-3); border: 0; border-radius: var(--gc-radius-btn); background: transparent;
     color: var(--gc-muted); font: 500 var(--gc-text-sm)/1 var(--gc-font-sans); cursor: pointer; }
-  .langs button[aria-pressed="true"] { background: var(--gc-fill); color: var(--gc-ink); }
+  .langs button[aria-pressed="true"] { background: var(--gc-fill); color: var(--gc-ink); text-decoration: underline; text-underline-offset: 4px; }
 
   /* hero: the fact headline (only the number in the accent), one plain sentence, the real capture loop */
   .hero { display: grid; gap: var(--gc-space-6); padding: var(--gc-space-6) 0 var(--gc-space-8); }

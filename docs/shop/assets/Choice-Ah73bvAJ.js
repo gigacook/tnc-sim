@@ -1,0 +1,1 @@
+import{x as e}from"./page-ZoLVi1N2.js";var t=e();function n({label:e,labelLang:n,options:r,value:i,onChange:a}){return(0,t.jsx)(`fieldset`,{className:`seg`,"aria-label":e,lang:n,children:r.map(e=>(0,t.jsx)(`button`,{type:`button`,lang:n&&`en`,className:e.id===i?`on`:void 0,"aria-pressed":e.id===i,onClick:()=>a(e.id),children:e.text},e.id))})}export{n as t};

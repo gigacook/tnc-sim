@@ -21,9 +21,12 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+html { scroll-padding: var(--gc-space-3); } /* what Tab brings into view comes with its ring */
 body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
 a { color: var(--gc-accent); }
 :focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+/* the kit marks a field with a 1 px edge and a faint halo, half of a 2 px ring */
+.gc-input:focus-visible, .gc-select:focus-visible, .gc-textarea:focus-visible { outline: 2px solid var(--gc-focus); outline-offset: 1px; }
 .skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
 .skip:focus { top: var(--gc-space-2); }
 .wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
@@ -38,6 +41,9 @@ main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
 main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
 main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
 main p, main ul { margin: 0; max-width: 66ch; }
+main p a:not([class]) { text-decoration: underline; } /* in a sentence colour alone does not tell a link */
+@media (max-width: 40rem), (pointer: coarse) { .go a { display: inline-flex; align-items: center; min-height: 44px; } } /* a link alone on its line */
+.gc-cert-form .gc-field, .gc-cert-form input { min-width: 0; max-width: 100%; }
 nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
 nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
 nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
@@ -59,6 +65,7 @@ gc-footer-bar { display: block; }
 .learn-list { list-style: none; padding: 0; display: grid; gap: 0; }
 .learn-list li { border-top: 1px solid var(--gc-line); }
 .learn-list a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 40rem), (pointer: coarse) { .learn-list a { min-width: 44px; } } /* "L" alone is 8 px wide */
 .learn-table th[scope="row"] { font-weight: 600; color: var(--gc-ink); }
 @media (max-width: 40rem) { .learn-kv, .learn-kv tbody, .learn-kv tr { display: block; } .learn-kv tr { padding-block: var(--gc-space-2); border-bottom: 1px solid var(--gc-line); } .learn-kv th, .learn-kv td { display: block; border: 0; padding-inline: 0; padding-block: var(--gc-space-1); } }
 .learn-table td, .learn-table th { vertical-align: top; overflow-wrap: anywhere; }
@@ -103,7 +110,7 @@ L Z-5 R0 F500 M3
 C X+80 DR+ F300
 L Z+50 R0 FMAX M2
 END PGM C MM</code></pre>
-<p><a href="../../sim/">Öppna simulatorn och skriv in det</a></p>
+<p class="go"><a href="../../sim/">Öppna simulatorn och skriv in det</a></p>
 <p class="gc-help gc-tm">HEIDENHAIN och TNC är varumärken som tillhör DR. JOHANNES HEIDENHAIN GmbH. Det här är en oberoende simulator: den är inte gjord, granskad eller godkänd av dem, och namnen används bara för att säga vilken styrning den efterliknar.</p>
 </main>
 <footer class="gc-footer gc-footer-bar" data-gc-footer>

@@ -1,0 +1,1 @@
+import{x as e}from"./page-ZoLVi1N2.js";var t=e();function n({children:e,lang:n}){return(0,t.jsx)(`div`,{className:`error`,role:`alert`,lang:n,children:e})}export{n as t};
