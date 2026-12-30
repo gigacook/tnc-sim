@@ -591,3 +591,59 @@ async fn saves_are_rows_only_ever_added() {
     assert_eq!(t.call(Method::DELETE, &format!("/api/v1/saves/{id}"), Some(&a), None).await.status, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(t.put(&format!("/api/v1/saves/{id}"), &a, row).await.status, StatusCode::METHOD_NOT_ALLOWED);
 }
+
+/// The simulator page is prepared once: a reload costs a 304, a browser that takes gzip gets the stored gzip body, and
+/// a rebuilt page is served at once.
+#[tokio::test]
+async fn simulator_page_is_cached_validated_and_compressed() {
+    use std::io::Read;
+    let dir = tempfile::tempdir().unwrap();
+    let sim = dir.path().join("index.html");
+    let filler = "<p>the same line again and again</p>".repeat(400);
+    std::fs::write(&sim, format!("<!DOCTYPE html><html><head><title>one</title></head><body>{filler}</body></html>")).unwrap();
+    let t = setup_with(|c| c.sim_file = sim.clone()).await;
+    let get = |hdr: Option<(header::HeaderName, String)>| {
+        let mut b = Request::builder().uri("/sim/");
+        if let Some((k, v)) = hdr {
+            b = b.header(k, v);
+        }
+        b.body(Body::empty()).unwrap()
+    };
+
+    let plain = t.req(get(None)).await;
+    assert_eq!(plain.status, StatusCode::OK);
+    assert!(plain.headers.get(header::CONTENT_ENCODING).is_none());
+    assert_eq!(plain.headers.get(header::CACHE_CONTROL).unwrap(), "no-cache");
+    let etag = plain.headers.get(header::ETAG).unwrap().to_str().unwrap().to_owned();
+    let html = plain.text();
+    assert!(html.contains("TNC_BACKEND") && html.contains("<title>one</title>"));
+
+    // a reload: nothing is sent again, with the tag as it is or in a list, weak or not
+    for value in [etag.clone(), format!("\"other\", {}", etag.trim_start_matches("W/")), "*".to_owned()] {
+        let r = t.req(get(Some((header::IF_NONE_MATCH, value.clone())))).await;
+        assert_eq!(r.status, StatusCode::NOT_MODIFIED, "If-None-Match: {value}");
+        assert!(r.body.is_empty());
+        assert_eq!(r.headers.get(header::ETAG).unwrap().to_str().unwrap(), etag);
+    }
+    assert_eq!(t.req(get(Some((header::IF_NONE_MATCH, "\"other\"".into())))).await.status, StatusCode::OK);
+
+    // gzip: the stored body, the same page inside, the same tag
+    let gz = t.req(get(Some((header::ACCEPT_ENCODING, "br, gzip".into())))).await;
+    assert_eq!(gz.headers.get(header::CONTENT_ENCODING).unwrap(), "gzip");
+    assert_eq!(gz.headers.get(header::ETAG).unwrap().to_str().unwrap(), etag);
+    assert_eq!(gz.headers.get_all(header::VARY).iter().count(), 1);
+    assert!(gz.body.len() < html.len() / 4);
+    let mut out = String::new();
+    flate2::read::GzDecoder::new(&gz.body[..]).read_to_string(&mut out).unwrap();
+    assert_eq!(out, html);
+    let off = t.req(get(Some((header::ACCEPT_ENCODING, "gzip;q=0, identity".into())))).await;
+    assert!(off.headers.get(header::CONTENT_ENCODING).is_none());
+    assert_eq!(off.text(), html);
+
+    // the page was rebuilt: the old tag no longer matches and the new page comes
+    std::fs::write(&sim, format!("<!DOCTYPE html><html><head><title>two</title></head><body>{filler} more</body></html>")).unwrap();
+    let r = t.req(get(Some((header::IF_NONE_MATCH, etag.clone())))).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_ne!(r.headers.get(header::ETAG).unwrap().to_str().unwrap(), etag);
+    assert!(r.text().contains("<title>two</title>"));
+}

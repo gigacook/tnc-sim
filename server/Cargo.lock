@@ -2302,6 +2302,7 @@ dependencies = [
  "chrono",
  "clap",
  "dotenvy",
+ "flate2",
  "futures-util",
  "http-body-util",
  "rand 0.8.8",

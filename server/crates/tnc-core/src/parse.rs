@@ -51,18 +51,8 @@ macro_rules! re {
 
 const NUM: &str = r"[+-]?(?:\d+\.?\d*|\.\d+)";
 
-// The patterns that are run on every word of every block are written out as plain functions, each named after its
-// pattern; tests::words_match_patterns holds every one against that pattern.
-const P_Q_REF: &str = r"^([+-])?Q(\d+)$";
-const P_NUM: &str = r"^[+-]?(\d+\.?\d*|\.\d+)$";
-const P_DIGITS: &str = r"^\d+$";
-const P_AXIS: &str = r"^(I)?([XYZ])([+-]?\S+)$";
-const P_DR: &str = r"^DR([+-])$";
-const P_M: &str = r"^M(\d+)$";
-const P_F: &str = r"^F(\S+)$";
-const P_R: &str = r"^R(\S+)$";
-const P_POLAR: &str = r"^(I)?P([RA])(\S+)$";
-const P_LENCCA: &str = r"^(LEN|CCA)(\S+)$";
+// The patterns that are run on every word of every block are written out as plain functions; the patterns themselves
+// are the P_ constants in the tests below, where words_match_patterns holds every function against its pattern.
 fn digits(s: &str) -> bool { !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) }
 /// `\S+` to the end: not empty, none of regex-lite's `\s`
 fn solid(s: &str) -> bool { !s.is_empty() && !s.bytes().any(|b| matches!(b, b'\t' | b'\n' | 0x0B | 0x0C | b'\r' | b' ')) }
@@ -716,6 +706,17 @@ pub fn parse(text: &str) -> Parsed {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const P_Q_REF: &str = r"^([+-])?Q(\d+)$";
+    const P_NUM: &str = r"^[+-]?(\d+\.?\d*|\.\d+)$";
+    const P_DIGITS: &str = r"^\d+$";
+    const P_AXIS: &str = r"^(I)?([XYZ])([+-]?\S+)$";
+    const P_DR: &str = r"^DR([+-])$";
+    const P_M: &str = r"^M(\d+)$";
+    const P_F: &str = r"^F(\S+)$";
+    const P_R: &str = r"^R(\S+)$";
+    const P_POLAR: &str = r"^(I)?P([RA])(\S+)$";
+    const P_LENCCA: &str = r"^(LEN|CCA)(\S+)$";
 
     /// every text of up to `n` characters from `abc`
     fn upto(abc: &str, n: usize) -> Vec<String> {

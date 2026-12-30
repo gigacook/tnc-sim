@@ -24,6 +24,8 @@ pub struct AppState {
     pub ai_jobs: Arc<crate::aigen::job::Jobs>,
     /// One-time sign-in links (SHA-256 of the token -> user id, issued at), see `local.rs`.
     pub sign_in_links: Arc<Mutex<HashMap<String, (String, Instant)>>>,
+    /// The simulator page ready to send, see `web.rs`.
+    pub sim_page: Arc<tokio::sync::RwLock<Option<Arc<crate::web::SimPage>>>>,
 }
 
 impl AppState {
@@ -54,6 +56,7 @@ impl AppState {
             limiter: Arc::new(Limiter::default()),
             models_cache: Arc::new(Mutex::new(None)),
             sign_in_links: Arc::new(Mutex::new(HashMap::new())),
+            sim_page: Arc::default(),
         })
     }
 }
