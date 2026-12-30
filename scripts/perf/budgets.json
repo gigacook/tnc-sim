@@ -1,0 +1,70 @@
+{
+  "what": "The most an item may take (its median) before the report marks it. The longest id that covers an item wins, then a rule for its mode; max null = shown, not judged. A rule without a mode is for the PC as it is; in another mode it counts `times` as much (times null = not judged there), unless it is fixed.",
+  "modes": {
+    "gpu-cpu4": { "times": 2, "why": "The processor slowed down 4 times, a slow laptop: 200 ms from input to paint is the limit for good in Chrome's own INP measure." },
+    "soft": { "times": null, "why": "Software WebGL draws a frame in some 200 ms whatever the page does: for comparing with CI, not with a user." }
+  },
+  "rules": [
+    { "id": "load.cold", "max": 1000, "why": "Opening the page to a machine that answers in under a second does not feel like waiting." },
+    { "id": "load.cold", "mode": "gpu-cpu4", "max": 3000, "why": "Three seconds on a slow laptop is where people start to give up on a page." },
+    { "id": "load.cold.paint", "max": 200, "why": "Something on the screen at once says the click was taken." },
+    { "id": "load.cold.content", "max": 200, "why": "The empty page frame needs no engine and no three.js, so it can be there at once." },
+    { "id": "load.cold.blocked", "max": 200, "why": "While a task runs the page answers nothing; 200 ms in all is Lighthouse's limit for good." },
+    { "id": "load.cold.longest", "max": 100, "why": "No single task may hold a key press longer than the limit for instant." },
+    { "id": "load.again", "max": 1000, "why": "The visit an operator makes every day." },
+    { "id": "load.again", "mode": "gpu-cpu4", "max": 3000, "why": "The same, on a slow laptop." },
+    { "id": "load.again.content", "max": 200, "why": "As for the first visit." },
+    { "id": "load.again.blocked", "max": 200, "why": "As for the first visit." },
+    { "id": "load.warm", "max": 600, "why": "A reload has everything on the PC already." },
+    { "id": "load.warm.content", "max": 200, "why": "As for a cold load." },
+    { "id": "load.heap", "max": 50, "fixed": true, "why": "A page of one machine and one part has no need of more; phones close heavy tabs first." },
+    { "id": "load.phase", "max": null, "why": "A share of the load; the load itself has the budget." },
+    { "id": "load.part", "max": null, "why": "A share of the load; the load itself has the budget." },
+
+    { "id": "op", "max": 100, "why": "Up to 100 ms an answer feels like the user's own doing (Nielsen's limit)." },
+    { "id": "op.open.PERF_CAM", "max": 500, "why": "A big file may be felt, but not waited for." },
+    { "id": "op.toggle", "max": 17, "why": "A switch changes one thing: it can be done in the next 60 Hz frame." },
+    { "id": "op.view", "max": 17, "why": "The scene is built already, only the camera moves." },
+    { "id": "op.holder", "max": 17, "why": "The scene is built already, one part of it is shown or hidden." },
+    { "id": "op.mode", "max": 17, "why": "A mode is a class on the page and another row of soft keys." },
+    { "id": "op.run", "max": 17, "why": "START and STOP are the two keys that must feel like keys." },
+    { "id": "op.run.reset", "max": 50, "why": "The blank has to come back: a copy of one height field." },
+    { "id": "op.cursor", "max": 17, "why": "The cursor is held down to run through a program: one frame per block or it stutters." },
+    { "id": "op.cursor.down-run", "max": 50, "why": "The machine follows to the block: a cut, and held down 20 blocks a second." },
+    { "id": "op.cursor.up-run", "max": 50, "why": "The same backwards." },
+    { "id": "op.cursor.long-run", "max": 50, "why": "The length of the program must not be felt." },
+    { "id": "op.edit.key", "max": 17, "why": "Typing: one frame per key." },
+    { "id": "op.step", "max": 50, "why": "Single block is pressed again and again: one block is one short cut." },
+    { "id": "op.seek", "max": 50, "why": "The slider is dragged: 20 pictures a second is the least that reads as movement." },
+    { "id": "op.dialog", "max": 50, "why": "A dialog is a few hundred elements, nothing to compute." },
+    { "id": "op.dialog.new-create", "max": 100, "why": "Builds a new program: as opening one." },
+    { "id": "op.panel", "max": 50, "why": "A list or a table, nothing to compute." },
+
+    { "id": "run", "max": 100, "why": "The run has to keep the machine's own time: what is lost to slow frames makes the shown cycle time a lie." },
+    { "id": "run.max", "max": 500, "why": "MAX means: show me the finished part now." },
+
+    { "id": "steady", "max": 8, "why": "Half of a 60 Hz frame, so the browser and the graphics card have the other half and a slower PC still keeps up." },
+    { "id": "steady.idle", "max": 1, "why": "Nothing changes, so nothing needs drawing: an open page should not warm the PC." },
+    { "id": "steady.heap", "max": 1024, "fixed": true, "why": "1 MB a minute is 60 MB an hour: more than that is a leak a shift would notice." },
+    { "id": "steady.part", "max": null, "why": "A share of a frame; the frame has the budget." },
+
+    { "id": "engine.load", "max": 50, "why": "A part of the load budget." },
+    { "id": "engine.compile", "max": 20, "why": "The engine's share of an edit: with 100 ms from Enter to the picture, most must be left for the scene and the drawing." },
+    { "id": "engine.compile.PERF_LONG", "max": 60, "why": "A CAM program of 5,000 blocks still has to open and store within the limit for instant." },
+    { "id": "engine.compile.PERF_CAM", "max": 200, "why": "20,000 blocks is an ordinary finishing program; longer than this needs work in pieces or beside the page." },
+    { "id": "engine.corpus", "max": 5, "why": "An ordinary program must not be felt at all." },
+    { "id": "engine.memory", "max": 64, "why": "A phone gives a tab a few hundred MB for everything." },
+
+    { "id": "size.page", "max": 1500, "why": "About half of the 2.9 MB of 2026-12-30: the page is unpacked and read in full at every opening." },
+    { "id": "size.gzip", "max": 600, "why": "About 3 seconds on a slow 4G line (1.6 Mbit/s)." },
+    { "id": "size.brotli", "max": 500, "why": "The same page, packed harder." },
+
+    { "id": "web.size", "max": 170, "why": "170 KB of packed script is about what a middling phone can load and start in the time the route has." },
+    { "id": "web.route", "max": 500, "why": "Served from this PC, so there is no network in it: what is left is the page's own work." },
+    { "id": "web.route.business.work.sim", "max": 1500, "why": "The offline page's second, and the frame around it." },
+    { "id": "web.route.play.work.sim", "max": 1500, "why": "The offline page's second, and the frame around it." },
+    { "id": "web.build", "max": 10000, "why": "Longer, and one starts something else while waiting." },
+
+    { "id": "dev", "max": 5000, "why": "The loop of change, build, look." }
+  ]
+}
