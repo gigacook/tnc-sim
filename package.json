@@ -14,6 +14,7 @@
     "test:manual": "node tests/manual.js",
     "test:ui": "node tests/ui/run.mjs",
     "test:a11y": "node tests/ui/a11y.mjs",
+    "test:a11y:full": "node tests/a11y/run.mjs",
     "tauri": "tauri",
     "lint:autosave": "node scripts/autosave-lint.mjs index.html docs/sim/index.html sim",
     "test:autosave": "node tests/ui/autosave.mjs",
