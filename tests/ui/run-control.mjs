@@ -245,7 +245,7 @@ if (section('skip')) for (const [width, height] of [[1440, 900], [390, 844]]) {
 /* 6. the Q line and the REP count. What must be there is worked out from the engine's own lists (res.qlog, res.reps):
    the value of a Q after step k is its last row up to k; a CALL LBL n REP shows the repeats left, counted down by the jump back */
 const counts = (page) => page.evaluate(() => { const S = TNC_UI.state, box = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.top, r.bottom, r.height, r.width].map(Math.round); }, sc = document.getElementById('qscroll');
-  const q = [...document.querySelectorAll('#qlist > div')].map((d) => { const v = d.querySelector('dd').cloneNode(true); for (const x of v.querySelectorAll('.sr-only')) x.remove(); return { q: +d.querySelector('dt').textContent.slice(1), v: v.textContent, on: d.classList.contains('new'), sr: d.querySelector('dd').textContent, fits: d.scrollWidth <= d.clientWidth + 1 }; });
+  const q = [...document.querySelectorAll('#qlist > div')].map((d) => { const v = d.querySelector('dd').cloneNode(true); for (const x of v.querySelectorAll('.sr-only')) x.remove(); return { q: +d.querySelector('dt').textContent.slice(1), v: v.textContent, name: d.querySelector('.qn')?.textContent.trim(), on: d.classList.contains('new'), sr: d.querySelector('dd').textContent, fits: d.scrollWidth <= d.clientWidth + 1 }; });
   return { q, k: S.k, running: S.running, t: S.t, seq: S.t > 0 && S.segs.length ? S.segs.find((s) => s.t1 >= S.t - 1e-9).seq : -1, bar: box('qbar'), gfx: box('gfx'), dock: innerWidth <= 900 ? document.getElementById('dock').getBoundingClientRect().top : innerHeight,
     tab: sc.getAttribute('tabindex'), more: sc.scrollHeight > sc.clientHeight + 1, wide: document.documentElement.scrollWidth > innerWidth, cursor: S.cursor, top: sc.scrollTop,
     reps: [...document.querySelectorAll('#plist .blk')].map((e, i) => [i, (e.textContent.match(/REP\s*(\S+)/) || [])[1], !!e.querySelector('.rep')]).filter((r) => r[1]) }; });
@@ -266,19 +266,21 @@ if (section('q')) {
     console.log(`\nQ line and REP count, ${name}, TNC ${machine}, ${width} px`);
     const { ctx, page, errors } = await sim({ width, height, machine, browser }), phone = width < 900, all = name === 'Chromium' && !phone;
     await upload(page, 'shop-tools.t'); await upload(page, 'HEXKEY24.H'); await frames(page, 8);
-    const E = await engineList(page), CALL = E.reps[0][1], raw = () => page.evaluate((i) => document.querySelectorAll('#plist .blk')[i].querySelector('.bt').textContent, CALL), paint = () => page.waitForTimeout(100);
+    const E = await engineList(page), CALL = E.reps[0][1], raw = () => page.evaluate((i) => document.querySelectorAll('#plist .blk')[i].querySelector('.bt').textContent, CALL), paint = () => page.evaluate(() => new Promise((done) => { const t0 = performance.now(), f = (t) => { if (t - t0 > 70) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));   // the displays repaint at most every 66 ms: wait for a frame that does, however slow the PC
     let c = await counts(page); const first = c;
-    ok(c.q.map((e) => e.q).join() === '1,108,114' && c.q.every((e) => e.v === '--' && /not assigned/.test(e.sr)), 'at the start: the program\'s Q1 and the tool\'s Q108 and Q114, none assigned yet', JSON.stringify(c.q));
+    ok(c.q.map((e) => `${e.q} ${e.v} ${e.name}`).join() === '108 -- tool radius,109 -1 tool axis,114 -- tool length,1 -- undefined' && c.q.filter((e) => e.v === '--').every((e) => /not assigned/.test(e.sr)), 'at the start: the tool\'s Q108, Q109 and Q114 with their names, then the program\'s Q1; no tool yet', JSON.stringify(c.q));
     ok(await raw() === E.raw[CALL] && !c.reps[0][2], 'and CALL LBL ... REP as it is programmed', JSON.stringify(c.reps));
     ok(c.bar[0] >= 0 && c.bar[1] <= c.gfx[0] + 1 && c.gfx[1] <= c.dock + 1 && !c.wide, 'the line is in sight above the view, the whole view above the soft keys', JSON.stringify([c.bar, c.gfx, c.dock]));
 
     /* single block: after every step */
-    await page.keyboard.press('3'); await frames(page); const bad = [], seen = [], n = all ? E.exec.length : 60;
+    await page.keyboard.press('3'); await frames(page); const bad = [], seen = [], n = all ? E.exec.length : 60; let dr = 0;
     for (let k = 0; k < n && bad.length < 4; k++) { await page.keyboard.press('Space'); await until(page, (k) => TNC_UI.state.k === k, k + 1, 5000); await paint(); c = await counts(page);
       bad.push(...qWrong(c, E, k, k).map((w) => `step ${k}: ${w}`));
+      if (/^TOOL CALL.*DR\+Q1/.test(E.raw[E.exec[k]].replace(/^\d+\s+/, ''))) { dr++; if (Math.abs(+c.q[0].v - 5 - +c.q[3].v) > 1e-4) bad.push(`step ${k}: Q108 ${c.q[0].v} with DR ${c.q[3].v}`); }
       const next = E.reps.find((r) => r[0] === k + 1); if (next && c.reps[0][1] !== `${next[3]}/${next[2]}`) bad.push(`step ${k}: at the call it reads ${c.reps[0][1]}, engine ${next[3]}/${next[2]}`);
       if (seen[seen.length - 1] !== c.reps[0][1]) seen.push(c.reps[0][1]);
       if (c.bar[2] !== first.bar[2] || c.gfx[2] !== first.gfx[2]) bad.push(`step ${k}: the layout moved`); }
+    ok(c.q.slice(0, 3).map((e) => `${e.q} ${e.name}`).join() === '108 tool radius,109 tool axis Z,114 tool length' && dr > 1 && c.q[1].v === '2' && +c.q[2].v > 0, `the tool that is in: axis Z, length, and the radius as R 5 + DR+Q1 at each of ${dr} tool calls`, JSON.stringify(c.q));
     ok(!bad.length, `SINGLE-BLOCK, ${n} steps: the Q line is the engine's list after each one, the changed ones marked, nothing moves`, bad.join(' | '));
     ok(seen.slice(0, 7).join(' ') === '5/5 5/4 5/3 5/2 5/1 5/0 5/5', 'REP counts 5/5 5/4 5/3 5/2 5/1 5/0, and from 5/5 again on the next pass', seen.join(' '));
     const said = await page.evaluate(async () => { const S = TNC_UI.state, B = S.res.reps[0], live = document.getElementById('sr-live'), out = []; TNC_UI.exec('reset');
@@ -318,14 +320,16 @@ if (section('q')) {
     const N = await engineList(page), both = []; await paint();
     for (let k = 0; k < N.exec.length; k++) { await page.evaluate(() => TNC_UI.exec('step')); await paint(); c = await counts(page); const t = c.reps.map((r) => r[1]).join(' '); if (both[both.length - 1] !== t) both.push(t); }
     ok(both.join(', ') === '2/2 Q3, 2/1 Q3, 2/0 Q3, 2/0 1/1, 2/2 1/0, 2/1 1/0, 2/0 1/0', 'a loop in a loop: the inner count starts again; a count given as a Q reads as its number', both.join(', '));
-    ok(c.q.map((e) => e.q).join() === '1,3,7,9,108,114' && c.q[2].v === '--', 'only the program\'s own parameters are listed; one that is read and never assigned stays "--"', JSON.stringify(c.q));
+    ok(c.q.map((e) => e.q).join() === '108,109,114,1,3,7,9' && c.q[5].v === '--', 'only the program\'s own parameters are listed; one that is read and never assigned stays "--"', JSON.stringify(c.q));
 
     /* many: two rows, the rest scrolls inside, with the keyboard too */
     await page.evaluate(() => { TNC_UI.open('MANY.H', 'BEGIN PGM MANY MM\nBLK FORM 0.1 Z X+0 Y+0 Z-20\nBLK FORM 0.2 X+100 Y+100 Z+0\nTOOL CALL 1 Z S2000\nL Z+50 R0 FMAX M3\n' + Array.from({ length: 70 }, (_, i) => `Q${i + 1} = ${i % 3 ? -99999.9999 + i : i / 7}`).join('\n') + '\nL X+5 R0 F500\nL Z+100 R0 FMAX M2\nEND PGM MANY MM'); TNC_UI.exec('reset'); }); await paint();
     const M = await engineList(page); let m = await counts(page); const barH = m.bar[2], cur = m.cursor;
-    ok(m.q.length === 72 && barH <= 50 && m.more && m.tab === '0' && !m.wide, 'seventy Q parameters: the line stays two rows high and scrolls inside', JSON.stringify([m.q.length, m.bar, m.tab]));
+    ok(m.q.length === 73 && barH <= 50 && m.more && m.tab === '0' && !m.wide, 'seventy Q parameters: the line stays two rows high and scrolls inside', JSON.stringify([m.q.length, m.bar, m.tab]));
     await page.focus('#qscroll'); await page.keyboard.press('End'); await until(page, () => document.getElementById('qscroll').scrollTop > 0, null, 3000); m = await counts(page);
-    ok(m.top > 0 && m.cursor === cur, 'End scrolls it, the block cursor stays', JSON.stringify([m.top, m.cursor])); await page.evaluate(() => document.activeElement.blur());
+    ok(m.top > 0 && m.cursor === cur, 'End scrolls it, the block cursor stays', JSON.stringify([m.top, m.cursor]));
+    await page.evaluate(() => document.activeElement.blur()); await page.click('#qscroll'); await page.keyboard.press('ArrowDown'); await frames(page); m = await counts(page);
+    ok(m.cursor !== cur, 'only clicked it keeps no key: the arrow moves the block cursor', JSON.stringify([m.cursor, cur])); await page.evaluate(() => { document.activeElement.blur(); TNC_UI.exec('reset'); });
     for (let i = 0; i < 60; i++) await page.evaluate(() => TNC_UI.exec('step')); await paint(); m = await counts(page);
     const vis = await page.evaluate(() => { const b = document.getElementById('qscroll').getBoundingClientRect(), r = document.querySelector('#qlist .new')?.getBoundingClientRect(); return !!r && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; });
     ok(!qWrong(m, M, 59, 59).length && vis && m.bar[2] === barH, 'the changed one is scrolled into sight, no value is cut off, the height stays', qWrong(m, M, 59, 59).join(' | '));

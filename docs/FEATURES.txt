@@ -3,11 +3,11 @@ Updated 2026-12-30
 
 2026-12-30: RUN CONTROL, Q PARAMETERS, REPEATS (sim/ui.js).
   - Q line above the 3-D view in TEST, SINGLE-BLOCK and FULL-RUN: every Q
-    parameter the program uses with its value where the run stands, plus the
-    tool radius Q108 and tool length Q114. It follows the run, the slider,
-    RESET and single block like the position display; what the current block
-    assigned is marked. "--" = nothing assigned yet in this run. Two rows,
-    more scroll inside. The control itself shows one Q at a time (Q key,
+    parameter the program uses with its value where the run stands, and the
+    tool's own, named: radius Q108 (R + DR), axis Q109, length Q114 (p. 386).
+    It follows the run, the slider, RESET and single block like the position
+    display; what the current block assigned is marked. "--" = nothing
+    assigned yet in this run. Two rows, more scroll inside. The control itself shows one Q at a time (Q key,
     manual p. 366): this line is the simulator's own aid, not a TNC screen.
     Not in it: the input values of the cycles from 200 up (Q200=...), which
     the engine does not report as assignments.

@@ -928,11 +928,12 @@ function renderDro(now){
    Q line: the control shows one Q parameter at a time (Q key, number, ENT: its value in the dialog line; manual 280 476-xx, 10.7,
    p. 366). A line with all of them is this simulator's own aid, not a TNC screen. Like the control's status displays it is there in
    every operating mode except PROGRAMMING AND EDITING (1.4, p. 10). Values to 4 decimals, as Q values have (p. 356).
-   Shown: each Q the program uses. Of those the TNC fills in itself (Q100 to Q122, 10.10, p. 386) the tool radius Q108 and the tool
-   length Q114 always, the others when the program reads them. "--": nothing assigned yet in this run.
+   Shown: of the Qs the TNC fills in itself (Q100 to Q122, 10.10, p. 386) always the tool's own, with their names: radius Q108 (R + DR),
+   axis Q109, length Q114; the others when the program reads them. Then each Q the program uses. "--": nothing assigned yet in this run.
    Repeats: "The number behind the slash after REP indicates the number of repetitions remaining to be run" (9.3, p. 344). REP1
    (placeholder, the manual does not say when it changes): the jump back counts it down, so 5/4 stands during the first repeat and
    5/0 during the last one, then the program goes on. The engine gives the count at each arrival (res.reps). */
+const TOOLQ=[108,109,114], AXIS={0:'X',1:'Y',2:'Z',6:'U',7:'V',8:'W'};            // Q109: the table on p. 386, -1 = no tool axis
 let QS=[], REPS=new Map(), countsAt='';
 const lastAt=(K,k)=>{ let lo=0,hi=K.length; while(lo<hi){ const m=(lo+hi)>>1; if(K[m]<=k) lo=m+1; else hi=m; } return lo-1; };   // the last entry of the rising list K that is not after k
 function countIndex(res){
@@ -941,10 +942,11 @@ function countIndex(res){
   for(const b of res.blocks){ if(/^(BEGIN|END|CALLPGM)$/.test(b.kind)) continue;      // names, not parameters
     let c=String(b.raw||'').split(';')[0]; if(b.indent) c=c.replace(/^\s*Q\d+\s*=/i,'');   // a cycle's own input line, Q201=...: only what it reads
     for(const m of c.matchAll(/(^|[^A-EG-Z0-9_])Q(\d+)/gi)) used.add(+m[2]); }
-  QS=[...new Set([...by.keys(),...used])].filter(q=>q<100||q>122||q===108||q===114||used.has(q)).sort((a,b)=>a-b).map(q=>by.get(q)||{q,k:[],v:[]});
-  for(const e of QS){ const n=String(e.q).length; w=Math.max(w,n+2); for(const v of e.v) w=Math.max(w,n+String(v).length); }
-  const L=$('qlist'); L.style.setProperty('--qw',(w+3)+'ch');                          // one width for the whole run: a value never moves its neighbours
-  L.innerHTML=QS.map(e=>`<div><dt>Q${e.q}</dt><dd></dd></div>`).join(''); $('qscroll').scrollTop=0; qFit();
+  const own=[...new Set([...by.keys(),...used])].filter(q=>!TOOLQ.includes(q)&&(q<100||q>122||used.has(q))).sort((a,b)=>a-b);
+  QS=[...TOOLQ,...own].map(q=>by.get(q)||{q,k:[],v:[]});
+  for(const e of QS){ e.w=2; for(const v of e.v) e.w=Math.max(e.w,String(v).length); if(!TOOLQ.includes(e.q)) w=Math.max(w,String(e.q).length+e.w); }
+  const L=$('qlist'); L.style.setProperty('--qw',(w+3)+'ch');                          // widths for the whole run: a value never moves its neighbours
+  L.innerHTML=QS.map(e=>`<div><dt>Q${e.q}</dt>${TOOLQ.includes(e.q)?`<dd style="min-width:${e.w}ch"></dd><dd class="qn"></dd>`:'<dd></dd>'}</div>`).join(''); $('qscroll').scrollTop=0; qFit();
   REPS=new Map();
   for(const [k,b,left,n] of res.reps||[]){ let r=REPS.get(b); if(!r){ r={n,k:[],left:[],now:null}; REPS.set(b,r); }
     if(r.left[r.left.length-1]===0){ let j=r.k[r.k.length-1]+1; while(j<k&&E[j]>b) j++; if(j<k){ r.k.push(j); r.left.push(null); } }   // an outer loop went back above it: a new round
@@ -959,13 +961,15 @@ function renderCounts(){
   const L=$('qlist').children, box=$('qscroll'); let first=null;
   QS.forEach((e,n)=>{ const i=lastAt(e.k,S.at), on=justSet(e,i), d=L[n];
     const h=(i<0?`<span aria-hidden="true">--</span><span class="sr-only">${esc(T('q.unset'))}</span>`:esc(qText(e.v[i])))+(on?`<span class="sr-only"> ${esc(T('q.new'))}</span>`:'');
-    if(d.lastChild.innerHTML!==h) d.lastChild.innerHTML=h; d.classList.toggle('new',on); if(on&&!first) first=d; });
+    if(d.children[1].innerHTML!==h) d.children[1].innerHTML=h;
+    if(d.children[2]){ const name=esc(T('q.'+e.q))+(e.q===109?` <span>${AXIS[e.v[i]]||''}</span>`:''); if(d.children[2].innerHTML!==name) d.children[2].innerHTML=name; }
+    d.classList.toggle('new',on); if(on&&!first) first=d; });
   if(first&&!S.running){ const a=first.offsetTop, b=a+first.offsetHeight; if(a<box.scrollTop) box.scrollTop=a; else if(b>box.scrollTop+box.clientHeight) box.scrollTop=b-box.clientHeight; }
   REPS.forEach((r,b)=>{ const v=repNow(r); if(v===r.now) return; r.now=v; const el=plist.children[b]?.querySelector('.bt'); if(el) el.innerHTML=blockHTML(b); });
 }
 function qFit(){ const b=$('qscroll'); if(b.scrollHeight>b.clientHeight+1) b.tabIndex=0; else b.removeAttribute('tabindex'); }   // more Qs than fit: a keyboard can scroll them
 new ResizeObserver(()=>{ qFit(); requestAnimationFrame(measure); }).observe($('qbar'));   // measure() gives the view the height that is left; not inside this observer, the view has one too
-$('qscroll').addEventListener('keydown',e=>{ if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)) e.stopPropagation(); });   // scrolls the list, does not move the block cursor
+$('qscroll').addEventListener('keydown',e=>{ if(!onlyClicked($('qscroll'))&&/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)) e.stopPropagation(); });   // scrolls the list, does not move the block cursor
 /* what step k did to them, in words for a screen reader */
 function stepNews(k){ const r=REPS.get(EX()[k]), out=r?[`REP ${r.n}/${repNow(r)}`]:[];
   for(const e of QS){ const i=lastAt(e.k,k); if(i>=0&&e.k[i]===k) out.push(`Q${e.q} = ${qText(e.v[i])}`); } return out.slice(0,6).join(' · '); }

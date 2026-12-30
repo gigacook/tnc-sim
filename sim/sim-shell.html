@@ -338,11 +338,12 @@ html[data-motion="full"] .alarm.crash{animation:alarmflash var(--gc-dur-alarm) s
 .qbar .vl{flex:none;font-size:12px;color:var(--gc-ink-2)}
 .qscroll{flex:1;min-width:0;max-height:42px;overflow-y:auto;position:relative}
 .qscroll:focus-visible{outline:2px solid var(--gc-focus);outline-offset:-2px}
-.qlist{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--qw,10ch),1fr));gap:2px 8px;font-family:var(--gc-font-mono)}
-.qlist>div{display:flex;padding-left:6px;white-space:nowrap}
+.qlist{margin:0;display:flex;flex-wrap:wrap;gap:2px 10px;font-family:var(--gc-font-mono)}
+.qlist>div{display:flex;padding-left:6px;white-space:nowrap;min-width:calc(var(--qw,8ch) + 6px)}
 .qlist dt{color:var(--gc-ink-2)} .qlist dt::after{content:"="}
 .qlist dd{margin:0;color:var(--gc-ink);font-variant-numeric:tabular-nums}
-.qlist .new{box-shadow:var(--gc-inset-l3-scr-accent)} .qlist .new dd{font-weight:700}
+.qlist .new{box-shadow:var(--gc-inset-l3-scr-accent)} .qlist .new dd:not(.qn){font-weight:700}
+.qlist .qn{margin-left:1ch;color:var(--gc-ink-2)} .qlist .qn span{display:inline-block;min-width:1ch}
 body[data-mode="edit"] .qbar{display:none}
 .tb{font-size:13px;font-weight:500;background:transparent;color:var(--gc-ink);border:1px solid var(--gc-line);padding:0 11px;border-radius:var(--gc-radius-btn);min-height:30px}
 .tb:hover{border-color:var(--gc-line-strong);background:var(--gc-hover)}
