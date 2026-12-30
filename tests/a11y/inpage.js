@@ -264,7 +264,7 @@
     if (rt - l > 1 && b - t > 1) for (const fx of [0.1, 0.5, 0.9]) for (const fy of [0.15, 0.5, 0.85]) { n++; const x = document.elementFromPoint(l + (rt - l) * fx, t + (b - t) * fy); if (x && !e.contains(x) && !x.contains(e) && !x.closest('label')?.contains(e)) { hit++; cover = x; } }
     const was = A.prev?.isConnected ? A.prev.getBoundingClientRect() : null; A.prev = e;   // where the stop before is now: Tab may have scrolled
     const region = e.closest('[role=dialog],header,footer,aside,nav,section,form,main') || document.body;
-    return { id: A.id(e), target: A.sel(e), html: A.snip(e), name: A.name(e).slice(0, 60), frame: e.tagName === 'IFRAME', rect: { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }, from: was && { l: was.left, t: was.top, r: was.right, b: was.bottom, h: was.height }, offscreen: rt - l <= 1 || b - t <= 1, hidden: n > 0 && hit === n ? A.sel(cover) : '',
+    return { id: A.id(e), target: A.sel(e), html: A.snip(e), name: A.name(e).slice(0, 60), frame: e.tagName === 'IFRAME', rect: { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }, lines: [...e.getClientRects()].map((q) => [q.width, q.height]), from: was && { l: was.left, t: was.top, r: was.right, b: was.bottom, h: was.height }, offscreen: rt - l <= 1 || b - t <= 1, hidden: n > 0 && hit === n ? A.sel(cover) : '',
       ring: [e.tagName, String(e.className).split(' ')[0], getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineOffset, getComputedStyle(e).boxShadow === 'none' ? '' : 'shadow'].join(' '), region: A.id(region), inDialog: !!e.closest('[role=dialog],[role=alertdialog],dialog'), ringed: e.matches(':focus-visible') };
   };
 

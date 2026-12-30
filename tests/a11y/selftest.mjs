@@ -5,7 +5,7 @@ import { open } from './env.mjs';
 
 const CSS = 'body{background:#fff;color:#111;font:16px/1.5 sans-serif}button{min-width:44px;min-height:44px;margin:6px;background:#fff;border:1px solid #444;color:#111}:focus-visible{outline:3px solid #05a;outline-offset:2px}input{border:1px solid #444;min-height:44px}';
 const doc = (body, css = '') => `<!doctype html><html lang="en"><head><title>Self test</title><style>${CSS}${css}</style></head><body>${body}</body></html>`;
-const CLEAN = doc('<main><h1>Clean</h1><h2>Part</h2><button>One</button><button>Two</button><label>Name <input autocomplete="name"></label></main>');
+const CLEAN = doc('<main><h1>Clean</h1><h2>Part</h2><button>One</button><button>Two</button><label>Name <input autocomplete="name"></label><p style="width:15em">It also runs without an account: <a href="#">open it</a>.</p></main>');
 
 /** [check, the look, the body with the fault, its style, the rules that must be reported] */
 const PLANTED = [
