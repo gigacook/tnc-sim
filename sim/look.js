@@ -32,17 +32,30 @@ var TNC_LOOK = (function () {
         }
       } catch (e) {}
 
-      /* ---- environment: a plain interior room, baked once with PMREM ---- */
-      try {
-        if (THREE.PMREMGenerator && THREE.RoomEnvironment) {
-          var pmrem = new THREE.PMREMGenerator(renderer);
-          pmrem.compileEquirectangularShader && pmrem.compileEquirectangularShader();
-          var envRT = pmrem.fromScene(new THREE.RoomEnvironment(), 0.035);
-          scene.environment = envRT.texture;
-          if ('environmentIntensity' in scene) scene.environmentIntensity = 0.32;   // r160+ -- the room env alone was washing the part flat white
-          pmrem.dispose();
+      /* ---- environment: a plain interior room, ready made (sim/env-room.js; scripts/env-room.mjs says how it is stored) ---- */
+      function room(o, bytes) {
+        var w = o.w, h = o.h, n = w * h, v = new Uint16Array(n), px = new Uint16Array(n * 4), i = 0, x, y, l, u, c, z;
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++, i++) {
+          l = x ? v[i - 1] : 0; u = y ? v[i - w] : 0; c = x && y ? v[i - w - 1] : 0; z = bytes[i] | bytes[n + i] << 8;
+          v[i] = Math.max(Math.min(l, u), Math.min(Math.max(l, u), l + u - c)) + (z & 1 ? -(z + 1) / 2 : z / 2);
+          px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v[i] << o.drop; px[i * 4 + 3] = 15360;   // 1.0
         }
-      } catch (e) { /* no PMREM support: materials just stay unlit-by-env, no crash */ }
+        var t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat, THREE.HalfFloatType, THREE.CubeUVReflectionMapping);
+        t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+        t.onUpdate = function () { t.image.data = null; t.onUpdate = null; };   // on the graphics card now: 6 MB less here
+        return t;
+      }
+      var packed = window.TNC_ENV_ROOM;
+      if (packed) {
+        ui.lit = false;                   // the first picture waits for it (ui.js)
+        let bin = atob(packed.gz), gz = new Uint8Array(bin.length);
+        for (let b = 0; b < bin.length; b++) gz[b] = bin.charCodeAt(b);
+        delete window.TNC_ENV_ROOM; packed = { w: packed.w, h: packed.h, drop: packed.drop };
+        new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(function (buf) {
+          scene.environment = room(packed, new Uint8Array(buf));
+          scene.environmentIntensity = 0.32;   // the room alone was washing the part flat white
+        }).catch(function (e) { console.warn('no environment', e); }).then(function () { ui.lit = true; });
+      }
 
       /* ---- key/fill re-tune ----
        * ui.js multiplies its r128 intensities by Math.PI (LK) for r155+'s
@@ -79,6 +92,12 @@ var TNC_LOOK = (function () {
         }
       }
       applyRenderHook();
+      /* the shader programs of these objects, asked for without waiting; they depend on where the picture is drawn to */
+      ui.prepare = function (objects) {
+        renderer.setRenderTarget(opts.fxaa && composer ? composer.readBuffer : null);
+        renderer.compile({ traverse: function (f) { objects.forEach(f); }, traverseVisible: function () {} }, camera, scene);
+        renderer.setRenderTarget(null);
+      };
 
       ui.on('resize', function (r) {
         if (!composer || !fxaaPass) return;

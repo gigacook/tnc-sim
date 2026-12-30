@@ -516,7 +516,7 @@ var TNC_CHIPS = (function () {
         tool.R = Math.max(0.2, seg.toolR || 3); stp.sgn = seg.spindle < 0 ? -1 : 1; stp.n = seg.spindle || 0;
         let ddx = seg.b.x - seg.a.x, ddy = seg.b.y - seg.a.y, l = Math.hypot(ddx, ddy); if (l > 1e-6) { dir.x = ddx / l; dir.y = ddy / l; }
       }
-      if (!rm && seg && seg.spindle) spin += dt * Math.sign(seg.spindle) * -Math.min(Math.abs(seg.spindle) / 60, 9) * TAU * 0.25;
+      if (!rm && S.turning) spin += dt * Math.sign(seg.spindle) * -Math.min(Math.abs(seg.spindle) / 60, 9) * TAU * 0.25;
       let cutting = on && st.running && st.cutting && st.pos && seg && seg.spindle;
       let c = cutting ? current(seg) : null;
       let mul = Math.min(Math.pow(Math.max(1, +S.speed || 1), 0.45), 5);
@@ -626,13 +626,16 @@ var TNC_CHIPS = (function () {
         /* dust darker than the part (cast iron) or a dull yellow (brass); buffer colours are linear, so convert */
         let hp = hzPos.array, hc = hzCol.array, gb = cur && cur.base ? cur.base : [0.4, 0.4, 0.42], dk = cur && cur.group === 'brass' ? 0.62 : 0.5;
         setSRGB(col, gb[0] * dk, gb[1] * dk, gb[2] * dk); let gc = [col.r, col.g, col.b];
+        let left = false;
         for (let hi = 0; hi < hzN; hi++) {
           let h3 = hi * 3, h4 = hi * 4; hzA[hi] += dt; let ht = hzA[hi] / hzL[hi];
           if (ht >= 1) { hc[h4 + 3] = 0; continue; }
+          left = true;
           hzP[h3] += hzV[h3] * dt; hzP[h3 + 1] += hzV[h3 + 1] * dt; hzP[h3 + 2] += hzV[h3 + 2] * dt;
           hp[h3] = hzP[h3]; hp[h3 + 1] = hzP[h3 + 1]; hp[h3 + 2] = hzP[h3 + 2];
           hc[h4] = gc[0]; hc[h4 + 1] = gc[1]; hc[h4 + 2] = gc[2]; hc[h4 + 3] = 0.4 * Math.min(1, ht * 6) * Math.sqrt(1 - ht);
         }
+        if (!left) hzN = hzHead = 0;                                            // all of it is gone: nothing left to draw
         hzPos.needsUpdate = true; hzCol.needsUpdate = true; hzGeo.setDrawRange(0, hzN);
       }
     });

@@ -276,10 +276,10 @@ const fillL=new THREE.DirectionalLight(0x6fa8ff,.5*LK); fillL.position.set(-200,
    Events: scene {partRoot,stock,gStock,gSkirt,gFloor,rig,callouts} · tool {t,entry,group,cutter,holder} · tick dt,{running,cutting,pos,seg}
            crash ev · resize {w,h} · program {name,machine}.   ui.render=(scene,camera)=>… replaces the default render call. */
 const BUS={};
-const emit=(ev,...a)=>{ (BUS[ev]||[]).forEach(fn=>{ try{ fn(...a); }catch(e){ console.warn('plugin '+ev,e); } }); };
+const emit=(ev,...a)=>{ if(ev!=='tick') wake(); (BUS[ev]||[]).forEach(fn=>{ try{ fn(...a); }catch(e){ console.warn('plugin '+ev,e); } }); };
 const UIAPI={ THREE, scene, camera, renderer, controls, lights:{key:keyL,fill:fillL},
   on:(ev,fn)=>{ if(!BUS[ev]) BUS[ev]=[]; BUS[ev].push(fn); }, render:null,
-  get state(){ return S; }, surfaceAt:(x,y)=>surfaceAt(x,y), say:m=>say(m),
+  get state(){ if(!ticking) wake(); return S; }, surfaceAt:(x,y)=>surfaceAt(x,y), say:m=>say(m),
   get program(){ return {name:S.pgm, machine:S.machine, text:S.text}; },
   open:(name,text,o)=>openExternal(name,text,o||{}),
   addProgram:(name,text)=>addPgm(name,text),            // a new program under a free name, opened: what New program does (aigen.js Load)
@@ -310,7 +310,11 @@ let world=null, partRoot=null, toolRoot=null, rig=null, stockH=null;
 let gStock=null, gSkirt=null, gFloor=null, gPath=null, gTool=null, toolCutter=null, toolHolder=null, curToolT=null;
 let HM=null, NX=0, NY=0, DX=0, DY=0, ST=null, hmDirty=false, CO=null, gGrid=null;
 
-function disposeTree(o){ if(!o) return; o.parent&&o.parent.remove(o);
+/* three.js throws a shader program away with the last material that uses it, and the next frame then links the same one again
+   (100 ms for a rebuilt scene). Counted as used once more, a program stays: there are only a few dozen different ones. */
+const kept=new WeakSet();
+function keepPrograms(){ (renderer.info.programs||[]).forEach(p=>{ if(!kept.has(p)){ kept.add(p); p.usedTimes++; } }); }
+function disposeTree(o){ if(!o) return; keepPrograms(); o.parent&&o.parent.remove(o);
   o.traverse(c=>{ c.geometry&&c.geometry.dispose();
     const ms=Array.isArray(c.material)?c.material:(c.material?[c.material]:[]); ms.forEach(m=>{ m.map&&m.map.dispose(); m.dispose(); }); }); }
 
@@ -364,7 +368,7 @@ const curR=()=>{ const e=toolEntry(curToolT); return e?+e.r:0; };
 /* ---------- tool: real geometry from tools3d.js when available ---------- */
 function setTool(t){
   if(t===curToolT && gTool) return;
-  if(gTool){ if(window.TNC_TOOLS3D&&TNC_TOOLS3D.dispose) TNC_TOOLS3D.dispose(gTool); disposeTree(gTool); }
+  if(gTool){ keepPrograms(); if(window.TNC_TOOLS3D&&TNC_TOOLS3D.dispose) TNC_TOOLS3D.dispose(gTool); disposeTree(gTool); }
   if(window.TNC_TOOLS3D&&TNC_TOOLS3D.setHolder) TNC_TOOLS3D.setHolder(mset().holderType);
   const A=window.TNC_TOOLS3D&&TNC_TOOLS3D.holderStack?TNC_TOOLS3D.holderStack():100;
   curToolT=t; const e0=toolEntry(t), e=e0&&!(e0.l>0)?Object.assign({},e0,{l:A+Math.max(30,e0.r*7)}):e0;   // L=0: holder A + a typical stick-out, drawn only
@@ -446,21 +450,44 @@ function cutSeg(s,u0,u1){
   for(let i=0;i<=n;i++){ const u=u0+(u1-u0)*(i/n);          // eps 0: the view removes every sliver; a tilted tool cuts along its axis
     if(TNC_STOCK.stamp(HM,ST,GR,s,{x:s.a.x+(s.b.x-s.a.x)*u, y:s.a.y+(s.b.y-s.a.y)*u, z:s.a.z+(s.b.z-s.a.z)*u},TNC_STOCK.axis(s,u),0)) hmDirty=true; }
 }
+/* the surface normals straight from the heights: what computeVertexNormals() gives for this grid (the two triangles of every
+   cell, weighed by their area), without walking the index */
+function hmNormals(){
+  const geo=gStock.geometry; if(!geo.attributes.normal) geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(NX*NY*3),3));
+  const nA=geo.attributes.normal, n=nA.array, H=HM, W=NX, I=NX-1, J=NY-1, c=DX*DY;
+  for(let j=0;j<=J;j++) for(let i=0;i<=I;i++){ const k=j*W+i; let x,y,z;
+    if(i>0&&i<I&&j>0&&j<J){ const w=H[k-1], e=H[k+1], s=H[k-W], o=H[k+W], sw=H[k-W-1], ne=H[k+W+1];
+      x=2*(w-e)+o-ne+sw-s; y=2*(s-o)+e-ne+sw-w; z=6; }
+    else { const h=H[k]; x=y=z=0;
+      if(i<I&&j<J){ x+=h-H[k+1]+H[k+W]-H[k+W+1]; y+=H[k+1]-H[k+W+1]+h-H[k+W]; z+=2; }
+      if(i>0&&j<J){ x+=H[k-1]-h; y+=h-H[k+W]; z++; }
+      if(i<I&&j>0){ x+=h-H[k+1]; y+=H[k-W]-h; z++; }
+      if(i>0&&j>0){ x+=H[k-W-1]-H[k-W]+H[k-1]-h; y+=H[k-W]-h+H[k-W-1]-H[k-1]; z+=2; } }
+    x*=DY; y*=DX; z*=c; const l=1/Math.sqrt(x*x+y*y+z*z), m=k*3; n[m]=x*l; n[m+1]=y*l; n[m+2]=z*l; }
+  nA.needsUpdate=true;
+}
+/* the four side walls, from the surface's edge down to the blank's bottom: flat, so each wall has one normal (turned round where
+   the edge lies below the bottom) */
+function paintSkirt(){
+  const st=ST, geo=gSkirt.geometry;
+  if(!geo.attributes.position) for(const k of ['position','normal']) geo.setAttribute(k,new THREE.BufferAttribute(new Float32Array((NX+NY-2)*36),3));
+  const pA=geo.attributes.position, nA=geo.attributes.normal, q=pA.array, n=nA.array, z0=st.z0; let o=0;
+  const tri=(x1,y1,a,x2,y2,b,x3,y3,c,nx,ny,s)=>{ q[o]=x1; q[o+1]=y1; q[o+2]=a; q[o+3]=x2; q[o+4]=y2; q[o+5]=b; q[o+6]=x3; q[o+7]=y3; q[o+8]=c;
+    for(let k=0;k<9;k+=3){ n[o+k]=nx*s; n[o+k+1]=ny*s; n[o+k+2]=0; } o+=9; };
+  const push=(x1,y1,z1,x2,y2,z2,nx,ny)=>{ tri(x1,y1,z1,x2,y2,z2,x2,y2,z0,nx,ny,Math.sign(z2-z0)); tri(x1,y1,z1,x2,y2,z0,x1,y1,z0,nx,ny,Math.sign(z1-z0)); };
+  for(let i=0;i<NX-1;i++){ push(st.x0+i*DX,st.y0,HM[i],st.x0+(i+1)*DX,st.y0,HM[i+1],0,1);
+    push(st.x0+(i+1)*DX,st.y1,HM[(NY-1)*NX+i+1],st.x0+i*DX,st.y1,HM[(NY-1)*NX+i],0,-1); }
+  for(let j=0;j<NY-1;j++){ push(st.x1,st.y0+j*DY,HM[j*NX+NX-1],st.x1,st.y0+(j+1)*DY,HM[(j+1)*NX+NX-1],-1,0);
+    push(st.x0,st.y0+(j+1)*DY,HM[(j+1)*NX],st.x0,st.y0+j*DY,HM[j*NX],1,0); }
+  pA.needsUpdate=true; nA.needsUpdate=true;
+}
 function paintHM(){
   if(!gStock) return;
   const p=gStock.geometry.attributes.position, c=gStock.geometry.attributes.color, st=ST, span=Math.max(1e-6,st.z1-st.z0);
   for(let k=0;k<NX*NY;k++){ const z=HM[k]; p.array[k*3+2]=z; const cut=(st.z1-z)/span;
     if(cut<1e-4){ c.array[k*3]=.42; c.array[k*3+1]=.46; c.array[k*3+2]=.52; }
     else { c.array[k*3]=.20+cut*.10; c.array[k*3+1]=.55+cut*.20; c.array[k*3+2]=.72+cut*.22; } }
-  p.needsUpdate=true; c.needsUpdate=true; gStock.geometry.computeVertexNormals();
-  const q=[], at=(i,j)=>HM[j*NX+i];
-  const push=(x1,y1,z1,x2,y2,z2)=>q.push(x1,y1,z1,x2,y2,z2,x2,y2,st.z0,x1,y1,z1,x2,y2,st.z0,x1,y1,st.z0);
-  for(let i=0;i<NX-1;i++){ push(st.x0+i*DX,st.y0,at(i,0),st.x0+(i+1)*DX,st.y0,at(i+1,0));
-    push(st.x0+(i+1)*DX,st.y1,at(i+1,NY-1),st.x0+i*DX,st.y1,at(i,NY-1)); }
-  for(let j=0;j<NY-1;j++){ push(st.x1,st.y0+j*DY,at(NX-1,j),st.x1,st.y0+(j+1)*DY,at(NX-1,j+1));
-    push(st.x0,st.y0+(j+1)*DY,at(0,j+1),st.x0,st.y0+j*DY,at(0,j)); }
-  gSkirt.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(q),3));
-  gSkirt.geometry.computeVertexNormals();
+  p.needsUpdate=true; c.needsUpdate=true; hmNormals(); paintSkirt();
   hmDirty=false;
 }
 function surfaceAt(x,y){
@@ -525,14 +552,14 @@ function traceTick(dt){
 
 /* ---------- views ---------- */
 function fitView(){ setView(S.view); }
-function setView(v){ S.cam=null; S.view=v; fitCamera(); viewLabel(); writePrefs(); }
+function setView(v){ wake(); S.cam=null; S.view=v; fitCamera(); viewLabel(); writePrefs(); }
 /* camera presets (bridge tnc:camera): orbit = the 3-D view, plan = from above, part = the blank alone from the far corner,
    tool = close on the cutter, pov = from the spindle down the tool. tool and pov follow the tool while the run moves it. */
 const CAMS=['orbit','pov','tool','part','plan'];
 let camAt=null;
 function toolWorld(){ const p=S.pos||{x:0,y:0,z:0}; return toWorld(p); }
 function camPreset(v){
-  if(!CAMS.includes(v)||!ST) return false;
+  if(!CAMS.includes(v)||!ST) return false; wake();
   if(v==='orbit'){ setView('3D'); return true; }
   if(v==='plan'){ setView('TOP'); return true; }
   lens(FOV);
@@ -686,7 +713,7 @@ function rewind(toT){
    next move only begins there: that one belongs to the next block. */
 const passed=(e,t)=>t>0&&(e.t<t-1e-9||(e.t<=t+1e-9&&!(e.seg>segAt(t))));
 /* fire=true: a playing machine — a crash stops it where it happens, with its block highlighted; returns that crash */
-function seek(t, fire){
+function seek(t, fire){ wake();
   t=clamp(t,0,S.total); let hit=null;
   if(fire){
     while(!hit&&S.evIdx<S.events.length&&passed(S.events[S.evIdx],t)){ const ev=S.events[S.evIdx++]; raise(ev); if(ev.sev==='crash') hit=ev; }
@@ -775,7 +802,7 @@ function stepBlock(){                                   // NC START in SINGLE-BL
 function stepRun(k){ S.stepTo={t:startT(k+1),k}; S.at=k; S.since=k-1; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
 function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(k+1); const was=setState.last; setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK');
   announce(stepNews(k)+(was===setState.last?'':' · '+TR(setState.last))); }
-function setState(s){ $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
+function setState(s){ wake(); $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
 /* what the web app is told about the run (bridge tnc:state) */
 function runState(){ const s=S.seg, e=toolEntry(curToolT), p=S.pos, u=s?clamp((S.t-s.t0)/Math.max(1e-9,s.t1-s.t0),0,1):0;
   const ax=k=>s&&s.a&&s.a[k]!=null?s.a[k]+((s.b[k]||0)-s.a[k])*u:0, sp=s?(s.spindle||0):0;
@@ -825,26 +852,61 @@ const blockHTML=i=>{ const h=hl(shown(S.res.blocks[i].raw||'')), r=REPS.get(i); 
 let evBlocks={};
 function renderList(){
   evBlocks={}; S.events.forEach(e=>{ if(e.sev==='crash'||e.sev==='warn') evBlocks[e.block]=evBlocks[e.block]==='crash'?'crash':e.sev; });
-  const ran=skipOn()?new Set(EX()):null, slash=b=>!!b.args?.skip&&b.kind!=='TOOLDEF'; let head=false;   // block skip ON: the blocks left out; a cycle's lines go with its first one
-  plist.innerHTML=(S.res.blocks||[]).map((b,i)=>{
-    const left=!!ran&&!ran.has(i)&&(slash(b)||(!!b.indent&&head)); if(!b.indent) head=left;
-    const c=['blk']; if(left) c.push('leftout'); if(b.indent) c.push('ind'); if(b.error||evBlocks[i]==='crash') c.push('err'); else if(evBlocks[i]==='warn') c.push('warn');
-    return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${blockHTML(i)}${left?`<span class="sr-only"> ${esc(T('skip.left'))}</span>`:''}</span></div>`;
-  }).join('');
+  const B=S.res.blocks||[], ran=skipOn()?new Set(EX()):null, slash=b=>!!b.args?.skip&&b.kind!=='TOOLDEF'; let head=false;   // block skip ON: the blocks left out; a cycle's lines go with its first one
+  leftOut=new Set(); if(ran) B.forEach((b,i)=>{ const left=!ran.has(i)&&(slash(b)||(!!b.indent&&head)); if(!b.indent) head=left; if(left) leftOut.add(i); });
+  if(B.length>LONG) renderPieces(B); else { pieces=null; plist.innerHTML=B.map(rowHTML).join(''); }
   markRows(true);
 }
-let lastCur=-1, lastExec=-1;
+let leftOut=new Set();
+function rowHTML(b,i){
+  const c=['blk'], left=leftOut.has(i); if(left) c.push('leftout'); if(b.indent) c.push('ind'); if(b.error||evBlocks[i]==='crash') c.push('err'); else if(evBlocks[i]==='warn') c.push('warn');
+  return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${blockHTML(i)}${left?`<span class="sr-only"> ${esc(T('skip.left'))}</span>`:''}</span></div>`;
+}
+/* a long program (a CAM system writes 20,000 blocks): the listing is cut into pieces of ROWS blocks and only those in sight hold rows.
+   Each other piece is one box of the same height with its blocks as plain text: the browser neither lays it out nor paints it, but
+   its own search (Ctrl+F) and a screen reader still find the text, and the rows are there as soon as it comes near. */
+const LONG=600, ROWS=100, NEAR=600; let pieces=null, rowH=23.5;
+const pieceText=p=>S.res.blocks.slice(p.from,p.from+ROWS).map(b=>(b.indent||b.n==null?'':b.n)+' '+shown(b.raw||'')).join('\n');
+const pieceHTML=p=>S.res.blocks.slice(p.from,p.from+ROWS).map((b,j)=>rowHTML(b,p.from+j)).join('');
+function renderPieces(B){
+  if(!pieces){ pieces=[]; plist.textContent=''; }
+  while(pieces.length*ROWS>=B.length+ROWS) pieces.pop().el.remove();
+  while(pieces.length*ROWS<B.length){ const el=document.createElement('div'); plist.append(el); pieces.push({el,from:pieces.length*ROWS,on:false,h:0,n:0,text:null,html:''}); }
+  for(const p of pieces){ const n=Math.min(ROWS,B.length-p.from); if(n!==p.n){ p.n=n; p.h=0; } if(p.on) pieceOn(p); else pieceOff(p); }
+}
+function pieceOn(p){ const h=pieceHTML(p); if(p.on&&h===p.html) return; p.on=true; p.html=h; p.el.style.cssText=''; p.el.innerHTML=h;
+  const add=(i,cls)=>{ if(i>=p.from&&i<p.from+ROWS) p.el.children[i-p.from]?.classList.add(cls); };
+  add(lastCur,'cur'); if(execOn) add(lastExec,'exec'); if(S.focus?.length) focusRows(p.el); }
+function pieceOff(p){ const t=pieceText(p); if(p.on){ p.h=p.el.offsetHeight||p.h; p.on=false; } else if(t===p.text) return;
+  p.text=t; const h=p.h||p.n*rowH; p.el.style.cssText=`height:${h}px;content-visibility:auto;contain-intrinsic-size:auto ${h}px;overflow:hidden;white-space:pre;line-height:${h/p.n}px`; p.el.textContent=t; }
+/* the row of block i; showRow: also when its piece is out of sight */
+function rowAt(i){ if(!pieces) return plist.children[i]; const p=pieces[Math.floor(i/ROWS)]; return p?.on?p.el.children[i-p.from]:undefined; }
+function showRow(i){ const p=pieces&&pieces[Math.floor(i/ROWS)]; if(p&&!p.on) pieceOn(p); return rowAt(i); }
+/* rows for what is in sight (on a phone the page scrolls, else the listing) and a little more, plain text for what is far away */
+function fillView(){
+  if(!pieces||!plist.offsetParent) return;
+  const r=plist.querySelector('.blk')?.getBoundingClientRect().height; if(r&&!isPhone()) rowH=r;
+  const box=isPhone()?{top:0,bottom:innerHeight}:crt.getBoundingClientRect(), at=k=>pieces[k].el.getBoundingClientRect();
+  let a=0, b=pieces.length-1; while(a<b){ const m=(a+b)>>1; if(at(m).bottom<box.top-NEAR) a=m+1; else b=m; }
+  let z=a; while(z<pieces.length-1&&at(z).bottom<box.bottom+NEAR) z++;
+  pieces.forEach((p,k)=>{ if(k>=a&&k<=z){ if(!p.on) pieceOn(p); } else if(p.on&&(k<a-2||k>z+2)&&k!==Math.floor(S.cursor/ROWS)) pieceOff(p); });
+}
+addEventListener('scroll',fillView,{capture:true,passive:true});
+new ResizeObserver(fillView).observe(plist);
+let lastCur=-1, lastExec=-1, execOn=false;
+let focused=false;                                       // a lesson points at blocks: their rows are marked
+function focusRows(box){ const f=new Set(S.focus||[]); focused=f.size>0;
+  for(const el of box.querySelectorAll('.blk')){ const b=S.res.blocks[+el.dataset.i]; el.classList.toggle('focus',focused&&f.has(b.n)&&!b.indent); } }
 function markRows(scroll){
-  const rows=plist.children;
-  const set=(i,cls,on)=>{ if(rows[i]) rows[i].classList.toggle(cls,on); };
+  const set=(i,cls,on)=>{ rowAt(i)?.classList.toggle(cls,on); };
   if(lastCur>=0) set(lastCur,'cur',false); if(lastExec>=0) set(lastExec,'exec',false);
-  set(S.cursor,'cur',true); if(S.execB!==S.cursor&&S.running) set(S.execB,'exec',true);
+  execOn=S.execB!==S.cursor&&S.running; set(S.cursor,'cur',true); if(execOn) set(S.execB,'exec',true);
   lastCur=S.cursor; lastExec=S.execB;
-  const fset=new Set(S.focus||[]);
-  for(let i=0;i<rows.length;i++) rows[i].classList.toggle('focus', fset.size>0 && fset.has(S.res.blocks[i].n) && !S.res.blocks[i].indent);
-  if(scroll!==false){ const el=rows[S.cursor]; if(el){ const r=el.offsetTop, h=crt.clientHeight;
+  if(S.focus?.length||focused) focusRows(plist);
+  if(scroll!==false){ const el=showRow(S.cursor); if(el){ const r=el.offsetTop, h=crt.clientHeight;
     if(isPhone()){ if(paneNow()==='pgm') el.scrollIntoView({block:'nearest'}); }
-    else if(r<crt.scrollTop+12||r>crt.scrollTop+h-30) crt.scrollTop=r-h/2; } }
+    else if(r<crt.scrollTop+12||r>crt.scrollTop+h-30) crt.scrollTop=r-h/2; }
+    fillView(); }
   if(!S.running) traceFor(S.cursor);
   if(S.flowView) flowHighlight();
 }
@@ -966,7 +1028,7 @@ function renderCounts(){
     if(d.children[2]){ const name=esc(T('q.'+e.q))+(e.q===109?` <span>${AXIS[e.v[i]]||''}</span>`:''); if(d.children[2].innerHTML!==name) d.children[2].innerHTML=name; }
     d.classList.toggle('new',on); if(on&&!first) first=d; });
   if(first&&!S.running){ const a=first.offsetTop, b=a+first.offsetHeight; if(a<box.scrollTop) box.scrollTop=a; else if(b>box.scrollTop+box.clientHeight) box.scrollTop=b-box.clientHeight; }
-  REPS.forEach((r,b)=>{ const v=repNow(r); if(v===r.now) return; r.now=v; const el=plist.children[b]?.querySelector('.bt'); if(el) el.innerHTML=blockHTML(b); });
+  REPS.forEach((r,b)=>{ const v=repNow(r); if(v===r.now) return; r.now=v; const el=rowAt(b)?.querySelector('.bt'); if(el){ el.innerHTML=blockHTML(b); if(pieces) pieces[Math.floor(b/ROWS)].html=''; } });
 }
 function qFit(){ const b=$('qscroll'); if(b.scrollHeight>b.clientHeight+1) b.tabIndex=0; else b.removeAttribute('tabindex'); }   // more Qs than fit: a keyboard can scroll them
 new ResizeObserver(()=>{ qFit(); requestAnimationFrame(measure); }).observe($('qbar'));   // measure() gives the view the height that is left; not inside this observer, the view has one too
@@ -1935,7 +1997,7 @@ function showPane(p,how){ how=how||{}; if(!isPhone()||!PANES.includes(p)) return
   mainEl.dataset.pane=p;
   paneTabs().forEach(b=>{ const on=b.dataset.pane===p; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; });
   if(was!==p) scrollTo(0,paneScroll[p]||0);
-  if(p==='pgm'&&was!==p&&S.cursor!==paneCur) plist.children[S.cursor]?.scrollIntoView({block:'nearest'});   // the run went on meanwhile
+  if(p==='pgm'&&was!==p&&S.cursor!==paneCur) showRow(S.cursor)?.scrollIntoView({block:'nearest'});   // the run went on meanwhile
   if(how.focus) $('mt-'+p).focus();
   requestAnimationFrame(resize); }
 $('mtabs').addEventListener('click',e=>{ const b=e.target.closest('[role=tab]'); if(b) showPane(b.dataset.pane); });
@@ -2243,22 +2305,64 @@ addEventListener('resize',resize);
 /* the holder as drawn: as set, but from above over a part that is small in the view it would cover all of the cut: an outline there */
 function holderAs(){ const v=SET?SET.get('holder'):'show'; return v==='show'&&S.view==='TOP'&&!S.cam&&S.partRect?'outline':v; }
 let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
+/* The first picture: a graphics driver needs up to 0.4 s for each kind of surface the first time ever, seconds in all, and a page that
+   waits for it answers nothing. So the programs of what is to be seen are asked for first, the view stays empty and the listing, the
+   keys and the position display work; the picture comes when they are there (or after 15 s, then it waits as any page does). What has
+   nothing to show yet (chips, drops) is left out of it and prepared after it, one kind at a time and without drawing for it. */
+let made=0, madeAt=0, later=null;                        // made: 0 nothing, 1 asked for, 2 picture shown, 3 all prepared
+const bare=o=>o.count===0||o.geometry?.drawRange.count===0, unready=()=>renderer.info.programs.filter(p=>!p.isReady()).length;
+function firstPicture(draw,now){
+  if(!UIAPI.prepare){ made=3; return draw(); }
+  if(!made){ if(!madeAt){ madeAt=now; const v=scene.children.filter(o=>o.visible&&!o.isLight); for(const o of v) o.visible=false; draw(); for(const o of v) o.visible=true; }
+    if(UIAPI.lit===false) return;
+    const seen=[]; scene.traverseVisible(o=>{ if(o.material&&!bare(o)) seen.push(o); }); UIAPI.prepare(seen); made=1; return; }
+  if(made===1&&unready()>3&&now-madeAt<15000) return;        // three are worth waiting for: a program from the browser's cache is quick to use, but late to say so
+  const off=[]; scene.traverseVisible(o=>{ if(o.material&&bare(o)) off.push(o); }); for(const o of off) o.visible=false; draw(); for(const o of off) o.visible=true;
+  if(made===1){ made=2; later=[]; scene.traverse(o=>{ if(o.material) later.push(o); }); }
+}
+function prepareRest(){ const n=renderer.info.programs.length;
+  while(later.length&&renderer.info.programs.length===n) UIAPI.prepare([later.pop()]);
+  if(!later.length&&!unready()) made=3; }
 /* Drawn at all? An embedder that hides the frame (visibility:hidden, or inert: the Play shop keeps the one simulator mounted
    while the player walks the floor) gets no pixels from it, so the GL draw is skipped; the program, the clock and the
    plugins keep running. Same-origin only (frameElement); anywhere else, or standalone, it is shown. On a machine without a GPU
    one hidden frame cost a second of software rendering and held the page's main thread from its own work. */
 function frameShown(){ try{ const fe=window.frameElement; if(!fe) return true; return getComputedStyle(fe).visibility!=='hidden'&&!fe.closest('[inert]'); }catch(e){ return true; } }
+/* ---- drawn on demand: at the display's rate while a program runs, the view moves, and for a moment after anything was done to the
+   page; 60 times a second while something else still moves by itself (a turning cutter in a feed hold, coolant that ripples and
+   dries); else the loop rests: it only looks up four times a second (the clocks, and what a module or a test changed on its own)
+   and draws when the picture would be another one. What moves is seen in the scene itself (lookOf), so an effect needs no word
+   with this loop. ---- */
+const AWAKE=600, BEAT=250, SLOW=14;                      // ms. SLOW and the wait for the next frame make 60 a second
+var stirred=0, moved=0, resting=0, beat=false, ticking=false, viewWas=0, lookWas=0, mix=0;      // var: wake() is called while the modules start
+function wake(){ stirred=performance.now(); if(beat) last=stirred; if(!resting) return;
+  clearTimeout(resting); resting=0; last=stirred; requestAnimationFrame(tick); }
+function rest(ms){ resting=setTimeout(()=>{ resting=0; beat=true; requestAnimationFrame(tick); },ms); }
+['pointerdown','pointerup','pointercancel','wheel','keydown','keyup','input','change','click','touchstart','touchmove','message','visibilitychange','webglcontextrestored']
+  .forEach(t=>{ addEventListener(t,wake,{capture:true,passive:true}); });
+addEventListener('pointermove',e=>{ if(e.buttons) wake(); },{capture:true,passive:true});
+/* one number for the camera, one for the picture: where everything visible stands and what is in its buffers */
+const mix1=v=>{ mix=Math.imul(mix^(Math.round(v*1e4)|0),16777619); }, mix3=v=>{ mix1(v.x); mix1(v.y); mix1(v.z); }, pose=o=>{ mix3(o.position); mix3(o.quaternion); mix1(o.quaternion.w); };
+function viewOf(){ mix=1; pose(camera); mix1(camera.fov); mix1(canvas.width); mix1(canvas.height); return mix; }
+function lookOf(shown){ mix=shown?1:2;
+  scene.traverseVisible(o=>{ mix1(o.id); pose(o); mix3(o.scale); if(o.isLight){ mix1(o.intensity); mix1(o.color.getHex()); }
+    for(const m of o.material?[o.material].flat():[]){ mix1(m.id); mix1(m.opacity); if(m.color) mix1(m.color.getHex()); }
+    const g=o.geometry; if(!g||g.drawRange.count===0||g.instanceCount===0||o.count===0) return;       // nothing of it is drawn
+    mix1(g.id); mix1(g.drawRange.start); mix1(Math.min(g.drawRange.count,1e5)); mix1(o.count||0); mix1(o.instanceMatrix?o.instanceMatrix.version:0);
+    for(const k in g.attributes){ const a=g.attributes[k]; if(a.array&&a.array.length<=128) a.array.forEach(mix1); else mix1(a.version); } });   // small ones by value: viz.js writes the same lines anew each time
+  return mix; }
 function tick(now){
-  const dt=Math.min(.1,(now-last)/1000); last=now;
+  const dt=clamp((now-last)/1000,0,.1); last=now; ticking=true; beat=false;
   if(S.running&&S.speed>0){ const end=S.stepTo?S.stepTo.t:S.total; let nt=Math.min(end,S.t+dt*S.speed*(S.ovr/100));
     const tc=handGate(S.t,nt); if(tc) nt=tc.t;           // free: the machine stops at a tool change, you change it by hand
     if(!seek(nt,true)){ if(!S.stepTo) syncExec();        // one block: it stays highlighted to its end
       const sg=S.segs[segAt(S.t)]; if(sg?.tool&&!tc) S.inSpindle=sg.tool;
       if(tc) handHold(tc); else if(nt>=end-1e-9){ if(S.stepTo) stepDone(S.stepTo.k); else programEnd('PROGRAM END · M2'); } } }
-  if(hmDirty){ paintAcc+=dt; if(paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
+  if(hmDirty){ paintAcc+=dt; if(!S.running||paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
   if(gPath){ const n=S.segs.length?segAt(S.t)+1:0; gPath.geometry.setDrawRange(0,S.t>0?n*2:0); }
   renderDro(now);
-  if(toolCutter&&S.seg&&S.seg.spindle&&!REDUCED) toolCutter.rotation.z+=dt*Math.sign(S.seg.spindle)*-Math.min(Math.abs(S.seg.spindle)/60,9)*Math.PI*2*.25;
+  S.turning=!!S.seg?.spindle&&(S.running||S.t>0&&S.t<S.total-1e-6);      // before the first block and after M2 the spindle stands still
+  if(toolCutter&&S.turning&&!REDUCED) toolCutter.rotation.z+=dt*Math.sign(S.seg.spindle)*-Math.min(Math.abs(S.seg.spindle)/60,9)*Math.PI*2*.25;
   { const s=S.seg, p=S.pos;
     const cutting=!!(s&&p&&s.kind==='feed'&&s.spindle&&p.z<ST.z1-1e-3&&p.x>ST.x0-s.toolR&&p.x<ST.x1+s.toolR&&p.y>ST.y0-s.toolR&&p.y<ST.y1+s.toolR);
     if(FXO){ let dir={x:0,y:0}; if(s){ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, l=Math.hypot(dx,dy); if(l>1e-6) dir={x:dx/l,y:dy/l}; }
@@ -2278,11 +2382,18 @@ function tick(now){
   if(CO) try{ if(S.partRect) CO.setAvoid([S.partRect].concat(S.labelRects||[]),S.toolRects); else CO.setAvoid(); CO.update(); }catch{}
   if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,holderAs(),THREE); if(CO) CO.set('holder',{visible:hs!=='none'}); }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
   const shown=frameShown();
-  const draw=()=>{ if(!shown) return; if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
+  { const v=viewOf(); if(v!==viewWas){ viewWas=v; stirred=now; } }
+  const full=(made<2&&shown)||S.running||hmDirty||S.shake>0||now-stirred<=AWAKE;
+  if(!full){ const l=lookOf(shown); if(l!==lookWas){ lookWas=l; moved=now; } }
+  ticking=false;
+  if(made===2&&shown) prepareRest();
+  if(!full&&now-moved>AWAKE){ rest(made===2?SLOW:BEAT); return; }
+  const pic=()=>{ if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
+  const draw=()=>{ if(shown) if(made<3) firstPicture(pic,now); else pic(); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;
     draw(); camera.position.copy(o); S.shake=Math.max(0,S.shake-dt*2.2); }
   else draw();
-  requestAnimationFrame(tick);
+  if(full) requestAnimationFrame(tick); else rest(SLOW);
 }
 
 /* ================= boot ================= */
