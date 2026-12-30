@@ -15,7 +15,7 @@
  *     the fallback is for browsers that hide it, tests/ui/unlimited.mjs runs it with crypto.subtle removed).
  *   - test seam: a page may define window.TNC_UNLOCK_HASHES (an array of hex hashes) before this file loads; it replaces
  *     the list.
- *   - the line #unlock-line after #spd-note: "I have a code" (a field + OK) while free; "Personal code on this browser ·
+ *   - the line #unlock-line in Settings, General, Plan (#plan-slot): "I have a code" (a field + OK) while free; "Personal code on this browser ·
  *     Turn off" while a code is active; hidden when the account's plan is paid already.
  * Sets TNC_TIER's "code" source (tier.js); no other flag.
  * ========================================================================== */
@@ -127,7 +127,7 @@
     try { history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } catch { /* file:// may refuse: the code is stored anyway */ }
   })();
 
-  /* ---------------- the line under the speed buttons ---------------- */
+  /* ---------------- the code entry: Settings > General > Plan ---------------- */
   var line, haveBtn, form, input, msg, onLine, offBtn;
   function el(tag, attrs, text) {
     var n = document.createElement(tag), k;
@@ -136,17 +136,16 @@
     return n;
   }
   function build() {
-    var note = document.getElementById('spd-note');
-    if (!note || document.getElementById('unlock-line')) return;
+    var slot = document.getElementById('plan-slot');
+    if (!slot || document.getElementById('unlock-line')) return;
     var css = el('style');
     css.textContent = '#unlock-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}' +
       '#unlock-line form{display:flex;flex-wrap:wrap;align-items:center;gap:6px}' +
       '#unlock-line input{font:inherit;font-size:13px;min-height:32px;padding:0 8px;color:var(--gc-ink);background:transparent;' +
       'border:1px solid var(--gc-line-strong);border-radius:var(--gc-radius-btn);min-width:0;width:14em;max-width:100%}' +
-      '#unlock-line .cbtn{min-height:32px}' +
-      '@media (pointer:coarse),(max-width:900px){#unlock-line .cbtn,#unlock-line input{min-height:44px}}';
+      '#unlock-line .cbtn,#unlock-line input{min-height:44px}';
     document.head.appendChild(css);
-    line = el('p', { 'class': 'tier-line', id: 'unlock-line' });
+    line = el('div', { 'class': 'tier-line', id: 'unlock-line' });
     haveBtn = el('button', { type: 'button', 'class': 'cbtn', id: 'unlock-have', 'aria-expanded': 'false', 'aria-controls': 'unlock-form', 'data-i18n': 'unlock.have' }, T('unlock.have'));
     form = el('form', { id: 'unlock-form', hidden: '' });
     var lab = el('label', { 'for': 'unlock-code', 'data-i18n': 'unlock.label' }, T('unlock.label'));
@@ -158,7 +157,7 @@
     onLine = el('span', { id: 'unlock-on', 'data-i18n': 'unlock.on' }, T('unlock.on'));
     offBtn = el('button', { type: 'button', 'class': 'cbtn', id: 'unlock-off', 'data-i18n': 'unlock.off' }, T('unlock.off'));
     line.append(haveBtn, form, msg, onLine, offBtn);
-    note.after(line);
+    slot.appendChild(line);
 
     function close(focus) { form.hidden = true; haveBtn.setAttribute('aria-expanded', 'false'); if (focus) haveBtn.focus(); }
     haveBtn.addEventListener('click', function () {

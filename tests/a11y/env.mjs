@@ -89,7 +89,7 @@ export async function open(browser, V, { cookie, base, storage = {} } = {}) {
   await ctx.addInitScript(([V, storage]) => {
     try {
       if (localStorage.getItem('tnc.settings.v1') == null) {
-        localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang: V.lang ?? 'en', env: V.env ?? 'cold-steel', skin: V.skin ?? 'auto', setup: V.setup === false ? 0 : 1, sound: false }));
+        localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 2, lang: V.lang ?? 'en', env: V.env ?? 'cold-steel', skin: V.skin ?? 'auto', setup: V.setup === false ? 0 : 1, sound: false }));
         localStorage.setItem('tnc.edition.core.v1', JSON.stringify({ machine: V.skin === '430' ? '430' : '426' }));
         for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
       }

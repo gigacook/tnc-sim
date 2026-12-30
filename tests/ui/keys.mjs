@@ -36,7 +36,7 @@ const want = (part) => !only.length || only.includes(part);
 async function open(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', acceptDownloads: true });
   await ctx.addInitScript(() => {
-    localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang: 'en', setup: 1 }));
+    localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 2, lang: 'en', setup: 1 }));
     Object.defineProperty(window, 'TNC_TIER', { configurable: true, set(v) {
       Object.defineProperty(window, 'TNC_TIER', { value: v, writable: true, configurable: true }); v.set('paid'); } });
   });
@@ -65,7 +65,7 @@ async function open(browser) {
         if (!S.focusView) $('#b-insp').click();
         if (S.text !== text) TNC_UI.changeProgram(TNC_UI.program.name, text);
         for (const [k, id] of [['fx', 'b-fx'], ['fxCool', 'b-cool'], ['fxFire', 'b-fire'], ['labels', 'b-labels']]) if (!S[k]) document.getElementById(id).click();
-        TNC_SETTINGS.set('holder', 'show'); TNC_SETTINGS.set('skip', false);
+        TNC_SETTINGS.set('holder', 'show'); TNC_SETTINGS.set('skip', false); TNC_SETTINGS.set('path', 'show');
         $('#modes [data-m=test]').click(); $('#spd [data-s="4"]').click(); S.ovr = 100; S.view = '3D';
         TNC_UI.exec('reset'); S.cursor = 5; S.k = null; document.getElementById('alarm').hidden = true; document.getElementById('toast').textContent = '';
         document.activeElement?.blur();
@@ -150,10 +150,11 @@ async function places(page, c, tag) {
     ['the new-program dialog, closed with ESC', dialog('#b-new'), 'running'],
     ['the profile, closed with ESC', dialog('#b-prof'), 'running'],
     ['a click on a speed button', () => click('#spd [data-s="4"]'), 'fast'],
-    ['a click on a background choice', () => click('#vlook [data-set=env] [data-v=cold-steel]')],
+    ['a background chosen in Settings, closed with ESC', async () => { await click('#b-gear'); await click('#set-t-look'); await click('#set-body [data-set=env] [data-v=cold-steel]'); await page.keyboard.press('Escape'); await dialogs(0); }, 'running'],
     ['a click on an inspector tab', async () => { await inspector(); await click('#st-ref'); }],
-    ['a page chosen in the reference list', async () => { await inspector(); await click('#st-ref'); await page.focus('#ref-sel'); await page.selectOption('#ref-sel', 'tools'); await page.evaluate(() => document.getElementById('ref-sel').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); }],
-    ['a click on "Effects and view"', () => click('#fxmenu summary')],
+    ['a page chosen in the reference', async () => { await inspector(); await click('#st-ref'); await click('#ref-pick [data-ref=tools]'); }],
+    ['a "?" clicked open and shut', async () => { await click('.tp .q'); await click('.tp .q'); }],
+    ['an effect switched in Settings, closed with ESC', async () => { await click('#b-gear'); await click('#set-t-view'); await click('#b-fx'); await click('#b-fx'); await page.keyboard.press('Escape'); await dialogs(0); }, 'running'],
   ];
   const run = async (name, go, skip = '', ready) => {
     const bad = [], no = skip.split(' ');
@@ -249,7 +250,7 @@ async function advertised(page, c, tag) {
 
   n = 0; bad.length = 0;
   await js(() => T.base());
-  const marked = await js(() => [...document.querySelectorAll('[data-key]')].map((b) => ({ id: b.id, cap: b.dataset.key })).concat([...document.querySelectorAll('#fxmenu button small')].map((s) => ({ id: s.parentNode.id, cap: s.textContent }))));
+  const marked = await js(() => [...document.querySelectorAll('[data-key]')].map((b) => ({ id: b.id, cap: b.dataset.key })).concat([...document.querySelectorAll('#m-set .switch .kh')].map((s) => ({ id: s.parentNode.id, cap: s.textContent }))));
   for (const { id, cap } of marked) await same('#' + id, id, cap, async () => { if (id === 'insp-x') await js(() => document.getElementById('b-insp').click()); }, () => js((id) => document.getElementById(id).click(), id));
   c.ok(marked.length >= 14 && !bad.length, `${tag} every button that shows a key does the same by that key (${n} keys)`, bad.join(' | '));
 
@@ -260,8 +261,8 @@ async function advertised(page, c, tag) {
   const ELSEWHERE = /^(TAB|N \(.*\)|PRG EDIT|COORDINATES \?)$/;   // TAB and the lesson in part 1, the two dialogs in the soft keys above
   const missing = [];
   for (const row of rows.filter((r) => !ELSEWHERE.test(r))) {
-    const range = /^(\d) – (\d)$/.exec(row);
-    const list = range ? Array.from({ length: range[2] - range[1] + 1 }, (_, i) => String(+range[1] + i)) : row === '/' ? ['/'] : row.split(/ · | \/ |\/| /);
+    const range = /^(F?)(\d) – \1(\d)$/.exec(row);
+    const list = range ? Array.from({ length: range[3] - range[2] + 1 }, (_, i) => range[1] + (+range[2] + i)) : row === '/' ? ['/'] : row.split(/ · | \/ |\/| /);
     for (const cap of list) {
       const key = NAMES[cap] || keysOf(cap)[0];
       if (key && tested.has(key.toLowerCase())) continue;
@@ -348,7 +349,7 @@ async function keeps(page, c, tag) {
   // text fields: every character is text, no shortcut acts
   for (const [name, sel, enter] of [
     ['the project name', '#proj-name', () => js(() => { document.getElementById('b-insp').click(); document.getElementById('tab-progs').click(); document.getElementById('pj-box').open = true; })],
-    ['the spindle power', '#z-kw', () => js(() => { document.getElementById('b-insp').click(); document.getElementById('st-diag').click(); document.getElementById('z-data').open = true; })],
+    ['the spindle power (in Settings)', '#z-kw', () => js(() => document.getElementById('z-open').click())],
     ['a name in the tool table', '#mgt .ttab input[data-k=name]', () => js(() => document.getElementById('b-tools').click())],
   ]) {
     await base(); await enter(); await page.locator(sel).first().click(); await js((s) => { document.querySelector(s).value = ''; }, sel);
@@ -359,8 +360,8 @@ async function keeps(page, c, tag) {
     await page.keyboard.press('Escape'); const s0 = await snap(page); await page.keyboard.press('s');
     c.ok((await snap(page)).cursor === s0.cursor + 1, `${tag} ESC leaves ${name}, and S steps again`);
   }
-  await base(); await js(() => { document.getElementById('b-insp').click(); document.getElementById('st-diag').click(); document.getElementById('z-data').open = true; TNC_UI.exec('start'); });
-  await page.focus('#z-kw'); await page.keyboard.press('Escape');
+  await base(); await js(() => { document.getElementById('b-insp').click(); document.getElementById('tab-progs').click(); document.getElementById('pj-box').open = true; TNC_UI.exec('start'); });
+  await page.focus('#proj-name'); await page.keyboard.press('Escape');
   c.ok(!(await snap(page)).running, `${tag} ESC in a field is NC STOP too`);
 
   await base(); await page.keyboard.press('Tab'); await js(() => { const r = document.getElementById('raw'); r.setSelectionRange(0, 0); });

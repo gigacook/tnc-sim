@@ -3,9 +3,9 @@
  * The plan tier the simulator runs in (P3 part 2, "the old machine"): 'free' or 'paid'.
  *
  *   free   real time only, as if you stood at the machine: 1x, no fast forward, no jump to a block
- *          (no scrubbing, no moving the machine by picking a block); tools are changed by hand (hand.js,
- *          Play's own walk). Jobs 1 and 2.
- *   paid   fast forward to 50x and MAX, jump to a block, the tool changer. All jobs.
+ *          (no scrubbing, no moving the machine by picking a block). Jobs 1 and 2.
+ *   paid   fast forward to 50x and MAX, jump to a block. All jobs.
+ *   The tool changer works in both; changing by hand is a setting (settings.js `hand`).
  *
  * Where the tier comes from: never from here. The plan is the account kit's (web/src/kit-tnc: pickKit, then
  * kit.plans.can('no-wait'), the same call the kit's friction uses to tell paid from free). The web app around the page

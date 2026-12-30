@@ -106,6 +106,7 @@ async function phone(touch) {
     const tiny = await page.evaluate(textProbe);
     ok(tiny.length === 0, `${L}, ${pane}${pane === 'gfx' ? ' + first-run card' : ''}: no text under 12 px`, tiny.slice(0, 6).join(' | ') + (tiny.length > 6 ? ` (+${tiny.length - 6})` : ''));
     if (pane === 'gfx') {
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);   // the first-run card has the slider's place while it is open
       const sc = await page.evaluate(() => { const r = document.getElementById('scrub').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
       ok(sc.h >= 44, `${L}: the run-position slider is at least 44 px tall`, JSON.stringify(sc));
     }
@@ -204,63 +205,65 @@ async function shopStart(width, height, touch) {
   await ctx.close();
 }
 
-/* ---------- 7  the view choices under the 3-D view, and the Black environment ---------- */
+/* ---------- 7  the view choices (Settings: View and effects, Appearance), and the Black environment ---------- */
 /* the first opaque background behind an element (the page canvas when none is set) */
 const bgOf = (e) => { for (let n = e; n; n = n.parentElement) { const b = getComputedStyle(n).backgroundColor; const a = (b.match(/[\d.]+/g) || []).map(Number); if (a.length >= 3 && (a.length < 4 || a[3] >= 0.99)) return b; }
   return getComputedStyle(document.body).backgroundColor; };
 async function viewChoices(width, height, touch) {
   const L = `${width}px${touch ? ' touch' : ''}`;
-  const { page, ctx } = await open(SIM, { width, height, touch, extra: { env: 'black', holder: 'show' } });
-  if (width <= 900) { await page.click('#mt-gfx'); await page.waitForTimeout(300); }
+  const { page, ctx } = await open(SIM, { width, height, touch, extra: { v: 2, env: 'black', holder: 'show' } });
+  const go = (tab) => page.evaluate((t) => { if (document.getElementById('m-set').hidden) document.getElementById('b-gear').click(); document.getElementById('set-t-' + t).click(); }, tab);
   await page.evaluate(`window.__bgOf = ${bgOf}`);   // the helper above, in the page
-  const groups = await page.evaluate(() => [...document.querySelectorAll('#vlook [role=radiogroup]')].map((g) => {
-    const l = document.getElementById(g.getAttribute('aria-labelledby') || ''), rs = [...g.querySelectorAll('[role=radio]')], r = g.getBoundingClientRect();
-    return { key: g.dataset.set, name: l ? l.textContent.trim() : '', labelShown: !!l?.offsetWidth, shown: r.width > 0 && r.height > 0,
+  const groupsOf = () => page.evaluate(() => [...document.querySelectorAll('#set-body [role=radiogroup]:is([data-set=holder],[data-set=env])')].filter((g) => g.offsetWidth).map((g) => {
+    const l = g.closest('.srow').querySelector('.sl'), rs = [...g.querySelectorAll('[role=radio]')], r = g.getBoundingClientRect();
+    return { key: g.dataset.set, name: g.getAttribute('aria-label') === (l ? l.textContent.trim() : '') ? g.getAttribute('aria-label') : '', labelShown: !!l?.offsetWidth, shown: r.width > 0 && r.height > 0,
       radios: rs.length, buttons: rs.every((b) => b.tagName === 'BUTTON' && b.textContent.trim()), checked: rs.filter((b) => b.getAttribute('aria-checked') === 'true').length,
       tabStops: rs.filter((b) => b.tabIndex >= 0).length,
       sizes: rs.map((b) => { const q = b.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; }) };
   }));
+  await go('look'); const groups = await groupsOf(); await go('view'); groups.push(...await groupsOf());
   const by = Object.fromEntries(groups.map((g) => [g.key, g]));
-  ok(by.holder && by.env && groups.every((g) => g.shown && g.labelShown && g.name && g.buttons), `${L}: Tool holder and Background are radio groups in sight under the 3-D view, each with a visible label as its name`, JSON.stringify(groups));
-  ok(by.holder?.name === 'Tool holder' && by.env?.name === 'Background' && by.holder.radios === 3 && by.env.radios === 3, `${L}: three choices each (shown, hidden, outline; Cold Steel, Workshop Night, Black)`, JSON.stringify(groups));
+  ok(by.holder && by.env && groups.every((g) => g.shown && g.labelShown && g.name && g.buttons), `${L}: Tool holder and Environment are radio groups in Settings, each with a visible label as its name`, JSON.stringify(groups));
+  ok(by.holder?.name === 'Tool holder' && by.env?.name === 'Environment' && by.holder.radios === 3 && by.env.radios === 3, `${L}: three choices each (shown, hidden, outline; Cold Steel, Workshop Night, Black)`, JSON.stringify(groups));
   ok(groups.every((g) => g.checked === 1 && g.tabStops === 1), `${L}: exactly one choice checked and one Tab stop per group`, JSON.stringify(groups.map((g) => [g.key, g.checked, g.tabStops])));
   if (width <= 900) ok(groups.every((g) => g.sizes.every(([w, h]) => w >= 44 && h >= 44)), `${L}: every choice is at least 44 x 44 px`, JSON.stringify(groups.map((g) => g.sizes)));
   // keyboard alone: focus the checked holder choice, an arrow moves and chooses, Space chooses, the choice is announced and kept
-  await page.focus('#vlook [data-set="holder"] [aria-checked="true"]');
+  await page.focus('#set-body [data-set="holder"] [aria-checked="true"]');
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150);
-  let st = await page.evaluate(() => ({ focus: document.activeElement?.dataset?.v, checked: document.querySelector('#vlook [data-set="holder"] [aria-checked="true"]')?.dataset.v,
-    stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder, toast: document.getElementById('toast').textContent, live: document.getElementById('toast').getAttribute('aria-live') }));
+  let st = await page.evaluate(() => ({ focus: document.activeElement?.dataset?.v, checked: document.querySelector('#set-body [data-set="holder"] [aria-checked="true"]')?.dataset.v,
+    role: document.activeElement?.getAttribute('role'), said: document.activeElement?.getAttribute('aria-checked') + ' ' + document.activeElement?.textContent.trim(), stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder }));
   ok(st.focus === 'hide' && st.checked === 'hide' && st.stored === 'hide', `${L}: Arrow Right moves to Hidden, checks it and stores it`, JSON.stringify(st));
-  ok(/Tool holder: Hidden/.test(st.toast) && (st.live === 'polite' || st.live === 'assertive'), `${L}: the choice is announced in the live line`, JSON.stringify(st));
+  ok(st.role === 'radio' && st.said === 'true Hidden', `${L}: the focus stands on the radio just checked, so a screen reader says it`, JSON.stringify(st));
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press(' '); await page.waitForTimeout(150);
-  st = await page.evaluate(() => ({ checked: document.querySelector('#vlook [data-set="holder"] [aria-checked="true"]')?.dataset.v, stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder }));
+  st = await page.evaluate(() => ({ checked: document.querySelector('#set-body [data-set="holder"] [aria-checked="true"]')?.dataset.v, stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).holder }));
   ok(st.checked === 'show' && st.stored === 'show', `${L}: arrows wrap round and Space keeps the focused choice`, JSON.stringify(st));
   // the focus ring on the black environment, keyboard-visible, 3:1 against the button
   const ring = await page.evaluate(() => { const e = document.activeElement, c = getComputedStyle(e);
     return { style: c.outlineStyle, w: parseFloat(c.outlineWidth), color: c.outlineColor, bg: window.__bgOf(e), env: document.documentElement.dataset.env }; });
   ok(ring.env === 'black' && ring.style !== 'none' && ring.w >= 2 && contrast(rgb(ring.color), rgb(ring.bg)) >= 3,
     `${L}: Black: the focus ring is drawn and has at least 3:1 (${contrast(rgb(ring.color), rgb(ring.bg)).toFixed(1)}:1)`, JSON.stringify(ring));
-  // not colour alone: the checked choice also carries a check mark and bold type
-  const mark = await page.evaluate(() => { const b = document.querySelector('#vlook [data-set="env"] [aria-checked="true"]'), c = getComputedStyle(b), m = getComputedStyle(b, '::before');
-    return { content: m.content, weight: +c.fontWeight }; });
-  ok(/\u2713|✓/.test(mark.content) && mark.weight >= 600, `${L}: the checked choice has a check mark and bold type, not colour alone`, JSON.stringify(mark));
+  await go('look');
+  // not colour alone: the checked choice also carries a check mark (the one mark of every tile)
+  const mark = await page.evaluate(() => { const g = document.querySelector('#set-body [data-set="env"]'), m = getComputedStyle(g.querySelector('[aria-checked="true"]'), '::after');
+    return { content: m.content, w: parseFloat(m.width), others: [...g.querySelectorAll('[aria-checked="false"]')].filter((b) => getComputedStyle(b, '::after').content !== 'none').length }; });
+  ok(mark.content !== 'none' && mark.w >= 4 && mark.others === 0, `${L}: the checked choice, and no other, has a check mark: not colour alone`, JSON.stringify(mark));
   // text and control contrast in Black: the labels, the choices, the frame text and the program screen
   const pairs = await page.evaluate(() => { const bgOf = window.__bgOf;
-    return ['#vlook .vl', '#vlook [role=radio]', '.ch', '#tp-state', '.blk .bt', '.blk .bn', '.t-num', '.t-f', '.t-q', '.t-cm', '.lgd', '#dlg-hint', '.sb-hint, #sb-hint']
-      .flatMap((q) => [...document.querySelectorAll(q)].slice(0, 3)).filter((e) => e.offsetWidth && e.textContent.trim())
+    return ['#set-body .sl', '#set-body [role=radio]', '#set-body .switch', '.ch', '#tp-state', '.blk .bt', '.blk .bn', '.t-num', '.t-f', '.t-q', '.t-cm', '.lgd', '#dlg-hint', '.sb-hint, #sb-hint']
+      .flatMap((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetWidth && e.textContent.trim()).slice(0, 3))
       .map((e) => ({ q: (e.id ? '#' + e.id : e.className || e.tagName).toString().slice(0, 24), fg: getComputedStyle(e).color, bg: bgOf(e) })); });
   const low = pairs.filter((p) => contrast(rgb(p.fg), rgb(p.bg)) < 4.5).map((p) => `${p.q} ${contrast(rgb(p.fg), rgb(p.bg)).toFixed(2)}:1 (${p.fg} on ${p.bg})`);
   ok(pairs.length >= 5 && low.length === 0, `${L}: Black: text is at least 4.5:1 (${pairs.length} samples)`, low.join(' | '));
-  const edge = await page.evaluate(() => { const g = document.querySelector('#vlook [data-set="env"]'); return { border: getComputedStyle(g).borderTopColor, bg: window.__bgOf(g.parentElement) }; });
-  ok(contrast(rgb(edge.border), rgb(edge.bg)) >= 3, `${L}: Black: the choice group's edge has at least 3:1 (${contrast(rgb(edge.border), rgb(edge.bg)).toFixed(2)}:1)`, JSON.stringify(edge));
+  const edge = await page.evaluate(() => { const g = document.querySelector('#set-body [data-set="env"] [aria-checked="false"]'); return { border: getComputedStyle(g).borderTopColor, bg: window.__bgOf(g.parentElement) }; });
+  ok(contrast(rgb(edge.border), rgb(edge.bg)) >= 3, `${L}: Black: a choice's edge has at least 3:1 (${contrast(rgb(edge.border), rgb(edge.bg)).toFixed(2)}:1)`, JSON.stringify(edge));
   // the scene is the film's near-black, and choosing another background by keyboard works and is announced
   const bg0 = await page.evaluate(() => window.TNC_UI.scene.background.getHexString());
   ok(bg0 === '04070d', `${L}: Black: the 3-D scene is 04070d`, bg0);
-  await page.focus('#vlook [data-set="env"] [aria-checked="true"]'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(200);
-  st = await page.evaluate(() => ({ env: document.documentElement.dataset.env, toast: document.getElementById('toast').textContent, focus: document.activeElement?.dataset?.v }));
-  ok(st.env === 'workshop-night' && st.focus === 'workshop-night' && /Background: Workshop Night/.test(st.toast), `${L}: Arrow Left from Black picks Workshop Night, keeps the focus there and announces it`, JSON.stringify(st));
+  await page.focus('#set-body [data-set="env"] [aria-checked="true"]'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(200);
+  st = await page.evaluate(() => ({ env: document.documentElement.dataset.env, checked: document.activeElement?.getAttribute('aria-checked'), focus: document.activeElement?.dataset?.v }));
+  ok(st.env === 'workshop-night' && st.focus === 'workshop-night' && st.checked === 'true', `${L}: Arrow Left from Black picks Workshop Night and keeps the focus there, on the checked choice`, JSON.stringify(st));
   // reduced motion: the choices do not animate
-  const tr = await page.evaluate(() => ({ motion: document.documentElement.dataset.motion, t: [...document.querySelectorAll('#vlook [role=radio]')].map((b) => getComputedStyle(b).transitionDuration).filter((d) => d !== '0s') }));
+  const tr = await page.evaluate(() => ({ motion: document.documentElement.dataset.motion, t: [...document.querySelectorAll('#set-body [role=radio]')].map((b) => getComputedStyle(b).transitionDuration).filter((d) => d !== '0s') }));
   ok(tr.motion === 'reduced' && tr.t.length === 0, `${L}: reduced motion: the choices have no transition`, JSON.stringify(tr));
   await ctx.close();
 }

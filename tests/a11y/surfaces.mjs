@@ -37,11 +37,11 @@ const crash = seq(load('crash'), key('4', '9', ' '), (p) => p.waitForSelector('#
 
 const sim = (id, title, go, o = {}) => ({ id: 'sim.' + id, app: 'sim', title, go, views: both, page: true, ...o });
 const dialog = (id, title, opener, go, o = {}) => sim(id, title, seq(header(opener), ...[].concat(go ?? [])), { opener, page: false, ...o });
-const ref = (v) => async (p) => { await p.selectOption('#ref-sel', v); await settle(p, 100); };
+const ref = (v) => async (p) => { await p.click(`#ref-pick [data-ref=${v}]`); await settle(p, 100); };
 const insp = (tab) => async (p) => { if (await p.locator('#mt-side').isVisible()) await p.click('#mt-side'); else if (!(await p.locator('#ws-side').isVisible())) await p.click('#b-insp'); await click(`#stabs [data-tab="${tab}"]`)(p); };
 
 export const SIM = [
-  sim('test', 'TEST, the page as it opens', NONE, { covers: ['#modes [data-m=test]', '#gl', '#toast', '#sr-live', '#vlook [role=radiogroup]', '#modes', '#mtabs', '#stabs', '#ws-gfx'] }),
+  sim('test', 'TEST, the page as it opens', NONE, { covers: ['#modes [data-m=test]', '#gl', '#toast', '#sr-live', '#modes', '#mtabs', '#stabs', '#ws-gfx'] }),
   sim('edit', 'PRG EDIT', seq(key('1'), pane('pgm')), { covers: ['#modes [data-m=edit]', '#ws-pgm', '#mt-pgm'] }),
   sim('single', 'SINGLE BLOCK, two blocks run', key('3', 's', 's'), { covers: ['#modes [data-m=single]'] }),
   sim('full', 'FULL RUN, at the end of the program', seq(load('good'), key('4', '9', ' ')), { covers: ['#modes [data-m=full]'] }),
@@ -58,14 +58,13 @@ export const SIM = [
   sim('programs', 'PGM MGT', key('m'), { covers: ['#mgt'] }),
   sim('tools', 'The tool table', key('t')),
   sim('errors', 'A program with errors: the listing and the checks', seq(load('error'), insp('diag')), { covers: ['#sp-diag', '#st-diag', '#elist', '#mt-side', '#ws-side'] }),
-  sim('forces', 'The cutting-force card with its data open', seq(insp('diag'), click('#z-data > summary')), { covers: ['#z-data', '#z-map', '#z-why', '#c-why', '#zcard'] }),
-  sim('ref-keys', 'Reference: the keys', seq(insp('ref'), ref('keys')), { covers: ['#sp-ref', '#st-ref'] }),
-  sim('ref-cycles', 'Reference: the cycles', seq(insp('ref'), ref('cycles'))),
+  sim('forces', 'The cutting-force card', insp('diag'), { covers: ['#z-map', '#z-why', '#c-why', '#zcard'] }),
+  sim('ref-cycles', 'Reference: the cycles', seq(insp('ref'), ref('cycles')), { covers: ['#sp-ref', '#st-ref', '#ref-pick'] }),
+  sim('compare', 'Diagnostics: Compare, open', seq(insp('diag'), click('#cmp-box > summary')), { covers: ['#cmp-box'] }),
+  sim('help-q', 'A "?" open over the 3-D view', seq(pane('gfx'), click('.tp .q')), { covers: ['#qpop', '.tp .q'] }),
   sim('ref-tools', 'Reference: the tool list', seq(insp('ref'), ref('tools'))),
   sim('ref-machine', 'Reference: the machine', seq(insp('ref'), ref('machine'))),
-  sim('ref-manual', 'Reference: a page of the manual', seq(insp('ref'), ref('man:0'))),
   sim('mine', 'My programs and projects', seq(api(() => { TNC_UI.addProgram('MINE', TNC_UI.program.text); }), insp('progs'), click('#up-box > summary', '#pj-box > summary')), { covers: ['#sp-progs', '#tab-progs', '#up-box', '#pj-box'] }),
-  sim('effects', 'Effects and view, open', seq(pane('gfx'), click('#fxmenu > summary')), { covers: ['#fxmenu', '#mt-gfx'] }),
   sim('crash', 'A crash: the alarm', crash, { covers: ['#alarm'] }),
   sim('locked', 'NC START locked by the workshop', api(() => { TNC_UI.lock(true, 'Door open'); }), { covers: ['#sb-lock'] }),
   sim('toast', 'A message at the bottom', seq(key('+'), api(() => { setInterval(() => document.getElementById('toast').classList.add('on'), 30); })),   // held open: the scan takes longer than the message
@@ -73,10 +72,11 @@ export const SIM = [
   sim('tip', 'A tooltip on keyboard focus', seq(pane('pgm'), async (p) => { await p.focus('#b-tools'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); await settle(p); }), { covers: ['#tip'] }),
   sim('lesson', 'A lesson beside the program', seq(header('#b-help', '#help-tabs [data-tab=learn]', '#help-body .lcard')), { covers: ['#coach'] }),
   sim('job-bar', 'A job in work: the job bar', seq(header('#b-help', '#help-tab-jobs', '#help-body .lcard'), click('#jb-run'), async (p) => { if (await p.locator('#m-job').isVisible()) await p.keyboard.press('Escape'); await settle(p); }), { covers: ['#jobbar', '#jbb-task'] }),
-  sim('free', 'The free plan: locked speeds, the code form', seq(pane('gfx'), click('#unlock-have')), { look: { tier: 'free' }, covers: ['#unlock-form', '#spd-note'] }),
-  sim('tnc430', 'The TNC 430, running', seq(load('good'), key('4', ' ')), { look: { skin: '430' }, covers: ['#mach-seg'] }),
+  sim('free', 'The free plan: locked speeds', pane('gfx'), { look: { tier: 'free' }, covers: ['#mt-gfx'] }),
+  sim('set-plan', 'Settings: general on the free plan, the code form open', header('#b-gear', '#set-t-general', '#unlock-have'), { look: { tier: 'free' }, covers: ['#unlock-form'] }),
+  sim('tnc430', 'The TNC 430, running', seq(load('good'), key('4', ' ')), { look: { skin: '430' }, covers: ['#b-mach'] }),
 
-  dialog('hand', 'The tool change by hand', '#b-start', null, { go: seq(load('changes'), key('4', ' '), (p) => p.waitForSelector('#m-hand:not([hidden])', { timeout: 15000 })), opener: null, look: { tier: 'free' }, covers: ['#m-hand', '#hd-say'] }),
+  dialog('hand', 'The tool change by hand', '#b-start', null, { go: seq(api(() => { TNC_SETTINGS.set('hand', true); }), load('changes'), key('4', ' '), (p) => p.waitForSelector('#m-hand:not([hidden])', { timeout: 15000 })), opener: null, look: { tier: 'free' }, covers: ['#m-hand', '#hd-say'] }),
   dialog('new', 'New program: manual', '#b-new', null, { covers: ['#m-new', '#new-tabs', '#new-t-scratch', '#new-scratch'] }),
   dialog('new-ai', 'New program: AI, without a server', '#b-new', click('#new-t-ai'), { covers: ['#new-t-ai', '#new-ai', '#aigen-notice', '#aigen-live', '#aigen-list'] }),
   dialog('help-lessons', 'Help: lessons', '#b-help', click('#help-tabs [data-tab=learn]'), { covers: ['#m-help', '#help-tabs', '#help-body', '#help-tabs [data-tab=learn]'] }),
@@ -88,7 +88,8 @@ export const SIM = [
   dialog('job', 'A job sheet', '#b-help', click('#help-tab-jobs', '#help-body .lcard'), { covers: ['#m-job'] }),
   dialog('set-general', 'Settings: general', '#b-gear', click('#set-t-general'), { covers: ['#m-set', '#set-tabs', '#set-body', '#set-t-general'] }),
   dialog('set-look', 'Settings: look', '#b-gear', click('#set-t-look'), { covers: ['#set-t-look'] }),
-  dialog('set-help', 'Settings: help', '#b-gear', click('#set-t-help'), { covers: ['#set-t-help'] }),
+  dialog('set-view', 'Settings: view and effects', '#b-gear', click('#set-t-view'), { covers: ['#set-t-view', '#viz-slot'] }),
+  dialog('set-machine', 'Settings: machine and tools', '#b-gear', click('#set-t-mach'), { covers: ['#set-t-mach', '#mach-seg', '#z-data'] }),
   dialog('set-advanced', 'Settings: advanced', '#b-gear', click('#set-t-adv'), { covers: ['#set-t-adv'] }),
   dialog('set-about', 'Settings: about', '#b-gear', click('#set-t-about'), { covers: ['#set-t-about'] }),
   dialog('profile', 'The profile', '#b-prof', null, { covers: ['#m-prof'] }),

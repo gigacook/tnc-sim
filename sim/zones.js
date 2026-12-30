@@ -248,7 +248,7 @@ var TNC_ZONES = (function () {
       api.last = r ? Object.assign({ measured: m }, r) : (m ? { zone: 'unknown', measured: m } : null);
       var z = r ? r.zone : (m ? 'unknown' : null);
       tag.dataset.z = z || 'unknown'; tag.textContent = z ? T('zone.' + z, z).toUpperCase() : '--';
-      var text = m ? sentence(r, m) : T('zone.idle', 'The map lights while the tool cuts.');
+      var text = m ? sentence(r, m) : '';                 // idle: the "--" says it; what the block is for stands behind its "?"
       if (text !== lastWhy) { why.textContent = text; lastWhy = text; }
       if (m && r && r.forces) buildMap(m, r); else if (m) { map = { none: true }; mapKey = ''; }
       cv.setAttribute('aria-label', T('zone.map', 'Speed × feed map') + (z ? ': ' + tag.textContent + '. ' + text : ''));

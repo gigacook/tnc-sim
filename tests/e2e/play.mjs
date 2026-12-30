@@ -401,7 +401,7 @@ try {
   await sim.waitForFunction(() => !document.body.classList.contains('focus'), null, { timeout: WAIT }).catch(() => {});
   const openAfter = await inspector();
   c.ok(closedBefore.open === false && openAfter.open === true && openAfter.pressed === 'true', 'the inspector was closed and is open after the measuring tool', JSON.stringify([closedBefore, openAfter]));
-  c.ok(openAfter.tab === 'diag' && (await sim.locator('#st-diag').isVisible()) && (await sim.locator('#sp-diag .card-compare').isVisible()) && (await sim.locator('#cmp').isVisible()), 'the inspector shows the compare tab: Diagnostics selected, the comparison card visible', JSON.stringify(openAfter));
+  c.ok(openAfter.tab === 'diag' && (await sim.locator('#st-diag').isVisible()) && (await sim.locator('#sp-diag .card-compare').isVisible()) && (await sim.locator('#cmp-box').evaluate((e) => e.open)) && (await sim.locator('#cmp').isVisible()), 'the inspector shows the compare tab: Diagnostics selected, the comparison card visible', JSON.stringify(openAfter));
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(out, 'e2e-measure-compare.png') });
   await leave();

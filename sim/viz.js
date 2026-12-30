@@ -162,15 +162,14 @@ var TNC_VIZ = (function () {
     function clearPick() { pick = null; mk.visible = false; LP.hidden = true; gl.intensity = 0; }
     addEventListener('keydown', function (e) { if (e.key === 'Escape' && pick) clearPick(); });
 
-    /* toggles in the Effects & view menu */
-    function btn(id, label, key) {
-      var anchor = document.getElementById('fx-slot'); if (!anchor) return;   // the shell's place for plugin controls
-      var b = document.createElement('button'); b.className = 'tb fx'; b.id = id; b.type = 'button'; b.dataset.label = label; b.textContent = window.TNC_I18N ? TNC_I18N.x(label) : label; b.dataset.on = opts[key] ? '1' : '0'; b.setAttribute('aria-pressed', String(!!opts[key]));
-      b.onclick = function () { opts[key] = !opts[key]; b.dataset.on = opts[key] ? '1' : '0'; b.setAttribute('aria-pressed', String(!!opts[key])); if (key === 'pick' && !opts.pick) clearPick(); save(); if (ui.say) ui.say(label.toUpperCase() + (opts[key] ? ' ON' : ' OFF')); };
-      anchor.parentNode.insertBefore(b, anchor.nextSibling);
+    /* switches: Settings > View and effects (the shell's #viz-slot) */
+    function sw(id, key, word) {
+      var slot = document.getElementById('viz-slot'); if (!slot) return;
+      slot.insertAdjacentHTML('beforeend', TNC_PARTS.switchRow({ id: id, name: 'btn.' + key, help: 'set.' + key + '.d', on: opts[key] }));
+      document.getElementById(id).onclick = function () { opts[key] = !opts[key]; TNC_PARTS.setSwitch(this, opts[key]); if (key === 'pick' && !opts.pick) clearPick(); save(); if (ui.say) ui.say(word + (opts[key] ? ' ON' : ' OFF')); };
     }
     function save() { try { localStorage.setItem('tnc.viz', JSON.stringify(opts)); } catch (e) {} }
-    btn('b-pick', 'Click to pick', 'pick'); btn('b-vec', 'Axis vectors', 'vectors');
+    sw('b-vec', 'vectors', 'AXIS VECTORS'); sw('b-pick', 'pick', 'CLICK TO PICK');
     api.set = function (o) { for (var k in o) opts[k] = !!o[k]; if (!opts.pick) clearPick(); save(); };
   });
   return api;

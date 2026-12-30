@@ -1,6 +1,36 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
 Updated 2026-12-30
 
+2026-12-30: CLEAN IN FRONT, HEAVY BEHIND (docs/UI-STANDARD.md; sim/parts.js,
+settings.js, ui.js, sim-shell.html). The screen follows one standard, on a phone
+and on a desktop.
+  - Under the 3-D view: the time slider and the five speeds, nothing else.
+    Every other choice is in Settings, once: General, Appearance, View and
+    effects, Machine and tools, Advanced, About. MENU on a phone is a
+    full-width sheet of links into it.
+  - "?" (parts.js help()): every explanation stands behind one. Hover or
+    focus shows it, a tap or ENTER pins it, ESC or a tap elsewhere closes
+    it. The text is the button's description for a screen reader. Warnings
+    stay on the screen.
+  - One tile for every pick-one-of-a-few, one switch for every on / off, the
+    same mark in every environment. Tabs are one row that scrolls.
+  - Key hints and legends show where there is a keyboard; on touch, Close is
+    an X.
+  - Path drawing over the listing (key J, the button by "Program"): the
+    current block's path; for a block that moves nothing, the whole
+    program's. Shown by default where the screen is 700 px high or more.
+  - Tool holder hidden by default, Outline quieter; the crash check counts
+    the holder all the same. On a small screen the effects draw 8 % of the
+    chips and sparks, and the position display is one row.
+  - The tool changes by itself in every plan. "Tool change by hand" is a
+    setting, off by default.
+  - Reference: cycles, tools, machine. The manual and the keys are in Help
+    only. Compare speaks of run A and stands last in Diagnostics, folded.
+  - The developer log reads newest first and flows to the width.
+  - The tool table on a phone shows T, NAME, L, R and the marks without
+    sideways scrolling.
+  Tests: node tests/ui/standard.mjs.
+
 2026-12-30: RUN CONTROL, Q PARAMETERS, REPEATS (sim/ui.js).
   - Q line above the 3-D view in TEST, SINGLE-BLOCK and FULL-RUN: every Q
     parameter the program uses with its value where the run stands, and the
@@ -34,7 +64,7 @@ Updated 2026-12-30
 2026-12-21: PERSONAL CODE (sim/unlock.js; web/src/kit-tnc/unlock-link.ts). A
 personal code gives the full (paid) simulator on one browser, wherever it runs:
 /sim/, the shop, the web app, the desktop app and the offline file. Type it once
-under the speed buttons ("I have a code", a field and OK; keyboard only works,
+in Settings > General > Plan ("I have a code", a field and OK; keyboard only works,
 Esc closes) or open a link with ?code= once; the browser keeps it and checks it
 on every load, and the code is taken out of the address bar. "Turn off" on the
 same line, or ?code=off, forgets it. tier.js has two sources now, the host's
@@ -43,16 +73,17 @@ plan and the code; paid when either is. Only SHA-256 hashes are in the code
 security. Tests: node tests/ui/unlimited.mjs, node --test tests/kit/plan.test.ts.
 
 2026-12-17: FREE TIER, "the old machine" (P3 part 2; sim/tier.js, sim/hand.js).
-Free runs at real time only (1x; 4x 16x 50x MAX stay in view, locked, with one
-line saying what paid gives), no jump to a block (scrub bar, arrow keys, picking
+Free runs at real time only (1x; 4x 16x 50x MAX stay in view, locked; the
+"?" beside them says what paid gives), no jump to a block (scrub bar, arrow keys, picking
 a block or a check do not move the machine; single block runs the block at real
-time), and a tool change is done by hand on Play's own walk (open the door, lock
+time). With Settings > Tool change by hand on (since 2026-12-30 a setting for every
+plan, off by default) a tool change is done on Play's own walk (open the door, lock
 out, wrench, loosen, take out, hang back, take the new holder from the rack, fit,
 clamp, unlock, close): Play's state machine, actions and sentences, bundled by
 build.py. Not in TEST RUN and not in the Play edition. Free also: aluminium and
 mild steel (the rest listed, marked paid), the force load bars (the numbers and
 the zone map paid), jobs 1 and 2 (no skip to the result). Paid: fast forward to
-50x and MAX, jump to a block, the tool changer, every material, the numbers and
+50x and MAX, jump to a block, every material, the numbers and
 the map. The plan is the account kit's (kit.plans.can('no-wait')), sent by the
 web app as tnc:plan {paid}; no account (the offline file) = free. The 64x
 button is now 50x. No engine change. Tests: node tests/ui/free-tier.mjs,
@@ -213,7 +244,7 @@ SIMULATOR / MATERIAL (engine: stock.rs, sim.rs):
     the blank; removed volume integrated from the height field. No
     undercuts (height field limitation).
   - Standard vice: 160 mm jaws on the Y faces, gripping the bottom of the
-    blank. Under Effects & view: Auto (the default), On, Off. Crash checks:
+    blank. In Settings > Machine and tools: Auto (the default), On, Off. Crash checks:
     "TOOL INTO THE VICE" / "HOLDER HITS THE VICE". Dimensions are a
     standard guess, not the operator's actual vice, so Auto never stops a
     program for it: when the path runs through the jaws, the part is shown
@@ -286,8 +317,8 @@ COOLANT (coolant.js, coolant-rules.js):
     (the card can set rough or finish by hand).
 
 HIDE THE TOOL HOLDER (holderview.js):
-  - Under the 3-D view (always in sight), Settings > Look > Tool holder, and
-    the O key: shown, hidden or a thin outline, ALWAYS - running, stopped,
+  - Settings > View and effects > Tool holder, and the O key: hidden (the
+    default), a thin outline or shown, ALWAYS - running, stopped,
     single block and test run alike (until 2026-12-21 only while running);
     the holder's label goes with it.
   - Drawing only: the engine's holder checks (HOLDER, VICE_HOLDER) still
@@ -418,7 +449,7 @@ POLAR BLOCKS (dialogs.js, ui.js; tests/polar.js, browser suite "polar"):
 
 WORKSPACE (sim-shell.html, ui.js, settings.js, i18n.js):
   - Top bar: modes 1-4, Run / Pause / Stop (NC START, NC STOP = feed hold,
-    RESET), New program, 426 | 430 switch, Inspector, Help, Profile.
+    RESET), New program, the machine (opens Settings), Inspector, Help, Profile.
     Program access (Programs, Tools, Save .H) stays in the program header.
   - Inspector = the right pane (Diagnostics, Reference, Programs). Closed by
     default; the Inspector control, its own close button and F toggle it; it
@@ -432,10 +463,13 @@ WORKSPACE (sim-shell.html, ui.js, settings.js, i18n.js):
     setup = three lines saying where AI lives and that the key is on the
     server). Finished lessons are remembered (tnc.lessons.v1) and marked.
   - Settings (bottom gear; in the drawer on phones): General (language,
-    decimal character, motion, sound, shortcut hints, profile), Appearance (controller skin,
-    environment, graphics quality), Help (help, shortcuts, introduction,
-    reset), Advanced (developer log = the former DEV: features and version
-    history, diagnostics), About
+    decimal character, motion, sound, shortcut hints, profile, plan and code),
+    Appearance (controller skin, background, graphics quality), View and
+    effects (tool holder, path drawing, labels, axis vectors, click to pick,
+    chips, coolant, smoke), Machine and tools (426 | 430, vice, tool change
+    by hand, tool table, stock material, coolant, cut, thin walls, spindle
+    and tool data), Advanced (developer log = the former DEV: features and
+    version history, introduction again, diagnostics), About
     ("gigacook on GitHub", the non-affiliation notice). Stored in
     localStorage tnc.settings.v1; the older tnc.lang key and the sound
     switch of the tnc426_prefs cookie are read once and left in place.
@@ -447,7 +481,7 @@ WORKSPACE (sim-shell.html, ui.js, settings.js, i18n.js):
   - Environments: Cold Steel, Workshop Night, Black (3-D background, grid,
     light tint and the frame around it; Black = the near-black look of the
     landing film, the simulator's colours before 2026-11-18, with a dark
-    program screen). Also under the 3-D view as "Background". Skin and
+    program screen). Skin and
     environment are independent and never reach the interpreter.
   - Program screen: light, dark monospaced text, one soft highlight.
     Colours are the gigacook unified tokens, embedded in sim-shell.html.
@@ -456,9 +490,6 @@ WORKSPACE (sim-shell.html, ui.js, settings.js, i18n.js):
   - Showcase programs: build.py embeds examples/showcase (manifest + .H) as
     built-in programs when the folder exists.
   - Motion: follows prefers-reduced-motion, or Full / Reduced in Settings.
-  - Effects and view menu: flow view, chips, coolant, smoke, labels, vice,
-    and the controls two plugins add there: stock material (materials.js),
-    click to pick and axis vectors (viz.js).
   - Tooltips (data-tip) on hover, keyboard focus and tap, with the shortcut.
     Status is never colour alone (symbols on alarms, checks, rows, toggles).
   - TAB opens the raw editor only while no control has the focus; from a
@@ -576,8 +607,8 @@ PHONES AND TABLETS (<= 900 px, sim-shell.html + ui.js):
     workspace, 8 keys at a time with a row switch (the control's own
     soft-key row paging). The dock rides above the software keyboard.
   - Header: program + run state, check count (opens the checks), Run /
-    Pause / Stop, modes. New program, the 426 | 430 switch, Help, Profile
-    and the settings gear in a MENU drawer (modal: focus inside, page inert,
+    Pause / Stop, modes. New program, the machine, Help, Profile and links
+    to the pages of Settings in MENU, a full-width sheet (modal: focus inside, page inert,
     Esc / scrim / swipe right close it).
   - Dialogs: full-height sheets following the visual viewport; the AI and
     new-program actions stay on screen. Inputs 16 px (no iOS zoom; pinch

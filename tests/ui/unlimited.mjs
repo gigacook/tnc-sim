@@ -19,7 +19,7 @@ const LINE_EN = 'Free: real time, as at the machine. Paid: fast forward to 50× 
 async function context({ width = 1440, height = 900, lang = 'en', noSubtle = false } = {}) {
   const ctx = await newContext({ width, height });
   await ctx.addInitScript(([lang, hash, noSubtle]) => {
-    try { if (!sessionStorage.getItem('t.set')) { localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang, setup: 1 })); sessionStorage.setItem('t.set', '1'); } } catch {}
+    try { if (!sessionStorage.getItem('t.set')) { localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 2, lang, setup: 1 })); sessionStorage.setItem('t.set', '1'); } } catch {}
     window.TNC_UNLOCK_HASHES = [hash];
     if (noSubtle) try { Object.defineProperty(Crypto.prototype, 'subtle', { get: () => undefined, configurable: true }); } catch {}
   }, [lang, HASH, noSubtle]);
@@ -29,13 +29,14 @@ async function open(ctx, query = '') {
   const { page, errors } = await openSim(ctx, query);
   await page.waitForFunction(() => document.getElementById('unlock-line'), null, { timeout: 30000 });
   await page.waitForTimeout(150);                                  // the stored code's check is a promise
+  await page.evaluate(() => { document.getElementById('b-gear').click(); document.getElementById('set-t-general').click(); });   // the code entry: Settings, General
   return { page, errors };
 }
 const view = (page) => page.evaluate(() => {
   const vis = (id) => { const e = document.getElementById(id); return !!e && !e.hidden && e.offsetParent !== null; };
   return { tier: TNC_TIER.get(), source: TNC_TIER.source(), speed: TNC_UI.state.speed,
     locked: [...document.querySelectorAll('#spd button')].filter((b) => b.getAttribute('aria-disabled') === 'true').map((b) => b.dataset.s).join(),
-    note: document.getElementById('spd-note').hidden ? '' : document.getElementById('spd-note').textContent.trim(),
+    note: document.querySelector('.tp .qt [data-free]').textContent.trim(),
     line: vis('unlock-line'), have: vis('unlock-have'), form: vis('unlock-form'), on: vis('unlock-on'), off: vis('unlock-off'),
     haveText: document.getElementById('unlock-have').textContent, onText: document.getElementById('unlock-on').textContent,
     msg: document.getElementById('unlock-msg').textContent, live: document.getElementById('sr-live').textContent,
@@ -53,7 +54,7 @@ console.log('Keyboard, 1440 px, English');
   let v = await view(page);
   console.log('  info  file:// page: crypto.subtle ' + (v.subtle ? 'present' : 'absent') + ', isSecureContext ' + v.secure);
   ok(v.tier === 'free' && v.source === '', 'no account, no code: free', v.tier + ' ' + v.source);
-  ok(v.note === LINE_EN, '#spd-note keeps its line', v.note);
+  ok(v.note === LINE_EN, 'the line about the plans stands behind the "?" next to the speeds', v.note);
   ok(v.line && v.have && !v.form && !v.on && !v.off, 'free: one button "I have a code", the field closed');
   ok(v.haveText === 'I have a code', 'the button says so in English', v.haveText);
   await shot(page, 'unlock-free-1440.png');
@@ -82,6 +83,7 @@ console.log('Keyboard, 1440 px, English');
   ok(v.onText === 'Personal code on this browser' && v.focus === 'unlock-off', 'its words, and the focus on Turn off', v.onText + ' ' + v.focus);
   ok(await until(page, () => /accepted/.test(document.getElementById('sr-live').textContent)), 'the live line says it was accepted');
   ok(v.stored === NORM, 'the code is kept on this browser (tnc.unlock.v1)');
+  await page.keyboard.press('Escape'); await page.evaluate(() => document.activeElement?.blur());        // out of Settings
   await page.keyboard.press('8');
   ok((await view(page)).speed === 50, 'the 8 key now runs at 50x');
   await page.evaluate(() => TNC_TIER.set('free', { from: 'host' }));

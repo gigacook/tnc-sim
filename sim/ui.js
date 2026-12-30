@@ -11,7 +11,7 @@
 const $=id=>document.getElementById(id);
 const T=k=>window.TNC_I18N?TNC_I18N.t(k):k;           // shell text (i18n.js SHELL)
 const TR=m=>window.TNC_I18N?TNC_I18N.tr(m):m;         // UPPERCASE control text (i18n.js TR)
-/* the plan tier (tier.js): free = the old machine (real time, tools by hand), paid = fast forward, jump, the tool changer */
+/* the plan tier (tier.js): free = the old machine (real time), paid = fast forward and jump */
 const TIER=window.TNC_TIER||{get:()=>'paid',paid:()=>true,speedOk:()=>true,on:null};
 /* text written here in English, shown in the interface language (i18n.js TX); v fills {name} places */
 const X=(m,v)=>window.TNC_I18N?TNC_I18N.x(m,v):(v?m.replace(/\{(\w+)\}/g,(a,k)=>v[k]==null?a:String(v[k])):m);
@@ -434,7 +434,7 @@ function buildHeightField(){
   gFloor=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({color:0x4a535f,metalness:.5,roughness:.6,side:THREE.DoubleSide}));
   gFloor.position.set((st.x0+st.x1)/2,(st.y0+st.y1)/2,st.z0); partRoot.add(gFloor);
   /* vice jaws, when the part is held in them (checksOf decides) */
-  const vm=new THREE.MeshStandardMaterial({color:0x3d4a5c,metalness:.8,roughness:.38});
+  const vm=new THREE.MeshStandardMaterial({color:0x3d4a5c,metalness:.35,roughness:.75});
   TNC_STOCK.vice(st).forEach(b=>{ const j=new THREE.Mesh(new THREE.BoxGeometry(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0),vm);
     j.position.set((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2); partRoot.add(j); });
   paintHM();
@@ -496,7 +496,7 @@ function traceFor(bi){
   let segs=[], all=[]; S.segs.forEach((s,i)=>{ if(s.block===bi) all.push(i); });
   if(all.length){ let st=all.findIndex(i=>S.segs[i].t0>=S.t-1e-6); if(st<0) st=0; let i=all[st];
     while(i<S.segs.length&&S.segs[i].block===bi){ segs.push(S.segs[i]); i++; } }
-  if(!segs.length){ gTrace.visible=gComet.visible=false; return; }
+  if(!segs.some(s=>s.len>0)){ gTrace.visible=gComet.visible=false; return; }      // nothing travels: no move, or only A and B turn
   const p=new Float32Array(segs.length*6); let L=0; const cum=[0];
   segs.forEach((s,i)=>{ p.set([s.a.x,s.a.y,s.a.z,s.b.x,s.b.y,s.b.z],i*6); L+=s.len; cum.push(L); });
   gTrace.geometry.setAttribute('position',new THREE.BufferAttribute(p,3)); gTrace.geometry.computeBoundingSphere();
@@ -550,6 +550,9 @@ function camFollow(){ if(S.cam!=='tool'&&S.cam!=='pov') return; const t=toolWorl
    body (a slim cutter under a wide holder is slim) */
 const boxCorners=b=>[0,1,2,3,4,5,6,7].map(i=>new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));
 function framePoints(h){
+  const hid=toolHolder&&holderAs()==='hide'?toolHolder:null, up=hid&&hid.parent; if(hid) up.remove(hid);      // a holder that is not drawn takes no room
+  try{ return framePts(h); } finally { if(hid) up.add(hid); } }
+function framePts(h){
   const st=ST, blank=boxCorners(new THREE.Box3(new THREE.Vector3(st.x0,st.y0,st.z0),new THREE.Vector3(st.x1,st.y1,st.z1)));
   const all=new THREE.Box3(); if(toolRoot){ toolRoot.updateMatrixWorld(true); all.setFromObject(toolRoot); }
   let tool=all.isEmpty()?[]:[all];
@@ -650,7 +653,9 @@ let FXO=null;
 if(window.TNC_FX){
   try{ FXO=TNC_FX.create(THREE,scene,{}); FXO.surfaceAt=(x,y)=>surfaceAt(x,y); }catch(e){ FXO=null; }
 }
-function fxApply(){ if(FXO) FXO.set({chips:S.fx,sparks:S.fx,coolant:S.fxCool,smoke:S.fxFire,fire:S.fxFire}); }
+/* chips, sparks, coolant and smoke never hide the cut: a view under 600 px wide draws a small part of them */
+UIAPI.density=()=>gfxEl.clientWidth<600?.08:1;
+function fxApply(){ if(FXO) FXO.set({density:UIAPI.density(),chips:S.fx,sparks:S.fx,coolant:S.fxCool,smoke:S.fxFire,fire:S.fxFire}); }
 function toWorld(p){ const v=new THREE.Vector3(p.x,p.y,p.z); if(partRoot&&rig) partRoot.localToWorld(v); return v; }
 
 /* ================= sound ================= */
@@ -731,9 +736,9 @@ function setLock(on,reason){ S.lock=on?{reason:String(reason||'').slice(0,160)}:
   const el=$('sb-lock'), txt=S.lock?T('lock.title')+' · '+(S.lock.reason||T('lock.default')):'';
   if(el){ el.hidden=!S.lock; el.textContent=txt; } $('b-start').setAttribute('aria-disabled',S.lock?'true':'false');
   if(!S.lock) hideAlarm('warn'); return !!S.lock; }
-/* free tier (P3 part 2): a tool change is done by hand, on Play's walk (hand.js). Not in TEST RUN (no spindle moves
+/* Settings, tool change by hand: the change is done on Play's walk (hand.js). Not in TEST RUN (no spindle moves
    there) and not in the Play edition (its workshop is the hand change). S.inSpindle: the tool that is physically in. */
-function handNeeded(){ return !TIER.paid()&&S.mode!=='test'&&!!window.TNC_HAND&&((SET&&SET.edition)||'core')!=='play'; }
+function handNeeded(){ return !!SET&&SET.get('hand')&&S.mode!=='test'&&!!window.TNC_HAND&&((SET&&SET.edition)||'core')!=='play'; }
 function toolChanges(){ if(S._tcFor===S.segs) return S._tc; const out=[], E=EX(), B=S.res.blocks; let prev=0;    // k: the step of its TOOL CALL
   for(const sg of S.segs){ if(sg.tool&&sg.tool!==prev){ let k=sg.seq; while(k>0&&B[E[k]].kind!=='TOOLCALL') k--; out.push({t:sg.t0,tool:sg.tool,k}); prev=sg.tool; } }
   S._tcFor=S.segs; S._tc=out; return out; }
@@ -743,13 +748,13 @@ function handGate(from,to){ if(!handNeeded()) return null;
 function handHold(c){ S.running=false; S.handAt=c; setState(T('hand.state'));
   TNC_HAND.open({tool:c.tool,from:S.inSpindle,machine:S.machine,label:M().label,tools:mtools()},()=>{
     S.inSpindle=c.tool; S.handAt=null; say(T('hand.done')); hideAlarm();
-    if(locked()) return; S.running=true; setState(S.stepTo?'SINGLE BLOCK':(S.mode==='single'?'SINGLE BLOCK':'RUNNING')); }); }
+    if(locked()) return; S.running=true; setState(S.stepTo?'SINGLE BLOCK':(S.mode==='single'?'SINGLE BLOCK':'RUNNING')); if(S.speed===0) runMax(); }); }
 function locked(){ if(!S.lock) return false; showAlarm('warn',T('lock.title'),S.lock.reason||T('lock.default'),6000); beep('warn'); return true; }
 function start(){
   if(locked()) return;
   if(S.viceAs!==viceMode()) compile();                   // the job that held the part in the vice was left
   if(!S.segs.length){ say('NO MOVES TO RUN'); return; }
-  if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }   // free: the tool change by hand is not done yet
+  if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }   // the tool change by hand is not done yet
   S.stepTo=null;
   if(S.t>=S.total-1e-6){ seek(0,false); if(FXO) FXO.clear(); }
   hideAlarm('crash'); S.running=true; setState(S.mode==='single'?'SINGLE BLOCK':'RUNNING');
@@ -758,7 +763,7 @@ function start(){
 function stop(){ if(S.running){ S.running=false; setState('FEED HOLD'); } }
 /* NC START does what the operating mode says: SINGLE-BLOCK = the next block, TEST / FULL-RUN = run, PROGRAM = nothing */
 function ncStart(){ if(S.mode==='single') stepBlock(); else if(S.mode==='edit') say('PROGRAM MODE — NC START WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN'); else start(); }
-function runMax(){ const st=S.stepTo; if(seek(st?st.t:S.total,true)) return; if(st) stepDone(st.k); else programEnd('PROGRAM END'); }
+function runMax(){ const st=S.stepTo, end=st?st.t:S.total, tc=handGate(S.t,end); if(seek(tc?tc.t:end,true)) return; if(tc) handHold(tc); else if(st) stepDone(st.k); else programEnd('PROGRAM END'); }
 function programEnd(msg){ S.running=false; syncExec(segAt(S.t)); S.stepTo=null; S.k=EX().length; S.at=S.k-1; setState(msg); }
 function stepBlock(){                                   // NC START in SINGLE-BLOCK: exactly the highlighted block, then the next one is highlighted
   if(locked()) return;
@@ -767,9 +772,9 @@ function stepBlock(){                                   // NC START in SINGLE-BL
   if(TIER.paid()&&k<E.length&&E[k]!==S.cursor){ const k2=stepFor(S.cursor); if(k2>=0){ k=k2; selectStep(k); } }   // another block was picked: from just before it. Free: no jump to a block
   if(k>=E.length){ setState('PROGRAM END'); return; }
   hideAlarm('crash');                                    // stopped by a crash in this block: NC START runs the rest of it
-  if(!TIER.paid()){                                      // free: the block runs at real time (tick), tool change by hand included
+  if(!TIER.paid()||handGate(S.t,startT(k+1))){           // free: the block runs at real time (tick); a tool change by hand is in it
     if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }
-    stepRun(k); return; }
+    stepRun(k); if(S.speed===0) runMax(); return; }
   S.running=false; if(!seek(startT(k+1),true)) stepDone(k);   // runs step k (a crash stops it where it happens)
 }
 function stepRun(k){ S.stepTo={t:startT(k+1),k}; S.at=k; S.since=k-1; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
@@ -898,10 +903,10 @@ function renderCompare(){
 }
 $('b-snap').onclick=()=>{ scrubTo(S.total);
   S.cmpRef={stats:statsNow(),text:S.text,pgm:S.pgm,machine:S.machine,name:S.pgm+' @'+new Date().toTimeString().slice(0,5)};
-  renderCompare(); say('REFERENCE STORED — CHANGE THE PROGRAM, RUN, COMPARE'); };
-$('b-restore').onclick=()=>{ if(!S.cmpRef){ say('NO REFERENCE STORED'); return; }
+  renderCompare(); say('RUN A KEPT — CHANGE THE PROGRAM, RUN, COMPARE'); };
+$('b-restore').onclick=()=>{ if(!S.cmpRef){ say('NO RUN A KEPT YET'); return; }
   if(S.cmpRef.machine!==S.machine) setMachine(S.cmpRef.machine);
-  if(pg()[S.cmpRef.pgm]==null) pg()[S.cmpRef.pgm]=S.cmpRef.text; openPgm(S.cmpRef.pgm); say('REFERENCE PROGRAM OPEN: '+S.cmpRef.pgm); };
+  if(pg()[S.cmpRef.pgm]==null) pg()[S.cmpRef.pgm]=S.cmpRef.text; openPgm(S.cmpRef.pgm); say('PROGRAM OF RUN A OPEN: '+S.cmpRef.pgm); };
 
 let droT=0;
 function renderDro(now){
@@ -921,7 +926,8 @@ function renderDro(now){
     if(s&&s.a&&s.a[k]!=null) v=s.a[k]+((s.b[k]||0)-s.a[k])*u; return ['s',a,(+v).toFixed(3)]; });
   const R=[['x','X',x.toFixed(3)],['y','Y',y.toFixed(3)],['z','Z',z.toFixed(3)],...extra,
            ['s','S',(s&&s.sRpm!=null?s.sRpm:Math.abs(sp))+(sp<0?' M4':sp>0?' M3':' M5')],['f','F',s&&s.kind==='rapid'?'FMAX':f],['t','T',String(tl)]];
-  $('dro').innerHTML=R.map(([c,a,v])=>`<div class="drow ${c}"><span class="ax">${a}</span><span class="val">${v}</span></div>`).join('');
+  const cell=([c,a,v])=>`<div class="drow ${c}"><span class="ax">${a}</span><span class="val">${v}</span></div>`;
+  $('dro').innerHTML=R.slice(0,-3).map(cell).join('')+`<div class="tech">${R.slice(-3).map(cell).join('')}</div>`;
   renderCounts();
 }
 
@@ -1247,14 +1253,14 @@ function closeMgt(){ if(!S.mgt) return; S.mgt=false; mgtEl.hidden=true; plist.hi
   renderSK(); $('pgm-path').textContent='TNC:\\'+S.pgm; setState('READY'); }
 function renderMgt(){
   const names=mgtNames();
-  mgtEl.innerHTML=`<div class="mhd"><span>FILE NAME</span><span style="text-align:right">BYTES</span><span>STATUS</span><span>PROJECT</span></div>`+
+  mgtEl.innerHTML=`<div class="mhd"><span class="lh">FILE NAME${TNC_PARTS.help('mgt.marks','mgt.d')}</span><span style="text-align:right">BYTES</span><span>STATUS</span><span>PROJECT</span></div>`+
     names.map((n,i)=>{ const t=pg()[n], o=S.orig[S.machine][n];
       const st=(n===S.pgm?'S':' ')+(o==null?'+':(t!==o?'*':' '));
       const pj=S.projects.filter(p=>p.pgms.some(r=>r.m===S.machine&&r.name===n)).map(p=>p.name).join(', ')||'—';
       return `<div class="mrow${i===S.mgtSel?' sel':''}" data-i="${i}"><span>${esc(n)}</span><span class="by">${t.length}</span><span class="st">${st}</span><span class="pj">${esc(pj)}</span></div>`; }).join('')+
-    `<div class="mft">TNC:\\ · ${M().label} · ${names.length} FILES · S SELECTED · * MODIFIED · + YOURS<br>`+
+    `<div class="mft">TNC:\\ · ${M().label} · ${names.length} FILES<div class="khint">S SELECTED · * MODIFIED · + YOURS<br>`+
     `↑ ↓ SELECT · ENT OPEN · N NEW · L LOAD FROM PC · R RESTORE ORIGINAL · DEL DELETE · ESC BACK<br>`+
-    `DROP .H FILES ANYWHERE ON THIS PANEL TO LOAD THEM</div>`;
+    `DROP .H FILES ANYWHERE ON THIS PANEL TO LOAD THEM</div></div>`;
   const sel=mgtEl.querySelector('.mrow.sel'); if(sel) sel.scrollIntoView({block:'nearest'});
 }
 mgtEl.addEventListener('click',e=>{ const r=e.target.closest('.mrow'); if(!r) return;
@@ -1324,11 +1330,25 @@ function toggleFlow(){
   if(!FLOW){ try{ FLOW=TNC_FLOW.create($('flow'),{}); FLOW.onSelect=i=>{ moveCursor(i); if(S.mode!=='edit'){ followCursor(); return; } const s=S.segs.find(x=>x.block===i); if(s&&TIER.paid()) seek(s.t0+1e-6,false); }; }
     catch(e){ say('FLOW VIEW FAILED TO START'); return; } }
   S.flowView=!S.flowView; if(S.mgt) closeMgt();
-  plist.hidden=S.flowView; $('flow').hidden=!S.flowView; $('b-view').setAttribute('aria-pressed',S.flowView);
-  $('b-view').firstElementChild.textContent=T(S.flowView?'btn.listing':'btn.flow'); if(S.flowView) flowUpdate(); writePrefs(); showPane('pgm'); renderSK();
+  plist.hidden=S.flowView; $('flow').hidden=!S.flowView; $('b-view').setAttribute('aria-pressed',S.flowView); pathDraw();
+  if(S.flowView) flowUpdate(); writePrefs(); showPane('pgm'); renderSK();
 }
 $('b-view').onclick=toggleFlow;
-if(!window.TNC_FLOW) $('b-view').hidden=true;
+if(!window.TNC_FLOW) $('b-view').hidden=$('b-path').hidden=true;
+/* the current block as a small drawing over the listing (docs/UI-STANDARD.md, rule 10): the same drawing as in the flow view.
+   Settings > View and effects: 'auto' = where there is room (700 px of height), 'show', 'hide'; the button over the listing and J switch it */
+let pathSig='';
+function pathOn(){ const v=SET?SET.get('path'):'auto'; return v==='show'||(v==='auto'&&innerHeight>=700); }
+function pathDraw(force){ if(!window.TNC_FLOW||!S.res) return; const on=pathOn(), box=$('pathbox'), show=on&&!S.flowView&&!S.mgt&&!S.tt&&!S.raw&&!S.wiz;
+  $('b-path').setAttribute('aria-pressed',String(on)); if(box.hidden===show) box.hidden=!show; if(!show){ pathSig=''; return; }
+  const i=S.running?S.execB:S.cursor, b=S.res.blocks[i], sig=i+'|'+LANG()+'|'+REDUCED; if(!b||(!force&&sig===pathSig)) return; pathSig=sig;
+  /* a block that moves nothing: the whole program's path instead (up to 1500 moves), so the drawing is never empty */
+  const own=S.segs.filter(x=>x.block===i), all=!own.length&&S.segs.length<=1500, segs=all?S.segs:own, d=$('path-d'); d.textContent='';
+  if(segs.length){ const v=TNC_FLOW.pathSVG(S.ex,all?[...new Set(segs.map(x=>x.block))]:[i],{width:Math.max(110,Math.min(220,d.clientWidth||150)),height:94,reducedMotion:REDUCED||S.running}); v.setAttribute('role','img'); v.setAttribute('aria-label',all?T('path.all'):T('path.alt').replace('{n}',b.n??i)); d.appendChild(v); }
+  const len=segs.reduce((a,x)=>a+Math.hypot(x.b.x-x.a.x,x.b.y-x.a.y,x.b.z-x.a.z),0), t=segs.reduce((a,x)=>a+x.t1-x.t0,0);
+  $('path-t').innerHTML=`<b>${esc(shown(String(b.raw||'').trim().slice(0,60)))}</b><span class="sub">${all?esc(T('path.none'))+'. '+esc(T('path.all'))+': ':''}${segs.length?esc(shown(len.toFixed(1))+' mm · '+shown(t.toFixed(1))+' s'):esc(T('path.none'))}</span>`; }
+function pathToggle(){ const on=!pathOn(); if(SET) SET.set('path',on?'show':'hide'); say(T('set.path')+': '+T(on?'holder.show':'holder.hide')); }
+$('b-path').onclick=pathToggle;
 
 /* ================= lessons: the coach ================= */
 const coach=$('coach');
@@ -1377,7 +1397,7 @@ function lessonDone(kind,idx,L){ const o=lessonsDone(); o[lessonKey(kind,idx,L)]
 /* ================= modals ================= */
 let openModalEl=null;
 let modalReturn=null;
-function openModal(id){ const back=openModalEl?modalReturn:document.activeElement; closeModal(true); closeDrawer(true); tipHide();
+function openModal(id){ const back=openModalEl?modalReturn:document.activeElement; closeModal(true); closeDrawer(true); tipHide(); TNC_PARTS.close();
   const m=$(id); m.hidden=false; openModalEl=m; modalReturn=back; S.running=false; setInert(true);
   const f=m.querySelector('[data-close]'); f&&f.focus(); }
 function closeModal(keep){ if(!openModalEl) return; openModalEl.hidden=true; openModalEl=null; setInert(false);
@@ -1404,22 +1424,23 @@ let helpTab='learn';
 function openHelp(tab){ helpTab=tab||helpTab; openModal('m-help'); renderHelp(); }
 $('help-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ helpTab=b.dataset.tab; renderHelp(); } });
 function renderHelp(){
-  [...$('help-tabs').children].forEach(b=>{ b.setAttribute('aria-selected',b.dataset.tab===helpTab); });
+  TNC_PARTS.tabs($('help-tabs'),$('help-body'),helpTab);
   const Ls=lessonsOf(), body=$('help-body'); body.onclick=null;
-  if(helpTab==='ai'){ body.innerHTML=`<div class="prose"><p>${esc(T('help.ai.body'))}</p></div>`; return; }   // AI lives in New program › AI (aigen.js); the key is on the server
+  $('help-q').innerHTML={learn:()=>TNC_PARTS.help('help.learn','help.learn.lead'),break:()=>TNC_PARTS.help('help.break','help.break.lead')}[helpTab]?.()||'';
+  if(helpTab==='ai'){ body.innerHTML=`<div class="prose"><p>${esc(T('help.ai.body'))}</p></div><div class="actrow"><button class="cbtn pri" type="button" id="help-ai-go">${esc(T('help.ai.go'))}</button></div>`; $('help-ai-go').onclick=()=>openNew('ai'); return; }   // AI lives in New program › AI (aigen.js); the key is on the server
   if(helpTab==='keys'){ body.innerHTML='<div class="klist">'+KEYS.map(([k,d])=>`<div><kbd>${esc(X(k))}</kbd><span>${esc(X(d))}</span></div>`).join('')+'</div>'; return; }
   { const HX=window.TNC_HELP_TABS&&window.TNC_HELP_TABS[helpTab]; if(HX){ HX(body,UIAPI); return; } }   // a tab a module added (jobs/jobs-ui.js)
   if(!Ls){ body.innerHTML=`<div class="prose"><p>${esc(T('help.none'))}</p></div>`; return; }
   if(helpTab==='learn'||helpTab==='break'){
     const learn=helpTab==='learn', list=learn?Ls.learn:Ls.breakit, kind=learn?'learn':'breakit', done=lessonsDone();
-    body.innerHTML=`<div class="prose" style="margin-bottom:12px"><p>${esc(T(learn?'help.learn.lead':'help.break.lead'))}</p></div>`+
-      `<div class="lgrid">${list.map((L,i)=>`<button type="button" class="lcard ${learn?'learn':'break'}" data-i="${i}"><span class="n">${esc(T(learn?'help.lesson':'help.pitfall'))} ${i+1}</span><span class="t">${esc(L.title)}</span>${done[lessonKey(kind,i,L)]?`<span class="dn">✓ ${esc(T('help.done'))}</span>`:''}<span class="b">${esc(L.blurb||'')}</span></button>`).join('')}</div>`;
+    body.innerHTML=`<div class="lgrid">${list.map((L,i)=>`<button type="button" class="lcard ${learn?'learn':'break'}" data-i="${i}"><span class="n">${esc(T(learn?'help.lesson':'help.pitfall'))} ${i+1}</span><span class="t">${esc(L.title)}</span>${done[lessonKey(kind,i,L)]?`<span class="dn">✓ ${esc(T('help.done'))}</span>`:''}<span class="b">${esc(L.blurb||'')}</span></button>`).join('')}</div>`;
     body.onclick=e=>{ const c=e.target.closest('.lcard'); if(c) startLesson(kind,+c.dataset.i); };
     return;
   }
   body.innerHTML='<div class="prose help-manual">'+(Ls.manual||[]).map(sec=>`<details><summary>${esc(sec.title)}</summary>${md(sec.body)}`+
     (sec.rows&&sec.rows.length?`<div class="tblw"><table><thead><tr>${sec.rows[0].map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
-      sec.rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'')+'</details>').join('')+'</div>';
+      sec.rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'')+(sec.keys?`<div class="actrow"><button class="cbtn" type="button" data-keys-go>${esc(T('help.keys.go'))}</button></div>`:'')+'</details>').join('')+'</div>';
+  body.onclick=e=>{ if(e.target.closest('[data-keys-go]')) openHelp('keys'); };
 }
 $('b-help').onclick=()=>openHelp();
 $('help-setup').onclick=()=>{ closeModal(true); setupOpen(0); };
@@ -1444,8 +1465,8 @@ $('ns-go').onclick=()=>{
 /* ---------- DEV ---------- */
 let devTab='features';
 const DEVTXT={features:()=>window.TNC_DEVLOG,history:()=>window.TNC_HISTORY};
-function renderDev(){ [...$('dev-tabs').children].forEach(b=>{ b.setAttribute('aria-selected',b.dataset.tab===devTab); });
-  $('dev-pre').textContent=(DEVTXT[devTab]&&DEVTXT[devTab]())||'Not written yet — in progress.'; }
+function renderDev(){ TNC_PARTS.tabs($('dev-tabs'),$('dev-body'),devTab);
+  $('dev-doc').innerHTML=TNC_PARTS.docHTML((DEVTXT[devTab]&&DEVTXT[devTab]())||'Not written yet.'); $('dev-doc').parentElement.scrollTop=0; }
 $('dev-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ devTab=b.dataset.tab; renderDev(); } });
 function openDev(){ openModal('m-dev'); renderDev(); }
 
@@ -1462,7 +1483,7 @@ function profCounts(){ let pg_=0; for(const id in S.pgms) for(const n in S.pgms[
   return {programs:pg_, projects:S.projects.length, tools:Object.values(S.tools).reduce((a,t)=>a+(t||[]).length,0)}; }
 function renderProfile(){
   const c=profCounts(), t=PSTORE.lastSaved;
-  $('prof-body').innerHTML=`<div class="prose">${PROF&&PROF.name?'':`<h4>${esc(X('Welcome. What\'s your name?'))}</h4><p>${esc(X('Everything you make — programs, projects, tools, settings — is kept under your name in this browser and saved automatically. Export it to move it to another computer.'))}</p>`}</div>
+  $('prof-body').innerHTML=`<div class="prose">${PROF&&PROF.name?'':`<h3>${esc(X('Welcome. What\'s your name?'))}</h3><p>${esc(X('Everything you make — programs, projects, tools, settings — is kept under your name in this browser and saved automatically. Export it to move it to another computer.'))}</p>`}</div>
 <div class="fgrid" style="max-width:760px">
  <label class="fld wide"><span>${esc(X('YOUR NAME'))}</span><input id="prof-name" data-autosave-exempt="saved to the profile on every keystroke" maxlength="40" autocomplete="name" spellcheck="false" value="${esc(PROF&&PROF.name||'')}" placeholder="${esc(X('your name'))}"></label>
 </div>
@@ -1684,9 +1705,9 @@ function wizFinish(){
 /* ================= tool table in the machine view (T) ================= */
 function openTT(){ if(S.wiz) wizCancel(); if(S.editing) endEdit(false); if(S.mgt) closeMgt(); S.tt=true;
   plist.hidden=true; $('flow').hidden=true; mgtEl.hidden=false; renderTT(); renderSK(); $('pgm-path').textContent='TNC:\\TOOL.T'; showPane('pgm'); }
-function renderTT(){ const ms=mset(); mgtEl.innerHTML=`<div class="ttview"><div class="mhd" style="display:block">TOOL LIST · ${esc(M().label)} · TNC:\\TOOL.T · * = YOURS · ENT STORES A VALUE · T / END CLOSES</div>
-  <div class="actrow" style="padding:6px 10px"><span class="note">L = gauge length, spindle face to tool tip. L = 0: measured on the machine — drawn at holder A + a typical stick-out, holder check off.</span>
-  <label class="fld" style="flex-direction:row;align-items:center;gap:8px"><span>HOLDER</span><select id="tt-ht"><option value="ISO50">ISO 50 (SK50) · DIN 69871 ER32 · A = 100 mm</option><option value="SK40">SK40 · DIN 69871 ER32 · A = 70 mm</option></select></label></div>
+function renderTT(){ const ms=mset(); mgtEl.innerHTML=`<div class="ttview"><div class="mhd khint" style="display:block">TOOL LIST · ${esc(M().label)} · TNC:\\TOOL.T · * = YOURS · ENT STORES A VALUE · T / END CLOSES</div>
+  <div class="tthold"><span class="hd"><label for="tt-ht">${esc(T('tt.holder'))}</label><span class="grow"></span><span>L, R</span>${TNC_PARTS.help('tt.fields','tt.l.d')}</span>
+  <select id="tt-ht"><option value="ISO50">ISO 50 (SK50) ER32 · A = 100 mm</option><option value="SK40">SK40 ER32 · A = 70 mm</option></select></div>
   ${toolTableHTML()}</div>`;
   const ht=$('tt-ht'); ht.value=ms.holderType;
   ht.addEventListener('change',()=>{ ms.holderType=ht.value; persist(); curToolT=null; compile(); say('HOLDER '+ht.options[ht.selectedIndex].text); });
@@ -1702,7 +1723,8 @@ function toggleFocus(quiet){ S.focusView=!S.focusView; inspSync(); edSet('inspec
 function inspSync(){ document.body.classList.toggle('focus',S.focusView); $('b-insp').setAttribute('aria-pressed',String(!S.focusView)); }
 function inspOpen(tab){ if(S.focusView&&!isPhone()) toggleFocus(true); if(isPhone()) showPane('side'); if(tab) setSideTab(tab); }
 function inspPanel(panel){ const tab={compare:'diag',diag:'diag',ref:'ref',progs:'progs'}[panel]; if(!tab) return false; inspOpen(tab);
-  if(panel==='compare'){ const c=document.querySelector('.card-compare'); if(c) c.scrollIntoView({block:'nearest'}); } return true; }
+  if(panel==='compare'){ const c=$('cmp-box'); c.open=true; c.scrollIntoView({block:'nearest'}); } return true; }
+$('z-open').onclick=()=>openSettings('mach','z-kw');
 $('b-insp').onclick=()=>toggleFocus();
 $('insp-x').onclick=()=>{ if(!S.focusView) toggleFocus(); $('b-insp').focus(); };
 $('sb-chk').onclick=()=>{ inspOpen('diag'); const el=$('elist'); if(el) el.scrollIntoView({block:'nearest'}); };
@@ -1712,18 +1734,16 @@ $('sb-chk').onclick=()=>{ inspOpen('diag'); const el=$('elist'); if(el) el.scrol
 function setSideTab(t){ S.sideTab=t; [...$('stabs').children].forEach(b=>{ b.setAttribute('aria-selected',b.dataset.tab===t); });
   ['diag','ref','progs'].forEach(k=>{ const el=$('sp-'+k); if(el) el.hidden=k!==t; }); if(t==='ref') renderRef(); if(t==='progs') renderUserPrograms(); writePrefs(); }
 $('stabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b) setSideTab(b.dataset.tab); });
-function refOptions(){
-  const o=[['keys','Keys'],['cycles','Cycles — CYCL DEF'],['tools','Tool list'],['machine','Machine: '+M().label]], Ls=lessonsOf();
-  (Ls&&Ls.manual||[]).forEach((sec,i)=>{ o.push(['man:'+i,'Manual · '+sec.title]); });
-  const sel=$('ref-sel'), cur=S.ref||'keys'; sel.innerHTML=o.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join(''); sel.value=o.some(x=>x[0]===cur)?cur:'keys';
-}
-$('ref-sel').addEventListener('change',()=>{ S.ref=$('ref-sel').value; renderRef(); writePrefs(); });
+/* what is only here: the cycles to program from, this machine's tools and limits. The manual and the keys have one home: Help */
+const REFS=['cycles','tools','machine'];
+$('ref-pick').addEventListener('click',e=>{ const b=e.target.closest('[data-ref]'); if(!b) return; S.ref=b.dataset.ref; renderRef(); writePrefs(); $('ref-pick').querySelector(`[data-ref="${S.ref}"]`).focus(); });
+$('ref-man').onclick=()=>openHelp('manual'); $('ref-keys').onclick=()=>openHelp('keys');
 function renderRef(){
-  refOptions(); const v=$('ref-sel').value, b=$('ref-body'), Ls=lessonsOf();
-  if(v==='keys') b.innerHTML='<table>'+KEYS.map(([k,d])=>`<tr><td class="k">${esc(X(k))}</td><td>${esc(X(d))}</td></tr>`).join('')+'</table>';
-  else if(v==='cycles'&&DLG) b.innerHTML='<p class="note">Click a cycle to program it (PROGRAM mode, one question per parameter).</p><table>'+
-    DLG.GROUPS.map(g=>`<tr><th colspan="2">${esc(g[1].replace(/\n/g,' '))}</th></tr>`+DLG.cycleList(g[0]).map(c=>`<tr class="cyc" data-cy="${c.num}"><td>${c.num}</td><td>${esc(c.name)}</td></tr>`).join('')).join('')+'</table>';
-  else if(v==='tools') b.innerHTML='<p class="note">T opens the editable list. * = yours.</p><table><tr><th>T</th><th>NAME</th><th>R</th><th>L</th></tr>'+
+  const v=REFS.includes(S.ref)?S.ref:'cycles', b=$('ref-body');
+  $('ref-pick').innerHTML=TNC_PARTS.tiles('ref',REFS.map(k=>[k,T('ref.'+k)]),v,T('tab.ref'),{attr:'data-ref',group:'data-group="ref"',long:false});
+  if(v==='cycles'&&DLG) b.innerHTML='<table>'+
+    DLG.GROUPS.map((g,gi)=>`<tr><th colspan="2">${esc(g[1].replace(/\n/g,' '))}${gi?'':TNC_PARTS.help('ref.cycles','ref.cycles.d')}</th></tr>`+DLG.cycleList(g[0]).map(c=>`<tr class="cyc" data-cy="${c.num}"><td>${c.num}</td><td>${esc(c.name)}</td></tr>`).join('')).join('')+'</table>';
+  else if(v==='tools') b.innerHTML='<table><tr><th>T</th><th>NAME</th><th>R</th><th>L'+TNC_PARTS.help('ref.tools','ref.tools.d')+'</th></tr>'+
     mtools().map(t=>`<tr${t.t===curToolT?' class="now"':''}><td>${t.t}${t.mine?' *':''}</td><td>${esc(t.name)}</td><td>${(+t.r).toFixed(3)}</td><td>${(+t.l).toFixed(2)}</td></tr>`).join('')+'</table>';
   else if(v==='machine'){ const mc=M().machine; b.innerHTML=mc?`<table>
     <tr><td>Axes</td><td>${esc(M().axes.join(' '))}</td></tr>`+Object.entries(mc.limits).map(([a,l])=>`<tr><td>Limit ${a}</td><td>${l[0]} … ${l[1]}${'AB'.includes(a)?'°':' mm'}</td></tr>`).join('')+
@@ -1733,8 +1753,6 @@ function renderRef(){
      <tr><td>Pocket overlap</td><td>${mc.pocketK} × R (MP 7430)</td></tr><tr><td>Head</td><td>B carries A · A− → Y− · B− → X+ · pivots ≈ ${mc.head.pivotA} mm</td></tr>
      <tr><td>Cycle 19</td><td>positions A/B itself (MP 7500 bit 2)</td></tr></table>`
     :'<p>Generic TNC 426: no machine limits. Choose <b>TNC 430</b> in the machine selector for the operator\'s machine.</p>'; }
-  else if(/^man:/.test(v)&&Ls){ const sec=Ls.manual[+v.slice(4)]; b.innerHTML=`<div class="prose"><h4>${esc(sec.title)}</h4>${md(sec.body)}`+
-    (sec.rows&&sec.rows.length?`<div class="tblw"><table><thead><tr>${sec.rows[0].map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sec.rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'')+'</div>'; }
   b.onclick=e=>{ const c=e.target.closest('[data-cy]'); if(c) act('cy:'+c.dataset.cy); };
 }
 const fmtD=iso=>{ if(!iso) return '—'; const d=new Date(iso); return d.toLocaleDateString(undefined,{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); };
@@ -1767,10 +1785,10 @@ function setMachine(id){
   edSet('machine',id); machSync(); say(M().label+' SELECTED');
 }
 function machSync(){ document.querySelector('.ttl').textContent=M().label;
-  [...$('mach-seg').children].forEach(b=>{ b.setAttribute('aria-pressed',String(b.dataset.m===S.machine)); }); skinApply(); }
-$('mach-seg').innerHTML=Object.values(MACHINES).map(m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="false" aria-label="${esc(m.label)}">${esc(m.id)}</button>`).join('');
-$('mach-seg').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(b) setMachine(b.dataset.m); });
-$('mach-seg').hidden=Object.keys(MACHINES).length<2;
+  $('b-mach').innerHTML=`<span class="mk">${esc(T('set.machine'))}: </span>${esc(M().label)}`; renderSettings(); skinApply(); }
+$('b-mach').onclick=()=>openSettings('mach');
+$('b-mach').hidden=Object.keys(MACHINES).length<2;
+$('dlinks').addEventListener('click',e=>{ const b=e.target.closest('[data-set-tab]'); if(b) openSettings(b.dataset.setTab); });
 
 /* ================= modes, toggles, keyboard ================= */
 /* the four modes are one radio group: aria-checked on the chosen one, roving tabindex (only it is in the Tab order) */
@@ -1787,17 +1805,15 @@ function speedSync(){ [...$('spd').children].forEach(b=>{ const on=+b.dataset.s=
 function setSpeed(v,quiet){ if(!TIER.speedOk(v)){ if(!quiet) tierRefuse(); v=1; quiet=true; } S.speed=v; speedSync(); writePrefs();
   if(v===0&&S.running) runMax(); if(!quiet) say(v?'SPEED '+v+'×':'MAX — RUNS TO THE END OR THE FIRST CRASH'); }
 $('spd').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setSpeed(+b.dataset.s); });
-function syncToggles(){ $('b-fx').dataset.on=S.fx?'1':'0'; $('b-cool').dataset.on=S.fxCool?'1':'0'; $('b-fire').dataset.on=S.fxFire?'1':'0';
-  $('b-labels').dataset.on=S.labels?'1':'0';
-  ['b-fx','b-cool','b-fire','b-labels'].forEach(id=>{ $(id).setAttribute('aria-pressed',String($(id).dataset.on==='1')); }); fxApply(); if(CO) CO.setVisible(S.labels); writePrefs(); }
+function syncToggles(){ for(const [id,k] of [['b-fx','fx'],['b-cool','fxCool'],['b-fire','fxFire'],['b-labels','labels']]) TNC_PARTS.setSwitch($(id),S[k]); fxApply(); if(CO) CO.setVisible(S.labels); writePrefs(); }
 function tog(k,label){ S[k]=!S[k]; syncToggles(); say(label+(S[k]?' ON':' OFF')); }
 $('b-fx').onclick=()=>tog('fx','CHIPS & SPARKS'); $('b-cool').onclick=()=>tog('fxCool','COOLANT');
 $('b-fire').onclick=()=>tog('fxFire','SMOKE & FIRE'); $('b-labels').onclick=()=>tog('labels','LABELS');
 /* BLOCK SKIP, soft key and "/" (Shift+7 on a Swedish keyboard, or the numeric keypad's divide): in the modes that run a program */
 function toggleSkip(){ if(S.mode==='edit'){ say('PROGRAM MODE — BLOCK SKIP WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN'); return; } if(SET) SET.set('skip',!skipOn()); }
 function skipSync(){ const el=$('sb-skip'); if(el) el.innerHTML=`${esc(T('skip.name'))}: <b>${esc(T(skipOn()?'skip.on':'skip.off'))}</b>`; }
-if(!window.TNC_FX){ ['b-fx','b-cool','b-fire'].forEach(id=>{ $(id).hidden=true; }); }
-if(!window.TNC_CALLOUTS) $('b-labels').hidden=true;
+if(!window.TNC_FX){ ['b-fx','b-cool','b-fire'].forEach(id=>{ $(id).parentElement.hidden=true; }); }
+if(!window.TNC_CALLOUTS) $('b-labels').parentElement.hidden=true;
 $('b-start').onclick=ncStart; $('b-stop').onclick=stop; $('b-reset').onclick=reset;      // run · pause (feed hold) · stop (reset to the start)
 scrub.addEventListener('input',()=>{ if(!TIER.paid()){ scrub.value=S.total>0?Math.round(S.t/S.total*1000):0; tierRefuse(); return; }
   scrubTo(+scrub.value/1000*S.total); });
@@ -1805,7 +1821,8 @@ scrub.addEventListener('input',()=>{ if(!TIER.paid()){ scrub.value=S.total>0?Mat
 function tierRefuse(){ showAlarm('warn',T('tier.free'),T('tier.speed'),6000); say(T('tier.speed')); }
 function tierSync(){ const free=!TIER.paid();
   [...$('spd').children].forEach(b=>{ const lock=!TIER.speedOk(+b.dataset.s); if(lock){ b.setAttribute('aria-disabled','true'); b.title=T('tier.speed'); } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); } });
-  $('spd-note').hidden=!free; if(free) scrub.setAttribute('aria-disabled','true'); else scrub.removeAttribute('aria-disabled');
+  TNC_PARTS.relabel(); $('plan-now').textContent=T(free?'plan.free':'plan.paid');       // the lines of the plan: behind the "?" of the speed buttons and in Settings › Plan
+  if(free) scrub.setAttribute('aria-disabled','true'); else scrub.removeAttribute('aria-disabled');
   document.documentElement.dataset.tier=TIER.get();
   if(!TIER.speedOk(S.speed)) setSpeed(1,true); }
 if(TIER.on) TIER.on(tierSync);
@@ -1814,7 +1831,7 @@ const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],[
   ['SPACE','NC START (what the mode does) / NC STOP'],['S · R','Single block · reset'],['E I D C','Edit · insert · delete · copy'],['CTRL+Z','Undo  (CTRL+SHIFT+Z / CTRL+Y redo)'],
   ['CTRL+S','Save as .H'],['CTRL+O','Load .H from your computer'],['TAB','Raw text editor (when no control has the focus; otherwise TAB moves the focus)'],['M','Programs'],['N','New program (manual or AI)'],['H','Help, lessons, manual'],
   [',','Settings'],['F2','A path block as its dialog (while editing a block) · back to text'],
-  ['V','Flowchart view'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['5 – 9','Speed 1× 4× 16× 50× MAX (paid; free runs at 1×, real time)'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
+  ['V','Flowchart view'],['J','Path drawing over the listing: on / off'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['F1 – F4','Operating mode'],['5 – 9','Speed 1× 4× 16× 50× MAX (paid; free runs at 1×, real time)'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
   ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],['/','Block skip ON / OFF: leave out the blocks marked / (TEST, SINGLE-BLOCK, FULL-RUN)'],
   ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder: shown · hidden · outline (always)'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
 
@@ -1906,7 +1923,7 @@ addEventListener('keydown',e=>{
       else if(K==='e'){ e.preventDefault(); beginEdit(); } else if(K==='i'){ e.preventDefault(); insertBlock(); }
       else if(K==='d'){ e.preventDefault(); deleteBlock(); } else if(K==='c'){ e.preventDefault(); copyBlock(); }
       else if(K==='m'){ e.preventDefault(); openMgt(); } else if(K==='h'){ e.preventDefault(); openHelp(); }
-      else if(K==='v'){ toggleFlow(); } else if(K==='g'){ setView(VIEWS[(VIEWS.indexOf(S.view)+1)%4]); }
+      else if(K==='v'){ toggleFlow(); } else if(K==='j'){ if(window.TNC_FLOW) pathToggle(); } else if(K==='g'){ setView(VIEWS[(VIEWS.indexOf(S.view)+1)%4]); }
       else if(K==='p') $('b-fx').click(); else if(K==='k') $('b-cool').click(); else if(K==='b') $('b-fire').click();
       else if(K==='l') $('b-labels').click(); else if(K==='n'&&S.lesson) $('coach-next').click();
       else if(K==='o'&&SET&&window.TNC_HOLDERVIEW){ const v=TNC_HOLDERVIEW.next(SET.get('holder')); SET.set('holder',v); say(T('set.holder')+': '+T('holder.'+v)); }
@@ -1954,7 +1971,7 @@ document.querySelectorAll('[role=tablist]').forEach(l=>{ rove(l); new MutationOb
 
 /* header: program · state, and the check count as a button that opens the checks */
 function hdrStat(){ const el=$('hdr-stat'); if(!el) return; const st=TR(setState.last||''), t=S.pgm+'|'+st; if(el.dataset.t===t) return; el.dataset.t=t;
-  el.innerHTML=`<b>${esc(S.pgm)}</b><span>&nbsp;· ${esc(st)}</span>`; }
+  el.innerHTML=`<b>${esc(S.pgm)}</b><span>${esc(st)}</span>`; }
 var lastChecks=null;
 function checksBadge(nErr,nCrash,nWarn){
   const bad=nErr+nCrash, n=bad+nWarn, tt=x=>window.TNC_I18N?TNC_I18N.t(x):x;
@@ -1972,13 +1989,18 @@ function announce(msg){ const el=$('sr-live'); if(!el||!msg) return; clearTimeou
 
 /* soft keys on phones: 8 at a time (2 × 4), ◀ ▶ switch the row; a wide key (BLOCK SKIP) stays under every row */
 var skPage=0, skSig='';
-function pageSK(){ const sks=$('sks'), keys=[...sks.children].filter(k=>!k.classList.contains('wide')), pager=$('skpager'), rows=Math.ceil(keys.length/8);
+const skKeys=()=>[...$('sks').children].filter(k=>{ if(k.classList.contains('wide')) return false; const gap=!k.dataset.a&&isPhone(); if(!k.dataset.a) k.hidden=gap; return !gap; });   // the control's empty places: only where the row is a row of 8
+function pageSK(){ const keys=skKeys(), pager=$('skpager'), rows=Math.ceil(keys.length/8);
   const sig=keys.map(k=>k.dataset.a).join('|'); if(sig!==skSig){ skSig=sig; skPage=0; }
-  if(!isPhone()||rows<2){ keys.forEach(k=>{ k.hidden=false; }); pager.hidden=true; return; }
-  skPage=Math.min(skPage,rows-1); keys.forEach((k,i)=>{ k.hidden=Math.floor(i/8)!==skPage; });
+  if(!isPhone()||rows<2){ keys.forEach(k=>{ k.hidden=false; }); pager.hidden=true; if(isPhone()) skSpans(keys); return; }
+  skPage=Math.min(skPage,rows-1); keys.forEach((k,i)=>{ k.hidden=Math.floor(i/8)!==skPage; }); skSpans(keys.filter(k=>!k.hidden));
   pager.hidden=false; $('sk-page').textContent=(window.TNC_I18N?TNC_I18N.t('sk.row'):'Row')+' '+(skPage+1)+' / '+rows; }
-$('sk-prev').onclick=()=>{ const rows=Math.ceil(sks.querySelectorAll('.sk:not(.wide)').length/8); skPage=(skPage-1+rows)%rows; pageSK(); };
-$('sk-next').onclick=()=>{ const rows=Math.ceil(sks.querySelectorAll('.sk:not(.wide)').length/8); skPage=(skPage+1)%rows; pageSK(); };
+/* the rows on a phone are always full: 5 keys are 3 + 2, never 4 and one left over. The grid has 24 columns with 8 keys in a row
+   (a phone on its side), else 12 with 4 */
+function skSpans(ks){ const n=ks.length, wide=getComputedStyle(sks).gridTemplateColumns.split(' ').length>12, rows=wide||n<=4?1:2, cols=wide?24:12; let i=0;
+  for(let row=0;row<rows;row++){ const m=row?n-i:Math.ceil(n/rows); for(let c=0;c<m;c++,i++) ks[i].style.setProperty('--w',Math.floor(cols*(c+1)/m)-Math.floor(cols*c/m)); } }
+$('sk-prev').onclick=()=>{ const rows=Math.ceil(skKeys().length/8); skPage=(skPage-1+rows)%rows; pageSK(); };
+$('sk-next').onclick=()=>{ const rows=Math.ceil(skKeys().length/8); skPage=(skPage+1)%rows; pageSK(); };
 
 /* the drawer (phones): a modal dialog — focus inside, the rest inert, Esc / scrim / swipe right close it */
 var hmore=$('hmore'), scrim=$('scrim');
@@ -2040,6 +2062,7 @@ function layout(){ const phone=isPhone(), dock=$('dock'), act=document.activeEle
 function measure(){ const r=document.documentElement.style, d=$('dock'), tb=$('mtabs');
   r.setProperty('--dock-h',(isPhone()?d.offsetHeight:0)+'px'); r.setProperty('--tabs-h',(isPhone()?tb.offsetHeight:0)+'px');
   r.setProperty('--q-h',$('qbar').offsetHeight+'px'); r.setProperty('--bar-h2',(isPhone()?document.querySelector('.bar').offsetHeight:0)+'px');
+  if(!$('setup').hidden) r.setProperty('--setup-h',$('setup').offsetHeight+'px');
   const vv=window.visualViewport; if(vv){ r.setProperty('--vvh',vv.height+'px'); r.setProperty('--vvt',vv.offsetTop+'px');
     r.setProperty('--kb',Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px'); } }
 new ResizeObserver(measure).observe($('dock'));
@@ -2102,11 +2125,12 @@ if(SET) SET.on((keys,o)=>{
   if(keys.includes('skin')) skinApply();
   if(keys.includes('sound')){ S.sound=!!SET.get('sound'); writePrefs(); }
   if(keys.includes('tips')) tipsApply();
-  if(keys.includes('holder')||keys.includes('env')||keys.includes('vice')) vlookRender();
+  if(keys.includes('path')) pathDraw(true);
+  if(keys.includes('hand')&&!SET.get('hand')) S.handAt=null;
   if(keys.includes('vice')) recompile();
   if(keys.includes('skip')){ const key=()=>sks.querySelector('[data-a=skip]'), had=document.activeElement===key(), msg=T('skip.name')+': '+T(skipOn()?'skip.on':'skip.off');
     recompile(); renderSK(); if(had&&key()) key().focus(); skipSync(); say(msg); announce(msg); }
-  if(openModalEl===$('m-set')) renderSettings();
+  renderSettings();
   if(!$('setup').hidden) setupRender();
   if(keys.some(k=>k!=='setup'&&k!=='tips')) emit('settings',presentNow(),o||{});
 });
@@ -2116,14 +2140,11 @@ function langSync(){
   document.documentElement.lang=(LOCALES[LANG()]||{html:LANG()}).html; renderSK(); if(S.res){ renderList(); renderChecks(); renderKV(); renderCompare(); } viewLabel();
   const st=TR(setState.last||''); $('run-state').textContent=st; $('sb-state').textContent=st; $('hdr-stat').dataset.t=''; hdrStat();
   $('tp-state').textContent=T('tp.'+S.mode); $('sb-hint').textContent=T('sb.hint'); lockText(); profChip(); renderUserPrograms(); if(S.sideTab==='ref') renderRef();
-  $('b-view').firstElementChild.textContent=T(S.flowView?'btn.listing':'btn.flow');
   if(S.lesson){ $('coach-k').textContent=T(S.lesson.kind==='learn'?'coach.learn':'coach.break'); $('coach-next').textContent=T(S.lesson.i===S.lesson.steps.length-1?'coach.finish':'coach.next'); }
   else $('coach-next').textContent=T('coach.next');
   if(!S.wiz&&!S.editing) dlgHint.textContent=T('dlg.hint'); if(S.wiz) wizPreview();
   if(openModalEl===$('m-help')) renderHelp(); if(openModalEl===$('m-prof')) renderProfile();
-  document.querySelectorAll('[data-label]').forEach(b=>{ b.textContent=X(b.dataset.label); });           // plugin controls (viz.js)
-  document.querySelectorAll('[data-aria]').forEach(b=>{ b.setAttribute('aria-label',X(b.dataset.aria)); });   // (materials.js)
-  renderProjects(); if(S.tt) renderTT(); vlookRender();
+  renderProjects(); if(S.tt) renderTT(); if(S.mgt) renderMgt(); renderSettings(); if(openModalEl===$('m-dev')) renderDev();
   layout();
 }
 function lockText(){ const el=$('sb-lock'); if(el) el.textContent=S.lock?T('lock.title')+' · '+(S.lock.reason||T('lock.default')):''; }
@@ -2137,15 +2158,16 @@ function setTools(list){
 }
 
 let setTab='general';
-function openSettings(tab){ if(tab) setTab=tab; openModal('m-set'); renderSettings(); }
+/* field: a control on that page to go to (the machine data from Diagnostics) */
+function openSettings(tab,field){ if(tab) setTab=tab; openModal('m-set'); renderSettings(); $('set-body').scrollTop=0; const f=field&&$(field); if(f) f.focus(); }
 $('b-gear').onclick=()=>openSettings();
-$('set-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ setTab=b.dataset.tab; renderSettings(); } });
-const segHTML=(key,opts,cur,label)=>`<div class="seg" role="radiogroup" aria-label="${esc(label)}" data-set="${key}">`+
-  opts.map(([v,l])=>`<button type="button" role="radio" aria-checked="${String(v)===String(cur)}" data-v="${esc(v)}">${esc(l)}</button>`).join('')+'</div>';
-const swatchHTML=(key,opts,cur,label,cols)=>`<div class="swatch" role="radiogroup" aria-label="${esc(label)}" data-set="${key}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">`+
-  opts.map(([v,l,pv])=>`<button type="button" role="radio" aria-checked="${String(v)===String(cur)}" data-v="${esc(v)}"><span class="pv ${pv}" aria-hidden="true"><i></i><u></u></span><span class="nm">${esc(l)}</span></button>`).join('')+'</div>';
-const srow=(l,d,c,col)=>`<div class="srow${col?' col':''}"><span class="sl">${esc(l)}</span><span class="sd">${esc(d)}</span><div class="sc">${c}</div></div>`;
-const sbtn=(id,l)=>`<button class="cbtn" type="button" id="${id}">${esc(T(l))}</button>`;
+$('set-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ setTab=b.dataset.tab; renderSettings(); $('set-body').scrollTop=0; } });
+const PT=TNC_PARTS, sbtn=(id,l)=>`<button class="cbtn" type="button" id="${id}">${esc(T(l))}</button>`;
+/* one choice of settings.js: its label with a "?" (what it does, what the default is), then the tiles */
+const pick=(key,name,opts)=>{ const d=opts.find(o=>o[0]===SET.DEF[key]);
+  return PT.row(name,name+'.d',PT.tiles(key,opts,SET.get(key),T(name)),{extra:d?T('set.default').replace('{v}',d[1]):''}); };
+const sw=(key,name)=>PT.switchRow({set:key,name,help:name+'.d',on:SET.get(key),extra:T('set.default').replace('{v}',T(SET.DEF[key]?'opt.on':'opt.off'))});
+const choices=(key,pre,pics)=>SET.ENUM[key].map((v,i)=>[v,T(pre+v),pics&&pics[i]]);
 const LANGS=Object.keys(LOCALES).map(k=>[k,LOCALES[k].name]);
 function diagText(){ const gl=renderer.getContext(), st=S.res&&S.res.stats||{}, t=PSTORE.lastSaved;
   return ['edition    '+((SET&&SET.edition)||'core'), 'embedded   '+((window.TNC_BRIDGE||{}).embedded?'yes':'no')+' · server '+(window.TNC_BACKEND?'yes':'no'),
@@ -2155,51 +2177,52 @@ function diagText(){ const gl=renderer.getContext(), st=S.res&&S.res.stats||{}, 
     'machine    '+M().label+' · '+S.pgm+' · '+(S.res?S.res.blocks.length:0)+' blocks · '+S.segs.length+' moves · '+(S.res&&S.res.errors?S.res.errors.length:0)+' errors',
     'run        '+(setState.last||'')+' · t '+S.t.toFixed(1)+' / '+S.total.toFixed(1)+' s · feed path '+(+st.pathFeed||0).toFixed(0)+' mm',
     'settings   '+JSON.stringify(SET?SET.all():{}), 'profile    '+(t?'autosaved '+t.toLocaleTimeString():'not saved yet')].join('\n'); }
+/* every page is drawn, one is shown: a page's own part (.dyn) here, a module's controls stay in their places */
+const setShown={};
 function renderSettings(){
-  [...$('set-tabs').children].forEach(b=>{ b.setAttribute('aria-selected',b.dataset.tab===setTab); });
-  const b=$('set-body'), g=k=>SET?SET.get(k):null; let h='';
-  if(setTab==='general') h=srow(T('set.lang'),T('set.lang.d'),segHTML('lang',LANGS,g('lang'),T('set.lang')))+
-    srow(T('set.decimal'),T('set.decimal.d'),segHTML('decimal',[['auto',T('dec.auto')],['comma',T('dec.comma')],['point',T('dec.point')]],g('decimal'),T('set.decimal')))+
-    srow(T('set.motion'),T('set.motion.d'),segHTML('motion',[['auto',T('motion.auto')],['full',T('motion.full')],['reduced',T('motion.reduced')]],g('motion'),T('set.motion')))+
-    srow(T('set.sound'),T('set.sound.d'),segHTML('sound',[[true,T('opt.on')],[false,T('opt.off')]],g('sound'),T('set.sound')))+
-    srow(T('set.tips'),T('set.tips.d'),segHTML('tips',[[true,T('opt.on')],[false,T('opt.off')]],g('tips'),T('set.tips')))+
-    srow(T('set.profile'),T('set.profile.d'),sbtn('set-prof','set.open'));
-  else if(setTab==='look') h=srow(T('set.skin'),T('set.skin.d'),swatchHTML('skin',[['auto',T('skin.auto'),S.machine==='430'?'s430':'s426'],['426',T('skin.426'),'s426'],['430',T('skin.430'),'s430']],g('skin'),T('set.skin'),3),true)+
-    srow(T('set.env'),T('set.env.d'),swatchHTML('env',[['cold-steel',T('env.cold-steel'),'ecs'],['workshop-night',T('env.workshop-night'),'ewn'],['black',T('env.black'),'ebk']],g('env'),T('set.env'),3),true)+
-    srow(T('set.quality'),T('set.quality.d'),segHTML('quality',[['low',T('q.low')],['medium',T('q.medium')],['high',T('q.high')]],g('quality'),T('set.quality')))+
-    srow(T('set.holder'),T('set.holder.d'),segHTML('holder',[['show',T('holder.show')],['hide',T('holder.hide')],['outline',T('holder.outline')]],g('holder'),T('set.holder')));
-  else if(setTab==='help') h=srow(T('set.helpopen'),T('set.helpopen.d'),sbtn('set-help','set.open'))+srow(T('set.keys'),T('set.keys.d'),sbtn('set-keys','set.show'))+
-    srow(T('set.replay'),T('set.replay.d'),sbtn('set-setup','set.show'))+srow(T('set.reset'),T('set.reset.d'),sbtn('set-reset','set.reset.go'));
-  else if(setTab==='adv') h=srow(T('set.dev'),T('set.dev.d'),sbtn('set-dev','set.open'))+
-    `<div class="sech">${esc(T('set.diag'))}</div><pre class="diag" id="set-diag" tabindex="0">${esc(diagText())}</pre>${sbtn('set-copy','set.copy')}`;
-  else h=`<div class="prose"><h4>TNC 426 / 430 Simulator</h4><p class="mono">NC SW 280 476-17 (SIM)</p>
+  if(!SET) return; const body=$('set-body');
+  TNC_PARTS.tabs($('set-tabs'),body,setTab);
+  const MS=Object.values(MACHINES).map(m=>[m.id,m.label]);
+  const H={
+    general:()=>pick('lang','set.lang',LANGS)+pick('decimal','set.decimal',[['auto',T('dec.auto'),'',(LOCALES[LANG()]||{}).decimal===','?'X+1,5':'X+1.5'],['comma',T('dec.comma'),'','X+1,5'],['point',T('dec.point'),'','X+1.5']])+
+      pick('motion','set.motion',choices('motion','motion.'))+sw('sound','set.sound')+`<div class="khint-row">${sw('tips','set.tips')}</div>`+
+      PT.row('set.profile','set.profile.d',sbtn('set-prof','set.open'),{cls:'lr'}),
+    look:()=>pick('skin','set.skin',choices('skin','skin.',[S.machine==='430'?'s430':'s426','s426','s430']))+pick('env','set.env',choices('env','env.',['ecs','ewn','ebk']))+pick('quality','set.quality',choices('quality','q.')),
+    view:()=>pick('holder','set.holder',choices('holder','holder.'))+pick('path','set.path',[['auto',T('vice.auto')],['show',T('holder.show')],['hide',T('holder.hide')]]),
+    mach:()=>PT.row('set.machine','set.machine.d',PT.tiles('machine',MS,S.machine,T('set.machine'),{attr:'data-m',group:'id="mach-seg"'}))+pick('vice','btn.vice',choices('vice','vice.'))+sw('hand','set.hand')+
+      PT.row('set.ttab','set.ttab.d',sbtn('set-tt','set.open'),{cls:'lr'}),
+    adv:()=>PT.row('set.dev','set.dev.d',sbtn('set-dev','set.open'),{cls:'lr'})+PT.row('set.reset','set.reset.d',sbtn('set-reset','set.reset.go'),{cls:'lr'})+
+      `<h3 class="sech">${esc(T('set.diag'))}</h3><pre class="diag" id="set-diag" tabindex="0">${esc(diagText())}</pre>${sbtn('set-copy','set.copy')}`,
+    about:()=>`<div class="prose"><h3>TNC 426 / 430 Simulator</h3><p class="mono">NC SW 280 476-17 (SIM)</p>
     <p><a id="about-gh" href="https://github.com/gigacook" target="_blank" rel="noopener noreferrer">${esc(T('about.gh'))}</a></p>
-    <p id="about-notice">${esc(T('about.notice'))}</p><p>${esc(T('about.edu'))}</p><p>${esc(T('about.lic'))}</p></div>`;
-  b.innerHTML=h; b.setAttribute('aria-labelledby','set-t-'+setTab); b.removeAttribute('aria-label');
-  const on=(id,fn)=>{ const el=$(id); if(el) el.onclick=fn; };
-  on('set-prof',openProfile); on('set-help',()=>openHelp('learn')); on('set-keys',()=>openHelp('keys')); on('set-dev',openDev);
-  on('set-setup',()=>{ closeModal(true); setupOpen(0); });
-  on('set-reset',()=>{ local.del(LESSON_LS); if(SET) SET.set('setup',0); say(T('set.reset.done')); });
-  on('set-copy',()=>{ const t=diagText(); (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say(T('set.copied')),()=>{ const r=document.createRange(); r.selectNodeContents($('set-diag')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); });
-}
+    <p id="about-notice">${esc(T('about.notice'))}</p><p>${esc(T('about.edu'))}</p><p>${esc(T('about.lic'))}</p></div>` };
+  const open=openModalEl===$('m-set');
+  body.querySelectorAll('.spg').forEach(pg_=>{ const k=pg_.dataset.page; pg_.hidden=k!==setTab;
+    if(k==='adv'&&!(open&&k===setTab)) return;                                    // the diagnostics text: only when it is looked at
+    const h=H[k](); if(setShown[k]!==h){ setShown[k]=h; const act=document.activeElement, at=pg_.contains(act)&&(act.dataset.switch?`[data-switch="${act.dataset.switch}"]`:act.dataset.m?`[data-m="${act.dataset.m}"]`:null);
+      pg_.querySelector('.dyn').innerHTML=h; if(at) pg_.querySelector(at)?.focus(); } });
+ }
+$('set-body').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.switch){ SET.set(b.dataset.switch,!SET.get(b.dataset.switch)); return; }
+  if(b.dataset.m){ setMachine(b.dataset.m); return; }
+  if(setPick($('set-body'),e)) return;
+  const go={'set-prof':openProfile,'set-dev':openDev,'set-tt':()=>{ closeModal(); openTT(); },
+    'set-reset':()=>{ local.del(LESSON_LS); SET.set('setup',0); say(T('set.reset.done')); },
+    'set-copy':()=>{ const t=diagText(); (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say(T('set.copied')),()=>{ const r=document.createRange(); r.selectNodeContents($('set-diag')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }}[b.id];
+  if(go) go(); });
 /* a choice in a radio group of the settings panel or the setup card: set it, then put the focus back on the chosen option */
 function setPick(root,e){ const b=e.target.closest('[data-v]'), g=b&&b.closest('[data-set]'); if(!g||!SET) return false;
-  const key=g.dataset.set, raw=b.dataset.v, v=raw==='true'?true:raw==='false'?false:raw; SET.set(key,v);   // the listener above redraws the panel
+  const key=g.dataset.set, raw=b.dataset.v; SET.set(key,raw);   // the listener above redraws the panel
   const again=root.querySelector(`[data-set="${key}"] [data-v="${raw}"]`); if(again) again.focus(); return true; }
-$('set-body').addEventListener('click',e=>{ setPick($('set-body'),e); });
-/* under the 3-D view, always in sight: the tool holder and the background; in Effects and view: the vice. Each a labelled radio group */
-const VLOOK={holder:['set.holder','holder.'],env:['view.env','env.'],vice:['btn.vice','vice.']};       // setting: its label, the prefix of its choices
-function vlookRender(){ if(!SET) return; const g=key=>{ const id='vl-'+key, [lab,pre]=VLOOK[key];
-    return `<span class="vg"><span class="vl" id="${id}">${esc(T(lab))}</span><div class="seg" role="radiogroup" aria-labelledby="${id}" data-set="${key}">`+
-      SET.ENUM[key].map(v=>{ const on=SET.get(key)===v; return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on?0:-1}" data-v="${v}">${esc(T(pre+v))}</button>`; }).join('')+'</div></span>'; };
-  $('vlook').innerHTML=g('holder')+g('env'); $('vicebox').innerHTML=g('vice'); }
-['vlook','vicebox'].forEach(id=>{ $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-v]'), key=b?.closest('[data-set]')?.dataset.set;
-  if(setPick($(id),e)) say(T(VLOOK[key][0])+': '+T(VLOOK[key][1]+b.dataset.v)); }); });
-vlookRender();
 /* radio groups: arrow keys move and choose (WAI-ARIA radio group) */
 document.addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('[role=radiogroup]'); if(!g||onlyClicked(e.target)||e.altKey||e.ctrlKey||e.metaKey) return;
   const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1,' ':0}[e.key]; if(d==null) return; const rs=[...g.querySelectorAll('[role=radio]')], i=rs.indexOf(e.target); if(i<0) return;
   e.preventDefault(); e.stopPropagation(); const r=rs[(i+d+rs.length)%rs.length]; r.focus(); r.click(); },true);   // Space chooses the focused one; arrows move and choose
+
+/* a row of tabs that does not fit scrolls sideways: the edge it goes on past fades (data-more), and the chosen tab is brought into sight */
+function tabFade(n){ const a=n.scrollLeft>2, b=n.scrollLeft+n.clientWidth<n.scrollWidth-2, v=(a?'l':'')+(a&&b?' ':'')+(b?'r':''); if((n.dataset.more||'')!==v) n.dataset.more=v; }
+document.querySelectorAll('.mtabs2,.setnav').forEach(n=>{ n.addEventListener('scroll',()=>tabFade(n),{passive:true}); new ResizeObserver(()=>tabFade(n)).observe(n);
+  new MutationObserver(()=>{ const t=n.querySelector('[aria-selected=true]'); if(t){ const l=t.offsetLeft-n.offsetLeft; if(l<n.scrollLeft+40||l+t.offsetWidth>n.scrollLeft+n.clientWidth-40) n.scrollLeft=Math.max(0,l-(n.clientWidth-t.offsetWidth)/2); } tabFade(n); }).observe(n,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-selected']}); });
 
 /* ================= first-run setup: language → controller → motion and graphics → a first program =================
    A compact card over the open workspace, never a wall: Skip or ESC closes it for good, Help brings it back. No key, no account. */
@@ -2207,15 +2230,15 @@ const SETUP={i:0,pick:null,ret:null};
 function setupList(){ const sc=SHOWCASE.list.filter(it=>it.machines.includes(S.machine)&&pg()[it.name]!=null).map(it=>it.name);
   return (sc.length?sc:mgtNames()).slice(0,4); }
 function setupOpen(i,first){ if(openModalEl) closeModal(true); SETUP.i=i||0; SETUP.pick=null; SETUP.ret=first?null:document.activeElement;
-  $('setup').hidden=false; setupRender(); if(first) announce(T('setup.aria')+' · ESC = '+T('setup.skip')); else $('setup-next').focus(); }
-function setupRender(){ const i=SETUP.i; $('setup-t').textContent=T('setup.t.'+(i+1)); $('setup-n').textContent=(i+1)+' / 4';
-  let h=`<p>${esc(T('setup.p.'+(i+1)))}</p>`;
-  if(i===0) h+=segHTML('lang',LANGS,SET.get('lang'),T('set.lang'));
-  else if(i===1) h+=`<div class="seg" role="radiogroup" aria-label="${esc(T('aria.machine'))}" data-mach="1">`+Object.values(MACHINES).map(m=>`<button type="button" role="radio" aria-checked="${m.id===S.machine}" data-v="${esc(m.id)}">${esc(m.label)}</button>`).join('')+'</div>';
-  else if(i===2) h+=segHTML('motion',[['full',T('motion.full')],['reduced',T('motion.reduced')]],REDUCED?'reduced':'full',T('set.motion'))+
-    segHTML('quality',[['low',T('q.low')],['medium',T('q.medium')],['high',T('q.high')]],SET.get('quality'),T('set.quality'));
+  $('setup').hidden=false; document.body.classList.add('setup-on'); setupRender(); measure(); resize(); if(first) announce(T('setup.aria')+' · ESC = '+T('setup.skip')); else $('setup-next').focus(); }
+function setupRender(){ const i=SETUP.i; $('setup-t').textContent=T('setup.t.'+(i+1)); $('setup-n').textContent=(i+1)+' / 4'; $('setup-q').innerHTML=PT.help('setup.t.'+(i+1),'setup.p.'+(i+1));
+  let h='';
+  if(i===0) h=PT.tiles('lang',LANGS,SET.get('lang'),T('set.lang'),{long:false});
+  else if(i===1) h=PT.tiles('machine',Object.values(MACHINES).map(m=>[m.id,m.label]),S.machine,T('aria.machine'),{group:'data-mach="1"'});
+  else if(i===2) h=`<span class="gl">${esc(T('set.motion'))}</span>`+PT.tiles('motion',[['full',T('motion.full')],['reduced',T('motion.reduced')]],REDUCED?'reduced':'full',T('set.motion'))+
+    `<span class="gl">${esc(T('set.quality'))}</span>`+PT.tiles('quality',choices('quality','q.'),SET.get('quality'),T('set.quality'),{long:false});
   else { const L=setupList(); if(!L.includes(SETUP.pick)) SETUP.pick=L.includes(S.pgm)?S.pgm:L[0];
-    h+=`<div class="olist" role="group" aria-label="${esc(T('setup.t.4'))}">`+L.map(n=>`<button type="button" data-pgm="${esc(n)}" aria-pressed="${n===SETUP.pick}">${esc(n)}</button>`).join('')+'</div>'; }
+    h=PT.tiles('pgm',L.map(n=>[n,n]),SETUP.pick,T('setup.t.4'),{attr:'data-pgm',group:'data-pgms="1"',cols:2,long:false}); }
   $('setup-bd').innerHTML=h; $('setup-back').disabled=i===0; $('setup-next').textContent=T(i===3?'setup.start':'coach.next'); }
 $('setup-bd').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const bd=$('setup-bd');
   if(b.dataset.pgm){ SETUP.pick=b.dataset.pgm; setupRender(); const a=bd.querySelector(`[data-pgm="${b.dataset.pgm}"]`); if(a) a.focus(); return; }
@@ -2226,13 +2249,13 @@ $('setup-skip').onclick=()=>setupClose();
 $('setup-back').onclick=()=>{ SETUP.i=Math.max(0,SETUP.i-1); setupRender(); };
 $('setup-next').onclick=()=>{ if(SETUP.i<3){ SETUP.i++; setupRender(); return; }
   const n=SETUP.pick; setupClose(); if(n&&pg()[n]!=null){ openPgm(n); showPane('gfx'); } };
-function setupClose(){ $('setup').hidden=true; if(SET) SET.set('setup',1); const r=SETUP.ret; SETUP.ret=null; restoreFocus(r); }
+function setupClose(){ $('setup').hidden=true; document.body.classList.remove('setup-on'); requestAnimationFrame(resize); if(SET) SET.set('setup',1); const r=SETUP.ret; SETUP.ret=null; restoreFocus(r); }
 
 /* ================= render loop ================= */
 function resize(){
   const r=gfxEl.getBoundingClientRect(); if(r.width<2||r.height<2) return;
   renderer.setSize(r.width,r.height,false); camera.aspect=r.width/r.height; camera.updateProjectionMatrix();
-  if(FXO) try{ FXO.resize(r.height,camera.fov,renderer.getPixelRatio()); }catch(e){}
+  if(FXO) try{ FXO.resize(r.height,camera.fov,renderer.getPixelRatio()); FXO.set({density:UIAPI.density()}); }catch(e){}
   if(CO) try{ CO.resize(r.width,r.height); }catch(e){}
   if(viewFitted) fitCamera();                           // still the default view: refit to the new shape
   emit('resize',{w:r.width,h:r.height});
@@ -2241,7 +2264,7 @@ new ResizeObserver(resize).observe(gfxEl);
 addEventListener('resize',resize);
 
 /* the holder as drawn: as set, but from above over a part that is small in the view it would cover all of the cut: an outline there */
-function holderAs(){ const v=SET?SET.get('holder'):'show'; return v==='show'&&S.view==='TOP'&&!S.cam&&S.partRect?'outline':v; }
+function holderAs(){ if(!$('setup').hidden) return 'hide'; const v=SET?SET.get('holder'):'hide'; return v==='show'&&S.view==='TOP'&&!S.cam&&S.partRect?'outline':v; }
 let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
 /* Drawn at all? An embedder that hides the frame (visibility:hidden, or inert: the Play shop keeps the one simulator mounted
    while the player walks the floor) gets no pixels from it, so the GL draw is skipped; the program, the clock and the
@@ -2251,7 +2274,7 @@ function frameShown(){ try{ const fe=window.frameElement; if(!fe) return true; r
 function tick(now){
   const dt=Math.min(.1,(now-last)/1000); last=now;
   if(S.running&&S.speed>0){ const end=S.stepTo?S.stepTo.t:S.total; let nt=Math.min(end,S.t+dt*S.speed*(S.ovr/100));
-    const tc=handGate(S.t,nt); if(tc) nt=tc.t;           // free: the machine stops at a tool change, you change it by hand
+    const tc=handGate(S.t,nt); if(tc) nt=tc.t;           // Settings, tool change by hand: the machine stops there
     if(!seek(nt,true)){ if(!S.stepTo) syncExec();        // one block: it stays highlighted to its end
       const sg=S.segs[segAt(S.t)]; if(sg?.tool&&!tc) S.inSpindle=sg.tool;
       if(tc) handHold(tc); else if(nt>=end-1e-9){ if(S.stepTo) stepDone(S.stepTo.k); else programEnd('PROGRAM END · M2'); } } }
@@ -2267,7 +2290,7 @@ function tick(now){
     S.cutting=cutting; camFollow(); S.partRect=partRect();
     if(BUS.tick) emit('tick',dt,{running:S.running,cutting,pos:p?toWorld(p):null,seg:s}); }
   traceTick(dt);
-  if(now-kvT>250){ kvT=now; renderKV();
+  if(now-kvT>250){ kvT=now; renderKV(); pathDraw();
     const b=S.res.blocks[S.cursor];
     $('ovl-l').innerHTML=`PGM <b>${esc(S.pgm)}</b><br>BLOCK <b>${b&&b.n!=null?b.n:'--'}</b> / ${(S.res.blocks.filter(x=>x.n!=null).pop()||{n:0}).n}<br>`+
       `BLANK <b>${fmt(ST.x1-ST.x0)}×${fmt(ST.y1-ST.y0)}×${fmt(ST.z1-ST.z0)}</b> mm`;
@@ -2276,7 +2299,7 @@ function tick(now){
     if(!ovlPainted){ ovlPainted=true; if(viewFitted) fitCamera(); } }   // the first fit ran before the overlays had text
   controls.update(); fitClip();                          // the far plane follows a zoom out
   if(CO) try{ if(S.partRect) CO.setAvoid([S.partRect].concat(S.labelRects||[]),S.toolRects); else CO.setAvoid(); CO.update(); }catch{}
-  if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,holderAs(),THREE); if(CO) CO.set('holder',{visible:hs!=='none'}); }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
+  if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,holderAs(),THREE); if(CO){ CO.set('holder',{visible:hs!=='none'}); CO.set('part',{visible:gfxEl.clientWidth>=600}); } }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
   const shown=frameShown();
   const draw=()=>{ if(!shown) return; if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;

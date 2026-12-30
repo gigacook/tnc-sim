@@ -88,7 +88,7 @@ async function simPage(browser, { width, height, mobile = width <= 900, lang = '
     hasTouch: mobile, deviceScaleFactor: 1, reducedMotion: motion });
   await ctx.addInitScript(([lang, storage, setup]) => {
     try {
-      if (setup && localStorage.getItem('tnc.settings.v1') == null) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang, setup: 1 }));
+      if (setup && localStorage.getItem('tnc.settings.v1') == null) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 2, lang, setup: 1 }));
       for (const [k, v] of Object.entries(storage)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
     } catch {}
   }, [lang, storage, setup]);
@@ -198,7 +198,7 @@ async function layoutChecks(browser, tag) {
       } else {
         await page.screenshot({ path: join(SHOTS, `${tag}-${vp.width}x${vp.height}-${lang}.png`) });
         seen.push(['desktop', await text()]);
-        const inl = await page.evaluate(() => ['modes', 'b-start', 'b-stop', 'b-reset', 'b-mgt', 'b-new', 'mach-seg', 'b-insp', 'b-help', 'b-prof', 'b-gear'].filter((id) => { const e = document.getElementById(id); return !e || e.offsetParent === null; }));
+        const inl = await page.evaluate(() => ['modes', 'b-start', 'b-stop', 'b-reset', 'b-mgt', 'b-new', 'b-mach', 'b-insp', 'b-help', 'b-prof', 'b-gear'].filter((id) => { const e = document.getElementById(id); return !e || e.offsetParent === null; }));
         ok(inl.length === 0, `${label}: modes, run / pause / stop, New, machine, inspector, help, profile stay inline on wide screens; the gear sits at the bottom`, inl.join(','));
         const gearLow = await page.evaluate(() => { const g = document.getElementById('b-gear').getBoundingClientRect(), m = document.querySelector('.main').getBoundingClientRect(); return g.top >= m.bottom - 1 && g.bottom <= innerHeight + 1; });
         ok(gearLow, `${label}: the settings gear is below the workspace, on screen`);
@@ -226,7 +226,7 @@ async function phoneFlows(browser, tag) {
   ok((await active(page)) === 'hmore-x', `${L}: focus moves into the drawer`, await active(page));
   ok(await page.evaluate(() => document.querySelector('.main').inert && document.getElementById('dock').inert), `${L}: workspace and dock are inert behind the drawer`);
   ok(await page.getAttribute('#b-menu', 'aria-expanded') === 'true', `${L}: MENU aria-expanded=true`);
-  const inDrawer = await page.evaluate(() => ['b-new', 'mach-seg', 'b-help', 'b-prof', 'b-gear'].filter((id) => { const e = document.getElementById(id); const r = e.getBoundingClientRect(); return !(e.closest('#hmore') && r.width > 0 && r.right <= innerWidth + 1); }));
+  const inDrawer = await page.evaluate(() => ['b-new', 'b-mach', 'b-help', 'b-prof', 'b-gear'].filter((id) => { const e = document.getElementById(id); const r = e.getBoundingClientRect(); return !(e.closest('#hmore') && r.width > 0 && r.right <= innerWidth + 1); }));
   ok(inDrawer.length === 0, `${L}: new program (manual and AI), machine, help and lessons, profile and the settings gear are in the drawer`, inDrawer.join(','));
   ok(await page.evaluate(() => !document.getElementById('b-dev') && !/\bDEV\b/.test(document.getElementById('hmore').innerText)), `${L}: no DEV entry in the drawer`);
   for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
@@ -470,7 +470,7 @@ async function axeScan(browser, tag) {
     { name: 'desktop settings', vp: { width: 1440, height: 900, mobile: false }, run: async (p) => { await p.click('#b-gear'); await p.click('#set-t-look'); } },
     { name: 'desktop new dialog', vp: { width: 1440, height: 900, mobile: false }, run: async (p) => p.click('#b-new') },
     { name: 'desktop help drawer', vp: { width: 1440, height: 900, mobile: false }, run: async (p) => p.click('#b-help') },
-    { name: 'desktop 430 Steel, PRG EDIT', vp: { width: 1440, height: 900, mobile: false }, run: async (p) => { await p.click('#mach-seg [data-m="430"]'); await p.keyboard.press('1'); } },
+    { name: 'desktop 430 Steel, PRG EDIT', vp: { width: 1440, height: 900, mobile: false }, run: async (p) => { await chooseMachine(p, '430'); await p.keyboard.press('1'); } },
     { name: 'phone settings', vp: { width: 390, height: 844 }, run: async (p) => { await p.click('#b-menu'); await p.click('#b-gear'); } },
   ];
   for (const s of states) {
@@ -918,7 +918,7 @@ END PGM ${n} MM
 /* ---------- regressions (spec-driven): checks that wait for app fixes are named after the defect ---------- */
 /* a test-side probe, no app hook: a TNC_UI plugin (the documented plugin bus) remembers the tool group */
 const PROBE = () => { window.TNC_UI_PLUGINS = window.TNC_UI_PLUGINS || []; window.TNC_UI_PLUGINS.push((ui) => { ui.on('tool', (e) => { window.__qaTool = e.group; }); }); };
-/* NDC extent of the blank (BLK FORM box) and the drawn tool (cutter + holder) in the current camera; inside = within ±1 */
+/* NDC extent of the blank (BLK FORM box) and the drawn tool (the cutter, and the holder when it is shown) in the current camera; inside = within ±1 */
 const framing = (p) => p.evaluate(() => {
   const ui = TNC_UI, T = ui.THREE, st = ui.state.res.stock, cam = ui.camera;
   ui.scene.updateMatrixWorld(true); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -929,7 +929,8 @@ const framing = (p) => p.evaluate(() => {
     const r = (n) => Math.round(n * 100) / 100;
     return { inside: !behind && x0 >= -1 && x1 <= 1 && y0 >= -1 && y1 <= 1, ndc: [r(x0), r(x1), r(y0), r(y1)] }; };
   const blank = ext(new T.Box3(new T.Vector3(st.x0, st.y0, st.z0), new T.Vector3(st.x1, st.y1, st.z1)));
-  const tool = window.__qaTool ? ext(new T.Box3().setFromObject(window.__qaTool)) : { inside: false, ndc: 'tool not seen' };
+  const drawn = (o, b) => { if (!o.visible) return b; if (o.isMesh || o.isLine) b.union(new T.Box3().setFromObject(o)); else for (const c of o.children) drawn(c, b); return b; };   // a hidden holder is not in the picture
+  const tool = window.__qaTool ? ext(drawn(window.__qaTool, new T.Box3())) : { inside: false, ndc: 'tool not seen' };
   return { blank, tool };
 });
 async function regressionChecks(browser, tag) {
@@ -949,12 +950,17 @@ async function regressionChecks(browser, tag) {
     await page.waitForTimeout(400);
     f = await framing(page);
     ok(f.blank.inside && f.tool.inside, `${label}: 3-D VIEW (reset) frames tool and blank fully inside the canvas`, JSON.stringify(f));
+    // the holder shown: the view makes room for it too
+    await page.evaluate(() => { TNC_SETTINGS.set('holder', 'show'); TNC_UI.camera.position.multiplyScalar(0.3); const b = [...document.querySelectorAll('.sk[data-a="v3"]')].find((e) => e.offsetParent !== null); if (b) b.click(); });
+    await page.waitForTimeout(400); f = await framing(page);
+    ok(f.blank.inside && f.tool.inside, `${label}: with the holder shown, 3-D VIEW frames the tool, its holder and the blank`, JSON.stringify(f));
+    await page.evaluate(() => { TNC_SETTINGS.set('holder', 'hide'); }); await page.waitForTimeout(300);
     const geo = await page.evaluate(() => {
       const R = (e) => e.getBoundingClientRect(), gl = R(document.getElementById('gl'));
       const shown = (e) => { const r = R(e), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0; };
       const keys = [...document.querySelectorAll('.sk:not([hidden])')].filter(shown).map(R);
       const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const labels = [...document.querySelectorAll('.tnc-callouts > div')].filter(shown).map((e) => ({ t: e.textContent.slice(0, 20), r: R(e) }));
+      const labels = [...document.querySelectorAll('.tnc-callouts > div')].filter((e) => shown(e) && !/-99999/.test(e.style.transform)).map((e) => ({ t: e.textContent.slice(0, 20), r: R(e) }));
       const outside = labels.filter((l) => l.r.left < gl.left - 0.5 || l.r.right > gl.right + 0.5 || l.r.top < gl.top - 0.5 || l.r.bottom > gl.bottom + 0.5).map((l) => l.t);
       const onKeys = labels.filter((l) => keys.some((k) => hit(l.r, k))).map((l) => l.t);
       const d = R(document.getElementById('dro')), ix = Math.max(0, Math.min(d.right, gl.right) - Math.max(d.left, gl.left)), iy = Math.max(0, Math.min(d.bottom, gl.bottom) - Math.max(d.top, gl.top));
@@ -1017,6 +1023,8 @@ const HTML = (p) => p.evaluate(() => { const h = document.documentElement; retur
 /* what the engine made of the program on screen: must not move when only the presentation changes */
 const ENGINE = (p) => p.evaluate(() => { const s = TNC_UI.state; return JSON.stringify([s.machine, s.pgm, s.text.length, s.res.blocks.length, s.res.moves.length, s.res.errors.length, s.segs.length, +s.total.toFixed(6)]); });
 const shown = (p, sel) => p.evaluate((q) => { const e = document.querySelector(q); if (!e || getComputedStyle(e).visibility === 'hidden') return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }, sel);   // fixed boxes have no offsetParent
+/* Settings, Machine and tools: the 426 / 430 choice, then back to the page */
+const chooseMachine = async (p, m) => { await p.click('#b-mach'); await p.click(`#mach-seg [data-m="${m}"]`); await p.click('#m-set [data-close]'); await p.evaluate(() => document.activeElement?.blur()); };
 const pick = async (p, key, v) => { await p.click(`#set-body [data-set="${key}"] [data-v="${v}"]`); await p.waitForTimeout(120); };
 
 async function businessChecks(browser, tag) {
@@ -1034,13 +1042,15 @@ async function businessChecks(browser, tag) {
       any: [...document.querySelectorAll('.app button')].filter((b) => b.offsetParent !== null && /^(DEV|UTV)$/i.test(b.textContent.trim())).length }));
     ok(!dev.btn && !dev.bar && !dev.log && dev.any === 0, `${L}: no DEV control on screen by default`, JSON.stringify(dev));
     const bar = await page.evaluate(() => { const b = document.querySelector('.bar').getBoundingClientRect();
-      return ['modes', 'b-start', 'b-stop', 'b-reset', 'b-mgt', 'b-new', 'mach-seg', 'b-insp', 'b-help'].filter((id) => { const r = document.getElementById(id).getBoundingClientRect(); return !(r.width > 0 && r.top >= b.top && r.bottom <= b.bottom + 1); }); });
-    ok(bar.length === 0, `${L}: run / pause / stop, the modes, program access, New and the 426 / 430 switch are in the top bar`, bar.join(','));
+      return ['modes', 'b-start', 'b-stop', 'b-reset', 'b-mgt', 'b-new', 'b-mach', 'b-insp', 'b-help'].filter((id) => { const r = document.getElementById(id).getBoundingClientRect(); return !(r.width > 0 && r.top >= b.top && r.bottom <= b.bottom + 1); }); });
+    ok(bar.length === 0, `${L}: run / pause / stop, the modes, program access, New and the machine button are in the top bar`, bar.join(','));
     ok(await shown(page, '#b-tools') && await shown(page, '#b-save'), `${L}: tool table and Save .H are on screen`);
     await page.click('#b-mgt'); await page.waitForTimeout(150);
     ok(await page.evaluate(() => TNC_UI.state.mgt === true && !document.getElementById('mgt').hidden), `${L}: the Program control of the bar opens the programs on the control`);
     await page.click('#b-mgt');
-    ok(await page.evaluate(() => [...document.querySelectorAll('#mach-seg button')].map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')).join(' ')) === '426:true 430:false', `${L}: compact 426 / 430 switch, 426 selected`);
+    await page.click('#b-mach');
+    ok(await shown(page, '#m-set') && await page.evaluate(() => [...document.querySelectorAll('#mach-seg button')].map((b) => b.textContent + ':' + b.getAttribute('aria-checked')).join(' ')) === 'TNC 426:true TNC 430:false', `${L}: the machine button opens Settings on the TNC 426 / TNC 430 choice, 426 selected`, await page.textContent('#mach-seg'));
+    await page.click('#m-set [data-close]');
     ok(await page.evaluate(() => { const g = document.getElementById('b-gear').getBoundingClientRect(); return g.width > 0 && g.top > innerHeight - 60; }), `${L}: one gear at the bottom`);
     // the setup card: over the workspace, skippable, no key asked
     ok(await shown(page, '#setup') && await page.evaluate(() => !document.querySelector('.app').inert), `${L}: the first-run setup is a card over the usable workspace`);
@@ -1073,12 +1083,12 @@ async function businessChecks(browser, tag) {
     // inspector: explicit control, closing keeps its state, F toggles, the choice survives a reload
     await page.click('#b-insp');
     ok(await shown(page, '#ws-side') && await page.getAttribute('#b-insp', 'aria-pressed') === 'true', `${L}: the Inspector control opens the right pane`);
-    await page.click('#st-ref'); await page.selectOption('#ref-sel', 'cycles'); await page.waitForTimeout(100);
+    await page.click('#st-ref'); await page.click('#ref-pick [data-ref="tools"]'); await page.waitForTimeout(100);
     await page.click('#insp-x');
     ok(!(await shown(page, '#ws-side')), `${L}: the inspector's own close button closes it`);
     await page.locator('body').click({ position: { x: 900, y: 450 } }).catch(() => {});
     await page.keyboard.press('f'); await page.waitForTimeout(150);
-    ok(await shown(page, '#ws-side') && await page.evaluate(() => document.querySelector('#stabs [aria-selected="true"]').dataset.tab === 'ref' && document.getElementById('ref-sel').value === 'cycles'),
+    ok(await shown(page, '#ws-side') && await page.evaluate(() => document.querySelector('#stabs [aria-selected="true"]').dataset.tab === 'ref' && document.querySelector('#ref-pick [aria-checked="true"]').dataset.ref === 'tools'),
       `${L}: F opens it again with the same tab and page (state kept while closed)`);
     await page.reload(); await ready(page); await page.waitForTimeout(300);
     ok(await shown(page, '#ws-side'), `${L}: an opened inspector stays open after a reload`);
@@ -1087,20 +1097,20 @@ async function businessChecks(browser, tag) {
     await page.click('#b-gear');
     ok(await shown(page, '#m-set') && (await page.textContent('#m-set-t')) === 'Inställningar', `${L}: the gear opens Settings`);
     const tabs = await page.$$eval('#set-tabs [role=tab]', (b) => b.map((x) => x.textContent));
-    ok(tabs.join('|') === 'Allmänt|Utseende|Hjälp|Avancerat|Om', `${L}: Settings sections`, tabs.join('|'));
+    ok(tabs.join('|') === 'Allmänt|Utseende|Vy och effekter|Maskin och verktyg|Avancerat|Om', `${L}: Settings sections`, tabs.join('|'));
     await page.click('#set-t-adv');
     ok(await shown(page, '#set-dev') && /edition\s+core/.test(await page.textContent('#set-diag')) && /engine\s+tnc-core WebAssembly · loaded/.test(await page.textContent('#set-diag')), `${L}: Advanced holds the developer log and the diagnostics`, await page.textContent('#set-diag'));
     await page.click('#set-dev'); await page.waitForTimeout(150);
-    ok(await shown(page, '#m-dev') && (await page.textContent('#dev-pre')).length > 200, `${L}: Settings › Advanced opens the developer log (the DEV content)`);
+    ok(await shown(page, '#m-dev') && (await page.textContent('#dev-doc')).length > 200, `${L}: Settings › Advanced opens the developer log (the DEV content)`);
     await page.keyboard.press('Escape');
     // About
     await page.click('#b-gear'); await page.click('#set-t-about');
     const about = await page.evaluate(() => { const a = document.getElementById('about-gh'); return { text: a.textContent, href: a.getAttribute('href'), rel: a.rel, notice: document.getElementById('about-notice').textContent }; });
     ok(about.text === 'gigacook on GitHub' && about.href === 'https://github.com/gigacook' && /noopener/.test(about.rel), `${L}: About links "gigacook on GitHub"`, JSON.stringify(about));
     ok(/HEIDENHAIN/.test(about.notice) && /Inte knuten/.test(about.notice), `${L}: About carries the non-affiliation notice`, about.notice);
-    // help section: in-app help, shortcuts
-    await page.click('#set-t-help'); await page.click('#set-keys'); await page.waitForTimeout(150);
-    ok(await shown(page, '#m-help') && await page.evaluate(() => document.querySelector('#help-tabs [aria-selected="true"]').dataset.tab === 'keys' && document.querySelectorAll('#help-body .klist div').length > 15), `${L}: Settings › Help shows the shortcut list`);
+    // the shortcut list has one home: Help
+    await page.keyboard.press('Escape'); await page.click('#b-help'); await page.click('#help-tabs [data-tab="keys"]'); await page.waitForTimeout(150);
+    ok(await shown(page, '#m-help') && await page.evaluate(() => document.querySelector('#help-tabs [aria-selected="true"]').dataset.tab === 'keys' && document.querySelectorAll('#help-body .klist div').length > 15), `${L}: Help › Shortcuts shows the shortcut list`);
     await page.keyboard.press('Escape');
 
     // ---- languages
@@ -1142,9 +1152,9 @@ async function businessChecks(browser, tag) {
     ok(await ENGINE(page) === before.replace(/"edit"|"test"/, (m) => m), `${L}: language and skin never change the engine result`, before + ' / ' + await ENGINE(page));
     ok((await SETTINGS(page)).skin === '430' && await page.evaluate(() => TNC_UI.state.machine) === '426', `${L}: skin 430 with machine 426: the skin is independent of the machine`);
     // skin 'auto' follows the machine
-    await page.evaluate(() => TNC_SETTINGS.set('skin', 'auto')); await page.click('#mach-seg [data-m="430"]'); await page.waitForTimeout(300);
+    await page.evaluate(() => TNC_SETTINGS.set('skin', 'auto')); await chooseMachine(page, '430'); await page.waitForTimeout(300);
     ok((await HTML(page)).skin === '430' && await page.evaluate(() => TNC_UI.state.machine) === '430' && (await page.textContent('.ttl')) === 'TNC 430', `${L}: "follow machine": selecting 430 shows the 430 skin`);
-    await page.click('#mach-seg [data-m="426"]'); await page.waitForTimeout(300);
+    await chooseMachine(page, '426'); await page.waitForTimeout(300);
     ok((await HTML(page)).skin === '426', `${L}: …and 426 shows the 426 skin`);
 
     // ---- environments: scene and frame, independent of the skin
@@ -1162,9 +1172,9 @@ async function businessChecks(browser, tag) {
 
     // ---- quality, motion, sound; everything persists
     await page.click('#b-gear'); await page.click('#set-t-look'); await pick(page, 'quality', 'low'); await pick(page, 'skin', '430');
-    await page.click('#set-t-general'); await pick(page, 'motion', 'full'); await pick(page, 'sound', 'false'); await pick(page, 'tips', 'false');
+    await page.click('#set-t-general'); await pick(page, 'motion', 'full'); await page.click('#set-body [data-switch="sound"]'); await page.click('#set-body [data-switch="tips"]');
     await page.keyboard.press('Escape');
-    const want = { v: 1, lang: 'en', skin: '430', env: 'workshop-night', quality: 'low', motion: 'full', sound: false, setup: 1, tips: false };
+    const want = { v: 2, lang: 'en', skin: '430', env: 'workshop-night', quality: 'low', motion: 'full', sound: false, setup: 1, tips: false };
     const got = await SETTINGS(page);
     ok(Object.keys(want).every((k) => got[k] === want[k]), `${L}: every setting is stored in localStorage tnc.settings.v1`, JSON.stringify(got));
     ok(await page.evaluate(() => TNC_UI.state.sound === false && TNC_UI.renderer.getPixelRatio() === 1), `${L}: sound off and low graphics are applied`);
@@ -1180,7 +1190,7 @@ async function businessChecks(browser, tag) {
     ok(h3.lang === 'sv' && h3.skin === '426' && h3.env === 'cold-steel' && h3.quality === 'high', `${L}: malformed stored settings fall back to the defaults`, JSON.stringify(h3));
     // help reset
     await page.evaluate(() => localStorage.setItem('tnc.lessons.v1', '{"learn:0":1}'));
-    await page.click('#b-gear'); await page.click('#set-t-help'); await page.click('#set-reset'); await page.waitForTimeout(150);
+    await page.click('#b-gear'); await page.click('#set-t-adv'); await page.click('#set-reset'); await page.waitForTimeout(150);
     ok((await SETTINGS(page)).setup === 0 && await page.evaluate(() => localStorage.getItem('tnc.lessons.v1')) === null, `${L}: help reset brings the introduction back and clears finished lessons`);
     await page.keyboard.press('Escape');
     ok(errors.length === 0, `${L}: no page errors (settings)`, errors.slice(0, 3).join(' | '));
@@ -1224,7 +1234,7 @@ async function businessChecks(browser, tag) {
     await page.keyboard.press('Escape'); await page.waitForTimeout(100);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('h'); await page.waitForTimeout(150); await page.click('#help-tabs [data-tab="ai"]'); await page.waitForTimeout(100);
-    ok(await shown(page, '#m-help') && /New program › AI/.test(await page.textContent('#help-body')) && /stored on the server, never in this browser/.test(await page.textContent('#help-body')) && await page.evaluate(() => !document.querySelector('#help-body input, #help-body button')), `${L}: Help › AI says where AI lives and that the key is on the server; no key field`, await page.textContent('#help-body'));
+    ok(await shown(page, '#m-help') && /New program › AI/.test(await page.textContent('#help-body')) && /kept on the server, never in this browser/.test(await page.textContent('#help-body')) && await page.evaluate(() => !document.querySelector('#help-body input') && [...document.querySelectorAll('#help-body button')].map((b) => b.id).join() === 'help-ai-go'), `${L}: Help › AI says where AI lives and that the key is on the server; one button there, no key field`, await page.textContent('#help-body'));
     await page.keyboard.press('Escape');
     await page.locator('body').click({ position: { x: 900, y: 450 } }).catch(() => {});
     await page.keyboard.press('n'); await page.waitForTimeout(150);
@@ -1290,43 +1300,43 @@ async function businessChecks(browser, tag) {
   }
 }
 
-/* ---------- controls that plugins add to the Effects and view menu: stock material, click to pick, axis vectors ---------- */
+/* ---------- controls that plugins add to Settings: stock material (Machine and tools), click to pick, axis vectors (View and effects) ---------- */
 async function reachChecks(browser, tag) {
   const L = `[${tag}] reach`;
   const { ctx, page, errors } = await simPage(browser, { width: 1440, height: 900, mobile: false });
-  const open = () => page.evaluate(() => { document.getElementById('fxmenu').open = true; });
-  await open();
-  const there = await page.evaluate(() => ['mat-sel', 'b-pick', 'b-vec'].filter((id) => { const e = document.getElementById(id); return !(e && e.closest('#fxmenu') && e.getBoundingClientRect().width > 0); }));
-  ok(there.length === 0, `${L}: the material picker and the pick / axis-vector toggles are in the Effects and view menu`, there.join(','));
+  const open = (tab) => page.evaluate((t) => { document.getElementById('b-gear').click(); document.getElementById('set-t-' + t).click(); }, tab), shut = () => page.evaluate(() => { document.querySelector('#m-set [data-close]').click(); document.activeElement?.blur(); });
+  const there = [];
+  for (const [tab, ids] of [['mach', ['mat-sel']], ['view', ['b-pick', 'b-vec']]]) { await open(tab); there.push(...await page.evaluate((ids) => ids.filter((id) => { const e = document.getElementById(id); return !(e && e.closest('#m-set') && e.getBoundingClientRect().width > 0); }), ids)); await shut(); }
+  ok(there.length === 0, `${L}: the material picker and the pick / axis-vector switches are in Settings`, there.join(','));
   // material: changes the stock's material and is kept
   const mat = () => page.evaluate(() => { const s = TNC_UI.scene; let m = null; const chips = s.getObjectByName('TNC_CHIPS'); s.traverse((o) => { if (!m && o.isMesh && o.material && o.material.vertexColors && o.geometry.index && !(chips && o.parent === chips)) m = o.material; });   // the stock, not chips.js's spark streaks
     return { id: TNC_MATERIALS.current.id, sel: document.getElementById('mat-sel').value, color: m ? m.color.getHexString() : null, metal: m ? m.metalness : null, rough: m ? m.roughness : null, n: document.getElementById('mat-sel').options.length }; });
   const m0 = await mat();
-  await page.selectOption('#mat-sel', 'brass'); await page.waitForTimeout(200);
+  await open('mach'); await page.selectOption('#mat-sel', 'brass'); await shut(); await page.waitForTimeout(200);
   const m1 = await mat();
   ok(m0.n === 10 && m1.id === 'brass' && m1.sel === 'brass' && m1.color === 'cfa257' && m1.color !== m0.color && m1.metal === 0.85 && m1.rough === 0.3, `${L}: choosing Brass changes the stock material (colour, metalness, roughness)`, JSON.stringify([m0, m1]));
   // toggles: state changes, is stored, and does what it says
-  const viz = () => page.evaluate(() => ({ pick: document.getElementById('b-pick').dataset.on, vec: document.getElementById('b-vec').dataset.on, ap: document.getElementById('b-pick').getAttribute('aria-pressed'), av: document.getElementById('b-vec').getAttribute('aria-pressed'),
+  const viz = () => page.evaluate(() => ({ ap: document.getElementById('b-pick').getAttribute('aria-checked'), av: document.getElementById('b-vec').getAttribute('aria-checked'),
     ls: JSON.parse(localStorage.getItem('tnc.viz') || 'null'), labels: [...document.querySelectorAll('#gfx .vlab')].filter((e) => !e.hidden && !e.classList.contains('pick')).length }));
   await page.keyboard.press('2'); await page.evaluate(() => { document.getElementById('scrub').value = 300; document.getElementById('scrub').dispatchEvent(new Event('input')); }); await page.waitForTimeout(400);
   const v0 = await viz();
-  ok(v0.pick === '1' && v0.vec === '1' && v0.ap === 'true' && v0.av === 'true' && v0.labels > 0, `${L}: both toggles start on; the axis vectors are drawn`, JSON.stringify(v0));
-  await page.click('#b-vec'); await page.waitForTimeout(300);
+  ok(v0.ap === 'true' && v0.av === 'true' && v0.labels > 0, `${L}: both toggles start on; the axis vectors are drawn`, JSON.stringify(v0));
+  await open('view'); await page.click('#b-vec'); await shut(); await page.waitForTimeout(300);
   const v1 = await viz();
-  ok(v1.vec === '0' && v1.av === 'false' && v1.ls && v1.ls.vectors === false && v1.ls.pick === true && v1.labels === 0, `${L}: Axis vectors off: state, stored key tnc.viz and the vectors themselves`, JSON.stringify(v1));
+  ok(v1.av === 'false' && v1.ls && v1.ls.vectors === false && v1.ls.pick === true && v1.labels === 0, `${L}: Axis vectors off: state, stored key tnc.viz and the vectors themselves`, JSON.stringify(v1));
   const g = await box(page, '#gl');
   await page.mouse.click(g.x + g.width * 0.55, g.y + g.height * 0.6); await page.waitForTimeout(250);
   ok(await page.evaluate(() => [...document.querySelectorAll('#gfx .vlab.pick')].some((e) => !e.hidden && /X .*Y .*Z /.test(e.textContent))), `${L}: with Click to pick on, a click in the 3-D view shows the point's coordinates`);
-  await page.click('#b-pick'); await page.waitForTimeout(200);
+  await open('view'); await page.click('#b-pick'); await shut(); await page.waitForTimeout(200);
   const v2 = await viz();
-  ok(v2.pick === '0' && v2.ap === 'false' && v2.ls.pick === false && await page.evaluate(() => [...document.querySelectorAll('#gfx .vlab.pick')].every((e) => e.hidden)), `${L}: Click to pick off: state, stored key, and the marker is gone`, JSON.stringify(v2));
+  ok(v2.ap === 'false' && v2.ls.pick === false && await page.evaluate(() => [...document.querySelectorAll('#gfx .vlab.pick')].every((e) => e.hidden)), `${L}: Click to pick off: state, stored key, and the marker is gone`, JSON.stringify(v2));
   await page.mouse.click(g.x + g.width * 0.5, g.y + g.height * 0.55); await page.waitForTimeout(200);
   ok(await page.evaluate(() => [...document.querySelectorAll('#gfx .vlab.pick')].every((e) => e.hidden)), `${L}: with it off a click picks nothing`);
-  await page.reload(); await ready(page); await page.waitForTimeout(400); await open();
+  await page.reload(); await ready(page); await page.waitForTimeout(400);
   const v3 = await viz(), m3 = await mat();
-  ok(v3.pick === '0' && v3.vec === '0' && v3.ap === 'false' && v3.av === 'false', `${L}: both toggles keep their state after a reload`, JSON.stringify(v3));
+  ok(v3.ap === 'false' && v3.av === 'false', `${L}: both toggles keep their state after a reload`, JSON.stringify(v3));
   ok(m3.id === 'brass' && m3.sel === 'brass' && m3.color === 'cfa257', `${L}: the material is kept after a reload`, JSON.stringify(m3));
-  await page.click('#b-vec'); await page.click('#b-pick'); await page.selectOption('#mat-sel', 'aluminium');
+  await open('view'); await page.click('#b-vec'); await page.click('#b-pick'); await page.click('#set-t-mach'); await page.selectOption('#mat-sel', 'aluminium'); await shut();
   // every element a script looks up by id exists (no control anchored on a missing element)
   const orphans = await page.evaluate(() => { const src = [...document.querySelectorAll('script')].map((s) => s.textContent).filter((t) => /TNC_UI_PLUGINS|TNC_UI\b/.test(t) && t.length < 400000).join('\n');
     const ids = new Set([...src.matchAll(/getElementById\('([\w-]+)'\)/g)].map((m) => m[1]));
@@ -1392,7 +1402,7 @@ async function serbianChecks(browser, tag) {
   {
     const { ctx, page, errors } = await simPage(browser, { width: 390, height: 844, lang: 'sr' });
     const clipped = () => page.evaluate(() => [...document.querySelectorAll('.bar button, .mtabs button, .dock .sk, .hmore button, .col .ch button, .stabs button, #m-set button, .mode')].filter((e) => e.offsetParent !== null && !e.hidden && getComputedStyle(e).visibility !== 'hidden')   // not the closed drawer's controls
-      .filter((e) => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 2 || r.right > innerWidth + 1 || r.left < -1; }).map((e) => (e.id || e.textContent.trim().slice(0, 16))));
+      .filter((e) => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 2 || !e.matches('.modal [role=tablist] button[aria-selected="false"]') && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => (e.id || e.textContent.trim().slice(0, 16))));   // a dialog's tabs are one row that scrolls; the chosen one is in sight
     for (const p of ['pgm', 'gfx', 'side']) { await page.click(`#mt-${p}`); const o = await overflow(page), c = await clipped();
       ok(o.sw <= o.cw && c.length === 0, `${L}: 390 × 844 workspace ${p}: no sideways scroll, no clipped or cut-off control`, `${o.sw}/${o.cw} ${c.join(',')}`); }
     await page.click('#mt-gfx'); await page.screenshot({ path: join(SHOTS, `${tag}-business-sr-390.png`) });
@@ -1401,7 +1411,7 @@ async function serbianChecks(browser, tag) {
     await page.click('#b-menu'); await page.waitForTimeout(250);
     let c = await clipped(); ok(c.length === 0 && (await overflow(page)).sw <= 390, `${L}: 390 × 844 the drawer fits`, c.join(','));
     await page.click('#b-gear'); await page.waitForTimeout(250);
-    for (const t of ['general', 'look', 'help', 'adv', 'about']) { await page.click('#set-t-' + t); await page.waitForTimeout(80); c = await clipped(); const o = await overflow(page);
+    for (const t of ['general', 'look', 'view', 'mach', 'adv', 'about']) { await page.click('#set-t-' + t); await page.waitForTimeout(80); c = await clipped(); const o = await overflow(page);
       const wide = await page.evaluate(() => { const b = document.getElementById('set-body'); return b.scrollWidth > b.clientWidth + 1; });
       ok(c.length === 0 && o.sw <= o.cw && !wide, `${L}: 390 × 844 Settings › ${t} fits`, `${c.join(',')} wide=${wide}`); }
     await page.keyboard.press('Escape');
@@ -1416,7 +1426,7 @@ async function polarFlow(browser, tag) {
   const L = `[${tag}] polar`;
   const out = mkdtempSync(join(tmpdir(), 'tnc-ui-polar-'));
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-  await ctx.addInitScript(() => { try { if (localStorage.getItem('tnc.settings.v1') == null) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 1, lang: 'sv', setup: 1 })); } catch {} });
+  await ctx.addInitScript(() => { try { if (localStorage.getItem('tnc.settings.v1') == null) localStorage.setItem('tnc.settings.v1', JSON.stringify({ v: 2, lang: 'sv', setup: 1 })); } catch {} });
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
@@ -1432,7 +1442,7 @@ async function polarFlow(browser, tag) {
     await p.goto(SIM_URL); await ready(p); await p.waitForTimeout(600);
     for (const machine of ['426', '430']) {
       const M = `${L} ${machine}`, name = 'POLAR' + machine;
-      await p.click(`#mach-seg [data-m="${machine}"]`); await p.waitForTimeout(300);
+      await chooseMachine(p, machine); await p.waitForTimeout(300);
       /* create: New › Manual, then block by block */
       await newDialog(p, 'scratch'); await p.fill('#ns-name', name); await p.click('#ns-go'); await p.waitForTimeout(300);
       const typed = ['BLK FORM 0.1 Z X-100 Y-100 Z-20', 'BLK FORM 0.2 X+100 Y+100 Z+0', 'TOOL CALL 4 Z S2000', 'L Z+50 R0 FMAX M3', 'CC X+0 Y+0'];
@@ -1584,7 +1594,7 @@ async function zoneChecks(browser, tag) {
     await r.page.evaluate(() => document.getElementById('zcard').scrollIntoView());
     const o = await overflow(r.page);
     ok(o.sw <= o.cw && await r.page.evaluate(() => { const c = document.getElementById('zcard').getBoundingClientRect(); return c.width > 300 && c.right <= innerWidth; }), `${L}: 390 px: the card fits, no sideways scroll`, JSON.stringify(o));
-    await r.page.click('#z-data summary'); await r.page.fill('#z-kw', '7,5'); await r.page.press('#z-kw', 'Tab');
+    await r.page.click('#z-open'); await r.page.fill('#z-kw', '7,5'); await r.page.press('#z-kw', 'Tab');
     ok(await r.page.evaluate(() => JSON.parse(localStorage.getItem('tnc.zones.v1')).spindle['426'].power === 7.5), `${L}: a typed spindle power (decimal comma) is kept`);
     await r.ctx.close();
   } catch (e) { ok(false, `${L} crashed`, String(e.stack || e).split('\n').slice(0, 3).join(' | ')); }

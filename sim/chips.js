@@ -519,7 +519,7 @@ var TNC_CHIPS = (function () {
       if (!rm && seg && seg.spindle) spin += dt * Math.sign(seg.spindle) * -Math.min(Math.abs(seg.spindle) / 60, 9) * TAU * 0.25;
       let cutting = on && st.running && st.cutting && st.pos && seg && seg.spindle;
       let c = cutting ? current(seg) : null;
-      let mul = Math.min(Math.pow(Math.max(1, +S.speed || 1), 0.45), 5);
+      let mul = Math.min(Math.pow(Math.max(1, +S.speed || 1), 0.45), 5) * (ui.density ? ui.density() : 1);
       api.state = { cutting: !!cutting, shape: c ? c.shape : (cur ? cur.shape : null), sparks: spN, strings: liveStr.length, wrap: wrap.turns, bue: bue.grow,
         counts: SHAPES.reduce(function (o, s) { o[s] = pools[s].n + (s === 'c' ? pools.c9.n : 0); return o; }, {}), haze: hzN, reduced: rm, line: lastLine };
 
@@ -528,7 +528,7 @@ var TNC_CHIPS = (function () {
         acc.chip += dt * c.rate * mul;
         while (acc.chip >= 1) { acc.chip -= 1; if (c.shape !== 'smear') spawnChip(c, stp, rm); }   /* smear: nothing flies, smearTick lays the patches */
         if (c.sparks > 0 && !rm && S.fx !== false) { acc.spark += dt * c.sparks * mul; while (acc.spark >= 1) { acc.spark -= 1; spawnSpark(c, stp); } }
-        if (c.haze > 0) { acc.haze += dt * c.haze * (rm ? 0.3 : 1); while (acc.haze >= 1) { acc.haze -= 1; spawnHaze(rm); } }
+        if (c.haze > 0) { acc.haze += dt * c.haze * (rm ? 0.3 : 1) * (ui.density ? ui.density() : 1); while (acc.haze >= 1) { acc.haze -= 1; spawnHaze(rm); } }
         if (c.shape === 'ribbon') ribbonTick(c, dt, rm); else endStrings();
         if (c.shape === 'smear') smearTick(c, dt, rm); else bue.group.visible = bue.grow > 0;
         let K = c.spark ? SPK[c.spark] : null, target = K ? clamp(c.sparks / 200, 0.15, 1.3) * (K.beam || 1) : 0;
@@ -536,7 +536,7 @@ var TNC_CHIPS = (function () {
         beamLevel += (target - beamLevel) * Math.min(1, dt * 8);
       } else { acc.chip = acc.spark = acc.haze = 0; endStrings(); beamLevel += (0 - beamLevel) * Math.min(1, dt * 10); }
       beam.position.set(tool.x, tool.y, tool.z + 6);
-      beam.intensity = beamLevel * LK * 9 * (rm ? 1 : rnd(0.8, 1.1));
+      beam.intensity = beamLevel * LK * 9 * (ui.density ? Math.sqrt(ui.density()) : 1) * (rm ? 1 : rnd(0.8, 1.1));
       if (wrap.mesh) { wrap.mesh.position.set(tool.x, tool.y, tool.z); wrap.mesh.rotation.z = spin; }
       bue.group.position.set(tool.x, tool.y, tool.z); bue.group.rotation.z = spin;
 

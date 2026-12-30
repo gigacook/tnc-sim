@@ -140,14 +140,15 @@ if (section('vice')) {
   console.log('\nVice: Auto, On, Off');
   const { ctx, page, errors } = await sim();
   await upload(page, 'shop-tools.t'); await upload(page, 'HEXKEY24.H'); await frames(page); const start = await view(page);
-  await page.evaluate(() => { for (let e = document.getElementById('vicebox'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; });
-  const group = () => page.evaluate(() => { const g = document.querySelector('#vicebox [role=radiogroup]'); return { name: document.getElementById(g.getAttribute('aria-labelledby')).textContent,
+  const settings = () => page.evaluate(() => { document.getElementById('b-gear').click(); document.getElementById('set-t-mach').click(); }), shut = () => page.evaluate(() => { document.querySelector('#m-set [data-close]').click(); document.activeElement?.blur(); });
+  await settings();
+  const group = () => page.evaluate(() => { const g = document.querySelector('#set-body [data-set=vice]'); return { name: g.getAttribute('aria-label'),
     on: [...g.querySelectorAll('[role=radio]')].map((b) => b.textContent.trim() + (b.getAttribute('aria-checked') === 'true' ? '*' : '')).join(' '), focus: g.contains(document.activeElement),
-    stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).vice, toast: document.getElementById('toast').textContent }; });
+    stored: JSON.parse(localStorage.getItem('tnc.settings.v1')).vice }; });
   let g = await group(); ok(g.name === 'Vice' && /Auto\*/.test(g.on), 'a labelled radio group, Auto chosen', JSON.stringify(g));
-  await page.focus('#vicebox [aria-checked=true]'); await page.keyboard.press('ArrowRight'); await frames(page); g = await group();
-  ok(/On\*/.test(g.on) && g.focus && g.stored === 'on' && /VICE: ON/i.test(g.toast), 'arrow right: On, focus kept, stored, said', JSON.stringify(g));
-  await page.evaluate(() => document.activeElement.blur());
+  await page.focus('#set-body [data-set=vice] [aria-checked=true]'); await page.keyboard.press('ArrowRight'); await frames(page); g = await group();
+  ok(/On\*/.test(g.on) && g.focus && g.stored === 'on', 'arrow right: On, focus kept on the checked choice, stored', JSON.stringify(g));
+  await shut();
   await page.keyboard.press('4'); await page.keyboard.press('9'); await page.keyboard.press('Space'); await page.waitForTimeout(300); let v = await view(page);
   ok(/CRASH/.test(v.state) && v.alarm && v.crash.some((c) => /^VICE_/.test(c)) && v.cur[0] > 0, 'On: the contour round the part crashes into the jaws, with its block highlighted', JSON.stringify(v));
   await atStart(page, start, 'after a crash');
@@ -155,7 +156,7 @@ if (section('vice')) {
   let hits = 0, k = 0; for (let i = 0; i < 90 && k < 40; i++) { await page.keyboard.press('Space'); v = await view(page); if (/CRASH/.test(v.state)) hits++; else { if (Math.abs(v.t - P[k].t) > 1e-3) break; k++; } }
   ok(hits > 0 && k === 40, `SINGLE-BLOCK goes on after a crash: NC START runs the rest of the block, then the next (${hits} crashes in 40 blocks)`, JSON.stringify({ hits, k, t: v.t, state: v.state }));
   await atStart(page, start, 'after a crash in SINGLE-BLOCK');
-  await page.focus('#vicebox [aria-checked=true]'); await page.keyboard.press('ArrowRight'); await frames(page); v = await view(page); g = await group();
+  await settings(); await page.focus('#set-body [data-set=vice] [aria-checked=true]'); await page.keyboard.press('ArrowRight'); await frames(page); v = await view(page); g = await group(); await shut();
   ok(/Off\*/.test(g.on) && !v.crash.length && !v.notes.includes('VICE_AUTO'), 'Off: no vice, no vice check, no note', JSON.stringify(g));
   await page.reload({ timeout: 120000 }); await until(page, () => document.querySelectorAll('#plist .blk').length > 5); g = await group();
   ok(/Off\*/.test(g.on), 'the choice is kept over a reload', g.on);

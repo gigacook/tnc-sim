@@ -97,17 +97,12 @@ var TNC_MATERIALS = (function () {
         ui.say('MATERIAL: ' + p.label.toUpperCase());
       };
 
-      /* ---- small picker in the Effects and view menu (the shell's #fx-slot marks the place) ---- */
-      var host;
+      /* ---- the picker: Settings > Machine and tools (the shell's #mat-slot) ---- */
       try {
-        host = document.getElementById('fx-slot');
-        if (host && host.parentNode && !document.getElementById('mat-sel')) {
-          var sel = document.createElement('select');
-          sel.id = 'mat-sel';
-          sel.className = 'tb fx';
-          sel.dataset.aria = 'Stock material';   // ui.js keeps the name in the interface language
-          sel.setAttribute('aria-label', window.TNC_I18N ? TNC_I18N.x('Stock material') : 'Stock material');
-          sel.style.cssText = 'font:inherit;letter-spacing:.06em;padding:0 8px;min-width:0;appearance:auto;-webkit-appearance:menu;cursor:pointer;';
+        let host = document.getElementById('mat-slot');
+        if (host && !document.getElementById('mat-sel')) {
+          host.innerHTML = TNC_PARTS.row('set.mat', ['set.mat.d', 'tier.mat!free'], '<select id="mat-sel"></select>', { for: 'mat-sel' });
+          let sel = document.getElementById('mat-sel');
           PRESETS.forEach(function (p) {
             var o = document.createElement('option');
             o.value = p.id; o.textContent = p.label;
@@ -115,10 +110,8 @@ var TNC_MATERIALS = (function () {
             sel.appendChild(o);
           });
           sel.addEventListener('change', function () { api.select(sel.value); });
-          host.parentNode.insertBefore(sel, host.nextSibling);
           let mark = function () {          /* free: the paid materials stay in the list, disabled, with the word that says why */
             [].forEach.call(sel.options, function (o) { var p = byId(o.value), lock = !api.allowed(o.value); o.disabled = lock; o.textContent = p.label + (lock ? ' · ' + TT('tier.paid') : ''); });
-            sel.title = window.TNC_TIER && !TNC_TIER.paid() ? TT('tier.mat') : '';
             if (!api.allowed(preset.id)) api.select(DEFAULT_ID);
           };
           mark();

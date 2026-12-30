@@ -99,7 +99,7 @@ for (const [W, H] of [[1440, 900], [390, 844]]) {
     for (const x of [st.x0, st.x1]) for (const y of [st.y0, st.y1]) for (const z of [st.z0, st.z1]) worst = Math.max(worst, c.position.distanceTo(new U.THREE.Vector3(x, y, z)));
     return { far: c.far, worst }; });
   ok(far.far > far.worst, 'zoomed out 4x: the far plane is past the farthest blank corner', `far ${Math.round(far.far)}, corner ${Math.round(far.worst)}`);
-  ok(await drawn(page) > 0, 'zoomed out 4x: the tool is still drawn');
+  ok(await drawn(page, 'show') > 0, 'zoomed out 4x: the tool in its holder is still drawn');      // the 8 mm cutter alone is under a pixel wide there on a phone
   ok(!errors.length, 'no page errors', errors.join(' | '));
   await ctx.close();
 }
