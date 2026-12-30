@@ -1,7 +1,11 @@
 // The arithmetic of scripts/perf that needs no browser: node --test tests/perf/tool.test.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { restoring } from '../../scripts/perf/dev.mjs';
 import { hot, tree } from '../../scripts/perf/flame.mjs';
 import { budgetOf, quantile, summary, under, verdict, wild } from '../../scripts/perf/stats.mjs';
 
@@ -55,4 +59,16 @@ test('flame: times add up, idle is left out, only the marked stretch counts', ()
   assert.deepEqual(h.self.map((x) => [x.fn, x.ms]), [['cut', 2], ['tick', 1]]);
   assert.deepEqual(h.under.map((x) => [x.fn, x.ms]), [['tick', 3], ['cut', 2]]);
   assert.equal(tree({ ...p, part: [1500, 2500] }).total, 1);
+});
+
+test('restoring: puts back a generated file, never a source file that somebody edited meanwhile', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tnc-perf-test-')), at = (f) => join(dir, f), git = (...a) => assert.equal(spawnSync('git', ['-c', 'core.autocrlf=false', '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir }).status, 0);
+  try {
+    mkdirSync(at('docs/sim'), { recursive: true }); mkdirSync(at('sim')); git('init', '-q');
+    for (const f of ['docs/sim/index.html', 'docs/index.html', 'sim/ui.js']) writeFileSync(at(f), 'old\n');
+    git('add', '.'); git('commit', '-q', '--no-verify', '-m', 'start');
+    writeFileSync(at('docs/index.html'), 'built before\n');
+    await restoring(() => { for (const f of ['docs/sim/index.html', 'sim/ui.js']) writeFileSync(at(f), 'new\n'); }, dir);
+    assert.deepEqual(['docs/sim/index.html', 'docs/index.html', 'sim/ui.js'].map((f) => readFileSync(at(f), 'utf8').trim()), ['old', 'built before', 'new']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

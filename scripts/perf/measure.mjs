@@ -180,8 +180,8 @@ async function main() {
   else { await go('gpu', 1, false); if (!suites || suites.some((s) => ['load', 'op', 'steady'].includes(s))) { await go('gpu', 4, true); await go('soft', 1, true); } }
   const plain = { runs, want, corpus: opt.quick ? 0 : Math.max(1, +opt.corpus || 40), wantAny: (l) => l.some(want), note: (s) => notes.push(s), tick() {}, cpu: 1 };
   if (suiteOn('engine')) await safe('engine', () => engine.run({ ...plain, add: (x) => add('node', x) }));
-  if (suiteOn('web')) await safe('web', async () => { const b = await launch('gpu'); await web.run({ ...plain, mode: 'gpu', add: (x) => add(x.group === 'web' ? 'gpu' : 'build', x) }, b); await b.close(); });
-  if (suiteOn('dev')) await safe('dev', () => dev.run({ ...plain, add: (x) => add('build', x) }));
+  if (suiteOn('web')) await safe('web', () => dev.restoring(async () => { const b = await launch('gpu'); await web.run({ ...plain, mode: 'gpu', add: (x) => add(x.group === 'web' ? 'gpu' : 'build', x) }, b); await b.close(); }));
+  if (suiteOn('dev')) await safe('dev', () => dev.restoring(() => dev.run({ ...plain, add: (x) => add('build', x) })));
   if (!items.length) { console.error('nothing measured' + (only ? `: no item is called ${opt.only} (--list shows them)` : '') + (notes.length ? '\n' + notes.join('\n') : '')); process.exitCode = 1; return; }
 
   /* the load and the running frame have one flame graph for all their numbers */

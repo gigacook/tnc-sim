@@ -5,19 +5,22 @@ import { chrome, ROOT } from './browser.mjs';
 
 const PY = process.platform === 'win32' ? 'python' : 'python3';
 const JOBS = [['dev.build', 'python build.py', PY, ['build.py']],
-  ...['manual', 'post', 'part', 'polar', 'showcase', 'bridge', 'chips', 'coolant', 'i18n', 'jobs'].map((n) => ['dev.test.' + n, `node tests/${n}.js`, process.execPath, [`tests/${n}.js`]]),
+  ...['manual', 'post', 'part', 'polar', 'showcase', 'chips', 'coolant', 'i18n', 'jobs'].map((n) => ['dev.test.' + n, `node tests/${n}.js`, process.execPath, [`tests/${n}.js`]]),
   ['dev.test.frozen', 'node tests/frozen.mjs', process.execPath, ['tests/frozen.mjs']], ['dev.test.ai-loop', 'node tests/ai/loop.js', process.execPath, ['tests/ai/loop.js']],
   ['dev.test.learn', 'node --test calc, learn', process.execPath, ['--test', 'tests/calc.test.mjs', 'tests/learn.test.mjs']], ['dev.test.play', 'node --test tests/play', process.execPath, ['--test', 'tests/play/index.ts']]];
 export const list = () => JOBS.map(([id, name]) => ({ id, name }));
 
-/* some of these write tracked files (the built page, the showcase report): what was unchanged before is put back afterwards */
-const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout;
-const changed = () => git('diff', '--name-only').split('\n').filter(Boolean);
-
-export function run(t) {
-  const before = new Set(changed()), env = { ...process.env, PW_CHROMIUM: chrome() || '' };
-  try { all(t, env); } finally { const mine = changed().filter((f) => !before.has(f)); if (mine.length) git('checkout', '--', ...mine); }
+/* These write tracked files that are generated. Only those are put back, and only when they were unchanged before: a source
+   file that somebody edits while this runs is never touched. */
+const GENERATED = ['index.html', 'docs/index.html', 'docs/sim', 'docs/shop', 'sim/engine/tnc_core.wasm', 'docs/sitemap.xml', 'docs/kit/*.js', 'artifacts', 'examples/showcase/manifest.json'];
+/** runs `work`, then puts back the generated files it changed */
+export async function restoring(work, cwd = ROOT) {
+  const git = (...a) => spawnSync('git', a, { cwd, encoding: 'utf8' }).stdout || '', changed = () => git('diff', '--name-only', '--', ...GENERATED).split('\n').filter(Boolean);
+  const before = new Set(changed());
+  try { return await work(); } finally { const mine = changed().filter((f) => !before.has(f)); if (mine.length) git('checkout', '--', ...mine); }
 }
+
+export const run = (t) => all(t, { ...process.env, PW_CHROMIUM: chrome() || '' });
 function all(t, env) {
   for (const [id, name, cmd, args] of JOBS) {
     if (!t.want(id)) continue;

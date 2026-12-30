@@ -76,7 +76,7 @@
       if (changed || !m.settled || (until && !m.was && ready)) { m.settled = f.end; m.workAt = m.work; still = 0; if (changed) m.last = what; }
       else still++;
       m.was = ready;
-      if (o.first ? ready : ready && still >= 3 && f.end - m.settled > quiet) {
+      if (o.first ? ready : ready && still >= (f.end - f.start > 100 ? 1 : 3) && f.end - m.settled > quiet) {   // slow frames (software WebGL): one still frame is enough
         op = null; watch.disconnect();
         later(() => { const e = P.shown.find((x) => Math.abs(x.t - m.t0) < 1);
           done({ from: m.t0, to: m.settled, ms: m.settled - m.t0, first: m.first - m.t0, handler: m.handler - m.in, work: m.workAt, shown: e ? e.d : null, last: m.last || '', frames: m.frames }); }, 0);
