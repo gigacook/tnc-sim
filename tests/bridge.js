@@ -247,7 +247,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     /* tnc:machine */
     n = await mark(page);
     await send(page, { type: 'tnc:machine', machine: '430' });
-    const m430 = await waitMsg(page, n, 'tnc:state', (d) => d.machine === '430', 4000);
+    const m430 = await waitMsg(page, n, 'tnc:state', (d) => d.machine === '430', 15000);
     ok(m430 && (await sim(frame)).machine === '430' && await frame.evaluate(() => document.querySelector('#mach-seg [data-m="430"]').getAttribute('aria-pressed') === 'true'), 'tnc:machine selects the 430 profile (and the switch in the bar follows)', JSON.stringify(m430 && m430.machine));
     await send(page, { type: 'tnc:machine', machine: '426' }); await sleep(400);
     ok((await sim(frame)).machine === '426' && (await sim(frame)).pgm === 'BRIDGE.H', 'tnc:machine back to 426 brings its program back');

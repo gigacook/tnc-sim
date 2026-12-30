@@ -583,7 +583,7 @@ async function serverChecks(browser, tag) {
       const o = await overflow(p2);
       ok(o.sw <= o.cw, `${L}: web ${path} has no horizontal overflow at 360 px`, `${o.sw} > ${o.cw}`);
       await p2.screenshot({ path: join(SHOTS, `${tag}-web-360${path.replace(/\//g, '_') || '_'}.png`) });
-      if (path === '/account') nav = await p2.evaluate(() => { const b = document.querySelector('.nav-toggle'); return b ? b.getBoundingClientRect().height : 0; });
+      if (path === '/account') { await p2.waitForSelector('.nav-toggle', { timeout: 10000 }).catch(() => {}); } if (path === '/account') nav = await p2.evaluate(() => { const b = document.querySelector('.nav-toggle'); return b ? b.getBoundingClientRect().height : 0; });
     }
     ok(nav >= 44, `${L}: web menu button ≥ 44 px`, nav);
     await p2.goto(base + '/simulator'); await p2.waitForSelector('.work iframe', { timeout: 10000 }).catch(() => {});
