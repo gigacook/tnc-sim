@@ -348,6 +348,7 @@ var TNC_COOLANT = (function () {
       for (tk = 0; tk < LV.length; tk++) { P.tdata[tk * 4] = Math.round(LV[tk] * 255); P.tdata[tk * 4 + 1] = Math.round(clamp(dl * 1.6, 0, 1) * 255); P.tdata[tk * 4 + 3] = 255; if (LV[tk] > P.tableMax) P.tableMax = LV[tk]; }
       P.ttex.needsUpdate = true;
       P.drain.visible = P.tableMax > 0.05;
+      P.dry = !liquid && !src && P.tableMax === 0 && sum < 1e-6 && !W.some(Boolean) && !PL.some((v) => v > 1e-6);
     }
     function clearWet() {
       if (!P) return;
@@ -394,6 +395,7 @@ var TNC_COOLANT = (function () {
         while (P.acc >= STEP) {
           P.acc -= STEP;
           let src = running && spinning && pos && (R.WET[kind] || kind === 'mist') && pos.z < P.st.z1 + 25 ? { x: pos.x, y: pos.y, R: R0 } : null;
+          if (P.dry && !src && !(kind === 'air' && running && pos)) continue;                  // nothing to spread, run off or dry
           wetStep({ kind: kind, liquid: liquid && pos && pos.z < P.st.z1 + 25, src: src, at: kind === 'air' && running && pos ? pos : null });
         }
       }

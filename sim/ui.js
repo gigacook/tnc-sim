@@ -276,10 +276,10 @@ const fillL=new THREE.DirectionalLight(0x6fa8ff,.5*LK); fillL.position.set(-200,
    Events: scene {partRoot,stock,gStock,gSkirt,gFloor,rig,callouts} · tool {t,entry,group,cutter,holder} · tick dt,{running,cutting,pos,seg}
            crash ev · resize {w,h} · program {name,machine}.   ui.render=(scene,camera)=>… replaces the default render call. */
 const BUS={};
-const emit=(ev,...a)=>{ (BUS[ev]||[]).forEach(fn=>{ try{ fn(...a); }catch(e){ console.warn('plugin '+ev,e); } }); };
+const emit=(ev,...a)=>{ if(ev!=='tick') wake(); (BUS[ev]||[]).forEach(fn=>{ try{ fn(...a); }catch(e){ console.warn('plugin '+ev,e); } }); };
 const UIAPI={ THREE, scene, camera, renderer, controls, lights:{key:keyL,fill:fillL},
   on:(ev,fn)=>{ if(!BUS[ev]) BUS[ev]=[]; BUS[ev].push(fn); }, render:null,
-  get state(){ return S; }, surfaceAt:(x,y)=>surfaceAt(x,y), say:m=>say(m),
+  get state(){ if(!ticking) wake(); return S; }, surfaceAt:(x,y)=>surfaceAt(x,y), say:m=>say(m),
   get program(){ return {name:S.pgm, machine:S.machine, text:S.text}; },
   open:(name,text,o)=>openExternal(name,text,o||{}),
   addProgram:(name,text)=>addPgm(name,text),            // a new program under a free name, opened: what New program does (aigen.js Load)
@@ -552,14 +552,14 @@ function traceTick(dt){
 
 /* ---------- views ---------- */
 function fitView(){ setView(S.view); }
-function setView(v){ S.cam=null; S.view=v; fitCamera(); viewLabel(); writePrefs(); }
+function setView(v){ wake(); S.cam=null; S.view=v; fitCamera(); viewLabel(); writePrefs(); }
 /* camera presets (bridge tnc:camera): orbit = the 3-D view, plan = from above, part = the blank alone from the far corner,
    tool = close on the cutter, pov = from the spindle down the tool. tool and pov follow the tool while the run moves it. */
 const CAMS=['orbit','pov','tool','part','plan'];
 let camAt=null;
 function toolWorld(){ const p=S.pos||{x:0,y:0,z:0}; return toWorld(p); }
 function camPreset(v){
-  if(!CAMS.includes(v)||!ST) return false;
+  if(!CAMS.includes(v)||!ST) return false; wake();
   if(v==='orbit'){ setView('3D'); return true; }
   if(v==='plan'){ setView('TOP'); return true; }
   lens(FOV);
@@ -713,7 +713,7 @@ function rewind(toT){
    next move only begins there: that one belongs to the next block. */
 const passed=(e,t)=>t>0&&(e.t<t-1e-9||(e.t<=t+1e-9&&!(e.seg>segAt(t))));
 /* fire=true: a playing machine — a crash stops it where it happens, with its block highlighted; returns that crash */
-function seek(t, fire){
+function seek(t, fire){ wake();
   t=clamp(t,0,S.total); let hit=null;
   if(fire){
     while(!hit&&S.evIdx<S.events.length&&passed(S.events[S.evIdx],t)){ const ev=S.events[S.evIdx++]; raise(ev); if(ev.sev==='crash') hit=ev; }
@@ -802,7 +802,7 @@ function stepBlock(){                                   // NC START in SINGLE-BL
 function stepRun(k){ S.stepTo={t:startT(k+1),k}; S.at=k; S.since=k-1; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
 function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(k+1); const was=setState.last; setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK');
   announce(stepNews(k)+(was===setState.last?'':' · '+TR(setState.last))); }
-function setState(s){ $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
+function setState(s){ wake(); $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
 /* what the web app is told about the run (bridge tnc:state) */
 function runState(){ const s=S.seg, e=toolEntry(curToolT), p=S.pos, u=s?clamp((S.t-s.t0)/Math.max(1e-9,s.t1-s.t0),0,1):0;
   const ax=k=>s&&s.a&&s.a[k]!=null?s.a[k]+((s.b[k]||0)-s.a[k])*u:0, sp=s?(s.spindle||0):0;
@@ -2275,8 +2275,31 @@ let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
    plugins keep running. Same-origin only (frameElement); anywhere else, or standalone, it is shown. On a machine without a GPU
    one hidden frame cost a second of software rendering and held the page's main thread from its own work. */
 function frameShown(){ try{ const fe=window.frameElement; if(!fe) return true; return getComputedStyle(fe).visibility!=='hidden'&&!fe.closest('[inert]'); }catch(e){ return true; } }
+/* ---- drawn on demand: at the display's rate while a program runs, the view moves, and for a moment after anything was done to the
+   page; 60 times a second while something else still moves by itself (a turning cutter in a feed hold, coolant that ripples and
+   dries); else the loop rests: it only looks up four times a second (the clocks, and what a module or a test changed on its own)
+   and draws when the picture would be another one. What moves is seen in the scene itself (lookOf), so an effect needs no word
+   with this loop. ---- */
+const AWAKE=600, BEAT=250, SLOW=14;                      // ms. SLOW and the wait for the next frame make 60 a second
+var stirred=0, moved=0, resting=0, beat=false, ticking=false, viewWas=0, lookWas=0, mix=0;      // var: wake() is called while the modules start
+function wake(){ stirred=performance.now(); if(beat) last=stirred; if(!resting) return;
+  clearTimeout(resting); resting=0; last=stirred; requestAnimationFrame(tick); }
+function rest(ms){ resting=setTimeout(()=>{ resting=0; beat=true; requestAnimationFrame(tick); },ms); }
+['pointerdown','pointerup','pointercancel','wheel','keydown','keyup','input','change','click','touchstart','touchmove','message','visibilitychange','webglcontextrestored']
+  .forEach(t=>{ addEventListener(t,wake,{capture:true,passive:true}); });
+addEventListener('pointermove',e=>{ if(e.buttons) wake(); },{capture:true,passive:true});
+/* one number for the camera, one for the picture: where everything visible stands and what is in its buffers */
+const mix1=v=>{ mix=Math.imul(mix^(Math.round(v*1e4)|0),16777619); }, mix3=v=>{ mix1(v.x); mix1(v.y); mix1(v.z); }, pose=o=>{ mix3(o.position); mix3(o.quaternion); mix1(o.quaternion.w); };
+function viewOf(){ mix=1; pose(camera); mix1(camera.fov); mix1(canvas.width); mix1(canvas.height); return mix; }
+function lookOf(shown){ mix=shown?1:2;
+  scene.traverseVisible(o=>{ mix1(o.id); pose(o); mix3(o.scale); if(o.isLight){ mix1(o.intensity); mix1(o.color.getHex()); }
+    for(const m of o.material?[o.material].flat():[]){ mix1(m.id); mix1(m.opacity); if(m.color) mix1(m.color.getHex()); }
+    const g=o.geometry; if(!g||g.drawRange.count===0||g.instanceCount===0||o.count===0) return;       // nothing of it is drawn
+    mix1(g.id); mix1(g.drawRange.start); mix1(Math.min(g.drawRange.count,1e5)); mix1(o.count||0); mix1(o.instanceMatrix?o.instanceMatrix.version:0);
+    for(const k in g.attributes){ const a=g.attributes[k]; if(a.array&&a.array.length<=128) a.array.forEach(mix1); else mix1(a.version); } });   // small ones by value: viz.js writes the same lines anew each time
+  return mix; }
 function tick(now){
-  const dt=Math.min(.1,(now-last)/1000); last=now;
+  const dt=clamp((now-last)/1000,0,.1); last=now; ticking=true; beat=false;
   if(S.running&&S.speed>0){ const end=S.stepTo?S.stepTo.t:S.total; let nt=Math.min(end,S.t+dt*S.speed*(S.ovr/100));
     const tc=handGate(S.t,nt); if(tc) nt=tc.t;           // free: the machine stops at a tool change, you change it by hand
     if(!seek(nt,true)){ if(!S.stepTo) syncExec();        // one block: it stays highlighted to its end
@@ -2285,7 +2308,8 @@ function tick(now){
   if(hmDirty){ paintAcc+=dt; if(paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
   if(gPath){ const n=S.segs.length?segAt(S.t)+1:0; gPath.geometry.setDrawRange(0,S.t>0?n*2:0); }
   renderDro(now);
-  if(toolCutter&&S.seg&&S.seg.spindle&&!REDUCED) toolCutter.rotation.z+=dt*Math.sign(S.seg.spindle)*-Math.min(Math.abs(S.seg.spindle)/60,9)*Math.PI*2*.25;
+  S.turning=!!S.seg?.spindle&&(S.running||S.t>0&&S.t<S.total-1e-6);      // before the first block and after M2 the spindle stands still
+  if(toolCutter&&S.turning&&!REDUCED) toolCutter.rotation.z+=dt*Math.sign(S.seg.spindle)*-Math.min(Math.abs(S.seg.spindle)/60,9)*Math.PI*2*.25;
   { const s=S.seg, p=S.pos;
     const cutting=!!(s&&p&&s.kind==='feed'&&s.spindle&&p.z<ST.z1-1e-3&&p.x>ST.x0-s.toolR&&p.x<ST.x1+s.toolR&&p.y>ST.y0-s.toolR&&p.y<ST.y1+s.toolR);
     if(FXO){ let dir={x:0,y:0}; if(s){ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, l=Math.hypot(dx,dy); if(l>1e-6) dir={x:dx/l,y:dy/l}; }
@@ -2305,11 +2329,16 @@ function tick(now){
   if(CO) try{ if(S.partRect) CO.setAvoid([S.partRect].concat(S.labelRects||[]),S.toolRects); else CO.setAvoid(); CO.update(); }catch{}
   if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,holderAs(),THREE); if(CO) CO.set('holder',{visible:hs!=='none'}); }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
   const shown=frameShown();
+  { const v=viewOf(); if(v!==viewWas){ viewWas=v; stirred=now; } }
+  const full=S.running||hmDirty||S.shake>0||now-stirred<=AWAKE;
+  if(!full){ const l=lookOf(shown); if(l!==lookWas){ lookWas=l; moved=now; } }
+  ticking=false;
+  if(!full&&now-moved>AWAKE){ rest(BEAT); return; }
   const draw=()=>{ if(!shown) return; if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;
     draw(); camera.position.copy(o); S.shake=Math.max(0,S.shake-dt*2.2); }
   else draw();
-  requestAnimationFrame(tick);
+  if(full) requestAnimationFrame(tick); else rest(SLOW);
 }
 
 /* ================= boot ================= */
