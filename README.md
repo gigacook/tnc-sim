@@ -180,5 +180,5 @@ made by gigacook — per libertatem claritas vincit
 
 ## The gigacook kit
 
-`web/src/kit/` is a generated copy of the gigacook product kit (accounts, pay, friction, cert, footer, sales, seo); nothing imports it yet.
+`web/src/kit/` is a generated copy of the gigacook product kit (accounts, pay, friction, cert, footer, sales, seo); `web/src/kit-tnc/` wires it into the site and the shop.
 Do not edit it: `node "$HOME/gigacook/core/tools/sync-kit.mjs" .` rewrites it (`--check` says whether it is current).

@@ -4,7 +4,7 @@ Durable record of adopted versions and APIs, reference revisions, licences, deci
 Branch `feat/dual-frontend`. Every row carries its verification date. All facts below were read from this checkout
 or from the named source on 2026-11-18; nothing is quoted from memory.
 
-Related: [BUILD_STATE.md](BUILD_STATE.md), [../CONTINUE.md](../CONTINUE.md).
+Related: [BUILD_STATE.md](BUILD_STATE.md).
 
 ## 1. Adopted versions (installed, verified 2026-11-18)
 

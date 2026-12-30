@@ -989,7 +989,7 @@ Merni ciklusi: 400, 403, 408–413, 415, 417 i 419 se kreću. Ciklusi za merenje
 
 ### Ne simulira se
 
-- Ciklus 13 daje `CYCLE 13 NOT IMPLEMENTED IN SIMULATOR`. Ciklusi 27 i 28 daju `CYCLE n NEEDS A ROTARY TABLE`. Drugi merni ciklusi daju `TCH PROBE n NOT IMPLEMENTED IN SIMULATOR`.
+- Ciklus 13 se prihvata, ali se ugao vretena ne simulira. Ciklusi 27 i 28 daju `CYCLE n NEEDS A ROTARY TABLE`. Drugi merni ciklusi daju `TCH PROBE n NOT IMPLEMENTED IN SIMULATOR`.
 - Slobodno programiranje konture FK: blokovi `FPOL`, `FL`, `FLT`, `FC`, `FCT` i `FSELECT` daju `FK NOT SIMULATED`.
 - Podrezivanja. Materijal se čuva kao jedna visina po tački, pa alat skida samo ono preko čega prelazi duž svoje ose.
 - `F AUTO` koristi pomak iz `TOOL CALL`. Programi u `INCH` se ne preračunavaju; pišite u milimetrima.
@@ -1001,7 +1001,7 @@ Merni ciklusi: 400, 403, 408–413, 415, 417 i 419 se kreću. Ciklusi za merenje
 
 ### Sopstveni izbori simulatora
 
-- Tamo gde priručnik upravljanja ne prikazuje putanju alata (delovi SL ciklusa 21–24, glodanje navoja i merenje), putanja je sopstveni izbor simulatora. Otvorene tačke navedene su u [CONTINUE.md](../CONTINUE.md) pod "Open placeholders".
+- Tamo gde priručnik upravljanja ne prikazuje putanju alata (delovi SL ciklusa 21–24, glodanje navoja i merenje), putanja je sopstveni izbor simulatora. Otvorene tačke su označene sa "placeholder" u izvornom kodu motora (`server/crates/tnc-core/src`).
 - Oblik bloka na ekranu, sa `F MAX` i decimalnim zarezom, nije upoređen sa pravim upravljanjem.
 - Švedski i srpski tekstovi interfejsa su sopstveni tekstovi simulatora i nisu zvanični dijaloški tekstovi upravljanja.
 - Mere stege su uobičajena standardna veličina, a ne izmerena stega.
@@ -1052,7 +1052,6 @@ Svi testovi navedeni su u [CLAUDE.md](../CLAUDE.md#tests). Nijedan test ne zahte
 | `examples/showcase/` | šesnaest pokaznih programa |
 | `media/landing-hyperframes/` | izvor filma početne strane, vidite [njegov README](../media/landing-hyperframes/README.md) |
 | `tests/` | svi testovi |
-| [CONTINUE.md](../CONTINUE.md) | lista zadataka |
 
 ## Licenca
 
