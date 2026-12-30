@@ -83,13 +83,13 @@ function readPrefs(){
 function writePrefs(){
   try{
     const v=encodeURIComponent(JSON.stringify({speed:S.speed, ovr:S.ovr, view:S.view, mode:S.mode, fx:S.fx,
-      cool:S.fxCool, fire:S.fxFire, labels:S.labels, vice:S.vice, sound:S.sound, machine:S.machine, flow:S.flowView, focus:S.focusView, side:S.sideTab, ref:S.ref}));
+      cool:S.fxCool, fire:S.fxFire, labels:S.labels, sound:S.sound, machine:S.machine, flow:S.flowView, focus:S.focusView, side:S.sideTab, ref:S.ref}));
     const path=location.pathname.replace(/[^/]*$/,'')||'/';
     document.cookie=`${PREF}=${v}; Max-Age=31536000; Path=${path}; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;
   }catch(e){}
   if(PROF) persist();
 }
-const prefsNow=()=>({speed:S.speed, ovr:S.ovr, view:S.view, mode:S.mode, fx:S.fx, cool:S.fxCool, fire:S.fxFire, labels:S.labels, vice:S.vice, sound:S.sound, machine:S.machine, flow:S.flowView, focus:S.focusView, side:S.sideTab, ref:S.ref});
+const prefsNow=()=>({speed:S.speed, ovr:S.ovr, view:S.view, mode:S.mode, fx:S.fx, cool:S.fxCool, fire:S.fxFire, labels:S.labels, sound:S.sound, machine:S.machine, flow:S.flowView, focus:S.focusView, side:S.sideTab, ref:S.ref});
 
 /* per-edition preferences: "tnc.edition.<edition>.v1" (docs/BUILD_STATE.md). Other fields in it are kept as they are. */
 const ED_LS='tnc.edition.'+((SET&&SET.edition)||'core')+'.v1';
@@ -109,14 +109,14 @@ const SHOWCASE=(()=>{ const sc=window.TNC_SHOWCASE; if(!sc||!sc.sources) return 
 const showcaseFor=id=>{ const o={}; SHOWCASE.list.forEach(it=>{ if(it.machines.includes(id)) o[it.name]=it.text; }); return o; };
 const MACHINES={
   '426':{ id:'426', label:'TNC 426', axes:['X','Y','Z'], tools:TNC.TOOLS,
-    run:t=>TNC.run(t,{tools:mtools('426'),holder:holderOpt('426'),programs:S.pgms['426']}), expand:r=>TNC_SIM.expand(r),
+    run:t=>TNC.run(t,{tools:mtools('426'),holder:holderOpt('426'),programs:S.pgms['426'],blockSkip:skipOn()}), expand:r=>TNC_SIM.expand(r),
     analyse:(r,ex)=>TNC_SIM.analyse(r,ex,TNC_SIM.grid(r.stock,ex.segs)),
     programs:Object.assign({},window.TNC_PROGRAMS||{},showcaseFor('426')), lessons:window.TNC_LESSONS||null }
 };
 /* TNC 430: the operator's machine parameters live in machines.js (shared with the server's engine). */
 const MACHINE_430=(window.TNC_MACHINE_CONFIGS||{})['430']||{};
 MACHINES['430']={ id:'430', label:'TNC 430', axes:['X','Y','Z','B','A'], tools:TNC.TOOLS, machine:MACHINE_430,
-  run:t=>TNC.run(t,{tools:mtools('430'),machine:MACHINE_430,holder:holderOpt('430'),programs:S.pgms['430']}), expand:r=>TNC_SIM.expand(r),
+  run:t=>TNC.run(t,{tools:mtools('430'),machine:MACHINE_430,holder:holderOpt('430'),programs:S.pgms['430'],blockSkip:skipOn()}), expand:r=>TNC_SIM.expand(r),
   analyse:(r,ex)=>TNC_SIM.analyse(r,ex,TNC_SIM.grid(r.stock,ex.segs)),
   programs:Object.assign({},window.TNC_PROGRAMS||{},showcaseFor('430')), lessons:window.TNC_LESSONS||null };
 Object.keys(window.TNC_MACHINES||{}).forEach(k=>{ MACHINES[k]=window.TNC_MACHINES[k]; });
@@ -134,7 +134,7 @@ const S={
   view:['3D','TOP','FRONT','SIDE'].includes(P.view)?P.view:'3D',
   cursor:0, editing:false, raw:false, mgt:false, mgtSel:0, flowView:!!P.flow,
   fx:P.fx!==undefined?!!P.fx:!REDUCED, fxCool:P.cool!==undefined?!!P.cool:true, fxFire:!!P.fire,
-  labels:P.labels!==undefined?!!P.labels:true, vice:P.vice!==undefined?!!P.vice:true, sound:SET?!!SET.get('sound'):(P.sound!==undefined?!!P.sound:true),
+  labels:P.labels!==undefined?!!P.labels:true, sound:SET?!!SET.get('sound'):(P.sound!==undefined?!!P.sound:true),
   /* focusView = the inspector (right pane) is closed: the default layout. F or the Inspector control opens it; the choice is kept. */
   cmpRef:null, pos:null, seg:null, shake:0, lesson:null, focus:null, focusView:typeof edPref().inspector==='boolean'?!edPref().inspector:(P.focus!==undefined?!!P.focus:true), lock:null, cam:null, cutting:false, sideTab:P.side||'diag', ref:P.ref||'keys', pickPath:null, execB:-1, wiz:null, pick:null, tt:false
 };
@@ -228,9 +228,9 @@ function compile(){
   if(!st||!(st.x1>st.x0)||!(st.y1>st.y0)||!(st.z1>st.z0)) res.stock=Object.assign({},DEFAULT_STOCK);
   S.res=res;
   try{ S.ex=m.expand(res); }catch(e){ S.ex={segs:[],total:0}; }
-  S.segs=S.ex.segs; S.total=S.ex.total;
-  try{ S.events=(m.analyse(res,S.ex)||[]).slice().sort((a,b)=>a.t-b.t); }catch(e){ S.events=[]; }
-  S.evIdx=0; S.t=0; S.stampT=0; S.running=false; S.execB=-1; S.k=0; hideAlarm();
+  S.segs=S.ex.segs; S.total=S.ex.total; S.read=stepsOf(res,S.segs);
+  try{ S.events=checksOf(m,res); }catch{ S.events=[]; }
+  S.evIdx=0; S.t=0; S.stampT=0; S.running=false; S.stepTo=null; S.handAt=null; S.execB=-1; S.k=0; hideAlarm();
   S.cursor=clamp(S.cursor,0,Math.max(0,res.blocks.length-1));
   buildScene(); if(FXO) FXO.clear();
   $('pgm-path').textContent='TNC:\\'+S.pgm;
@@ -238,13 +238,32 @@ function compile(){
   scrub.value=0; setState(S.mode==='edit'?'EDITING':'READY');
 }
 const nOf=i=>{ const b=S.res&&S.res.blocks[i]; return b&&b.n!=null?b.n:'--'; };
+/* a run setting changed (vice, block skip): the program anew; in a run mode back to its start, as RESET does */
+function recompile(){ if(!S.res) return; compile(); if(S.mode!=='edit') reset(); }
+
+/* ---- the vice (settings.js `vice`). Its jaws are a guess (V1: on Y, 160 x 25 mm, 6 mm grip), so they may never stop a correct
+   program: AUTO draws and checks the vice only while the program's own path stays clear of it. A path through the jaws cannot be
+   held that way (a contour milled all round): the part goes on the fixture plate, the vice checks are dropped and one note says so.
+   TNC_STOCK.VICE.on is what the checks and the drawing read. */
+function viceMode(){ const v=SET?SET.get('vice'):'auto', J=window.TNC_JOBS_UI?.current?.(), job=J&&TNC_JOBS.byId(J.job);
+  return v==='auto'&&job&&S.pgm===job.programName+'.H'?'on':v; }        // a job is judged with its part in the vice (jobs.js): the run on screen stops where the verdict does
+function checksOf(m,res){
+  const look=on=>{ if(window.TNC_STOCK) TNC_STOCK.VICE.on=on; return (m.analyse(res,S.ex)||[]).slice().sort((a,b)=>a.t-b.t||a.seg-b.seg); };
+  S.viceAs=viceMode(); const ev=look(S.viceAs!=='off'), hit=S.viceAs==='auto'&&ev.find(e=>/^VICE_/.test(e.code));
+  if(!hit) return ev;
+  const free=look(false), at=free.findIndex(e=>e.t>hit.t);
+  free.splice(at<0?free.length:at,0,Object.assign({},hit,{code:'VICE_AUTO',sev:'info',msg:'NOTE: THE TOOL PATH RUNS THROUGH THE VICE — PART SHOWN ON THE FIXTURE PLATE, NO VICE CHECK'}));
+  return free;
+}
+/* ---- optional block skip (manual 280 476-xx, 11.6, p. 415; settings.js `skip`): ON = the blocks marked "/" are left out ---- */
+function skipOn(){ return !!SET?.get('skip'); }
 
 /* ================= three.js scene ================= */
 const canvas=$('gl'), gfxEl=$('gfx');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0b0b0d);   // applyEnv() sets it from the environment
-const camera=new THREE.PerspectiveCamera(40,1,1,6000); camera.up.set(0,0,1);
+const FOV=40, camera=new THREE.PerspectiveCamera(FOV,1,1,6000); camera.up.set(0,0,1);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.dampingFactor=.09;
 const LK=(+THREE.REVISION>=155)?Math.PI:1;       // r155+: physical light units; x PI keeps the r128 brightness
@@ -340,6 +359,7 @@ function buildScene(){
 }
 function firstTool(){ const s=S.segs.find(s=>s.tool); return s?s.tool:0; }
 function toolEntry(t){ return mtools().find(x=>x.t===t)||null; }
+const curR=()=>{ const e=toolEntry(curToolT); return e?+e.r:0; };
 
 /* ---------- tool: real geometry from tools3d.js when available ---------- */
 function setTool(t){
@@ -376,14 +396,23 @@ function calloutsFor(){
   if(!CO) return;
   const e=toolEntry(curToolT), st=ST;
   const alloy='AlMg4.5Mn';
+  /* the holder's label points at its nose, so it goes when the holder is out of the picture */
+  const nose=()=>{ toolHolder.updateWorldMatrix(true,true); const b=new THREE.Box3().setFromObject(toolHolder); return b.isEmpty()?[0,0,0]:toolHolder.worldToLocal(new THREE.Vector3((b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,b.min.z)).toArray(); };
   try{
     CO.remove('tool'); CO.remove('holder'); CO.remove('part');
     if(e&&toolCutter) CO.add('tool',toolCutter,`T${e.t} ${e.name} Ø${(e.r*2).toFixed(e.r*2%1?1:0)}`,{anchor:[0,0,Math.min(8,e.l*.1)],offset:[70,-50],color:'#6fdcff'});
     const hk=mset().holderType==='SK40'?'SK40':'ISO 50';
-    if(e&&toolHolder) CO.add('holder',toolHolder,/FACEMILL/.test(e.name)?hk+' SHELL-MILL ARBOR':(/PROBE/.test(e.name)?'TS 640 PROBE BODY':(window.TNC_TOOLS3D&&TNC_TOOLS3D.holderLabel?TNC_TOOLS3D.holderLabel():hk+' · ER COLLET CHUCK')),{anchor:[0,0,0],offset:[80,-20],color:'#a596ff'});
+    if(e&&toolHolder) CO.add('holder',toolHolder,/FACEMILL/.test(e.name)?hk+' SHELL-MILL ARBOR':(/PROBE/.test(e.name)?'TS 640 PROBE BODY':(window.TNC_TOOLS3D&&TNC_TOOLS3D.holderLabel?TNC_TOOLS3D.holderLabel():hk+' · ER COLLET CHUCK')),{anchor:nose(),offset:[80,-20],color:'#a596ff'});
     const mesh=stockH?stockH.mesh:gStock;
     if(mesh) CO.add('part',mesh,`BLANK ${fmt(st.x1-st.x0)}×${fmt(st.y1-st.y0)}×${fmt(st.z1-st.z0)} ${alloy}`,{anchor:[st.x1,st.y0,st.z1],offset:[40,40],color:'#63e6b0'});
   }catch(err){}
+}
+/* the blank on screen (canvas px) while it is small there: the labels then keep off it. null: it fills the view, they may lie on it */
+function partRect(){
+  const w=gfxEl.clientWidth, h=gfxEl.clientHeight, r={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};
+  for(const x of [ST.x0,ST.x1]) for(const y of [ST.y0,ST.y1]) for(const z of [ST.z0,ST.z1]){ const q=toWorld({x,y,z}).project(camera); if(q.z>1||q.z<-1) return null;
+    const u=(q.x+1)/2*w, v=(1-q.y)/2*h; r.x0=Math.min(r.x0,u); r.x1=Math.max(r.x1,u); r.y0=Math.min(r.y0,v); r.y1=Math.max(r.y1,v); }
+  return r.x1-r.x0<w/2&&r.y1-r.y0<h/2?r:null;
 }
 const fmt=v=>(Math.round(v*100)/100).toString();
 
@@ -404,7 +433,7 @@ function buildHeightField(){
   partRoot.add(gSkirt);
   gFloor=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({color:0x4a535f,metalness:.5,roughness:.6,side:THREE.DoubleSide}));
   gFloor.position.set((st.x0+st.x1)/2,(st.y0+st.y1)/2,st.z0); partRoot.add(gFloor);
-  /* vice jaws (TNC_STOCK.VICE; .on=false hides them and drops the vice checks — no UI toggle yet) */
+  /* vice jaws, when the part is held in them (checksOf decides) */
   const vm=new THREE.MeshStandardMaterial({color:0x3d4a5c,metalness:.8,roughness:.38});
   TNC_STOCK.vice(st).forEach(b=>{ const j=new THREE.Mesh(new THREE.BoxGeometry(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0),vm);
     j.position.set((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2); partRoot.add(j); });
@@ -506,6 +535,7 @@ function camPreset(v){
   if(!CAMS.includes(v)||!ST) return false;
   if(v==='orbit'){ setView('3D'); return true; }
   if(v==='plan'){ setView('TOP'); return true; }
+  lens(FOV);
   const st=ST, span=Math.max(st.x1-st.x0,st.y1-st.y0,40);
   if(v==='part'){ S.cam='part'; const c=new THREE.Vector3((st.x0+st.x1)/2,(st.y0+st.y1)/2,st.z1);
     camera.position.copy(c).add(new THREE.Vector3(-.8,-1,.75).normalize().multiplyScalar(span*1.7)); controls.target.copy(c); }
@@ -516,13 +546,16 @@ function camPreset(v){
 }
 function camFollow(){ if(S.cam!=='tool'&&S.cam!=='pov') return; const t=toolWorld(); if(!camAt){ camAt=t.clone(); return; }
   const d=t.clone().sub(camAt); if(d.lengthSq()<1e-12) return; camera.position.add(d); controls.target.add(d); camAt.copy(t); }
-/* the blank's corners and the tool's (holder included) bounding box, world coordinates */
-function framePoints(){
-  const st=ST, P=[];
-  for(const x of [st.x0,st.x1]) for(const y of [st.y0,st.y1]) for(const z of [st.z0,st.z1]) P.push(new THREE.Vector3(x,y,z));
-  const tool=new THREE.Box3(); if(toolRoot){ toolRoot.updateMatrixWorld(true); tool.setFromObject(toolRoot); }
-  const corners=b=>[0,1,2,3,4,5,6,7].map(i=>new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));
-  return {blank:P, tool:tool.isEmpty()?[]:corners(tool), reach:tool.isEmpty()?[]:pathReach(tool).flatMap(corners)};
+/* the blank's corners and the tool's (holder included) bounding box, world coordinates. h: only the tool's lowest h mm, body by
+   body (a slim cutter under a wide holder is slim) */
+const boxCorners=b=>[0,1,2,3,4,5,6,7].map(i=>new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z));
+function framePoints(h){
+  const st=ST, blank=boxCorners(new THREE.Box3(new THREE.Vector3(st.x0,st.y0,st.z0),new THREE.Vector3(st.x1,st.y1,st.z1)));
+  const all=new THREE.Box3(); if(toolRoot){ toolRoot.updateMatrixWorld(true); all.setFromObject(toolRoot); }
+  let tool=all.isEmpty()?[]:[all];
+  if(h!=null&&tool.length){ const top=all.min.z+h; tool=[];
+    toolRoot.traverse(o=>{ if(!o.isMesh) return; const b=new THREE.Box3().setFromObject(o); if(!b.isEmpty()&&b.min.z<top){ b.max.z=Math.min(b.max.z,top); tool.push(b); } }); }
+  return {blank, tool:tool.flatMap(boxCorners), reach:tool.flatMap(b=>pathReach(b).flatMap(boxCorners)), high:all.isEmpty()?0:all.max.z-all.min.z};
 }
 /* the tool (holder included) carried to the four outermost points of the cutting moves, so the fitted view keeps the tool
    in sight for the whole run, also where it feeds beyond the blank (a contour around a 2 m part, an approach from outside).
@@ -548,35 +581,51 @@ function freeInsets(){ const g=gfxEl.getBoundingClientRect(), m=8;
   return {w:g.width,h:g.height,cands:[{top:top+m,bot:bot+m,left:m,right:m},
     {top:m,bot:m,left:Math.max(L?L.l+L.w:0,D?D.l+D.w:0)+m,right:(Rt?Rt.r+Rt.w:0)+m}]}; }
 /* default / reset view: the view's direction, then the closest camera (and a sideways shift of the pivot) that keeps the
-   whole blank and the tool inside the part of the canvas the text overlays leave free, whatever its aspect ratio */
+   whole blank and the tool inside the part of the canvas the text overlays leave free, whatever its aspect ratio.
+   A tool much bigger than the part (315 mm in an ISO 50 holder over a 28 mm blank) would leave the part a dot: the camera backs off
+   at most FIT_BACK times as far as the blank and the cutter's tip need, and as much of the tool as that allows is in the view;
+   the rest of it, the holder first, runs out at the top. From above that camera would stand beside the tool or inside its holder:
+   there it goes far above the tool and looks through a longer lens (fov), which is also closer to the control's flat plan view. */
+const FIT_BACK=2.5;
 let viewFitted=false;
-function fitCamera(){
+function lens(fov){ if(camera.fov===fov) return; camera.fov=fov; camera.updateProjectionMatrix(); if(FXO) try{ FXO.resize(gfxEl.clientHeight,fov,renderer.getPixelRatio()); }catch{} }
+function fitCamera(fov){
   if(!ST) return;
+  lens(fov||FOV);
   const st=ST, cx=(st.x0+st.x1)/2, cy=(st.y0+st.y1)/2, cz=(st.z0+st.z1)/2;
   const D0={'3D':[.95,-1.05,.85],'TOP':[0,-0.0005,1],'FRONT':[0,-1,.026],'SIDE':[1,0,.026]}[S.view]||[1,-1,1];
   const dir=new THREE.Vector3(...D0).normalize(), c=new THREE.Vector3(cx,cy,cz);
   renderDro(0);                                         // puts the tool where the run stands (now=0: no DRO repaint)
   camera.position.copy(c).add(dir); camera.lookAt(c); camera.updateMatrixWorld();
   const e=camera.matrixWorld.elements, rt=new THREE.Vector3(e[0],e[1],e[2]), up=new THREE.Vector3(e[4],e[5],e[6]);
-  const fp=framePoints(), pts=fp.blank.concat(fp.tool,fp.reach).map(p=>{ const q=p.clone().sub(c); return [q.dot(rt),q.dot(up),q.dot(dir)]; });
   const f=freeInsets(), tv=Math.tan(camera.fov*Math.PI/360), th=tv*(f.w/Math.max(1,f.h));
+  let pts=[];
   // shift s along an axis fits at distance D when max(p-(D-z)·t·hi) <= min(p-(D-z)·t·lo); wider as D grows -> bisect
   const span=(D,k,t,lo,hi)=>{ let a=-Infinity,b=Infinity; for(const p of pts){ const r=(D-p[2])*t; a=Math.max(a,p[k]-r*hi); b=Math.min(b,p[k]-r*lo); } return [a,b]; };
   const ok=([a,b])=>a<=b, d0=Math.max(st.x1-st.x0,st.y1-st.y0,40);
-  let best=null;
-  for(const q of f.cands){
-    const xl=-1+2*q.left/f.w, xr=1-2*q.right/f.w, yt=1-2*q.top/f.h, yb=-1+2*q.bot/f.h;
-    if(!(xr-xl>0.4&&yt-yb>0.4)) continue;               // not laid out yet, or no room this way
-    const fits=D=>pts.every(p=>D-p[2]>camera.near*2)&&ok(span(D,0,th,xl,xr))&&ok(span(D,1,tv,yb,yt));
-    let lo=0, hi=d0; for(let i=0;i<40&&!fits(hi);i++) hi*=2; for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(fits(m)) hi=m; else lo=m; }
-    if(!best||hi<best.D) best={D:hi,q,xl,xr,yt,yb};
-  }
+  const fit=P=>{ let best=null; pts=P.map(p=>{ const q=p.clone().sub(c); return [q.dot(rt),q.dot(up),q.dot(dir)]; });
+    for(const q of f.cands){
+      const xl=-1+2*q.left/f.w, xr=1-2*q.right/f.w, yt=1-2*q.top/f.h, yb=-1+2*q.bot/f.h;
+      if(!(xr-xl>0.4&&yt-yb>0.4)) continue;             // not laid out yet, or no room this way
+      const fits=D=>pts.every(p=>D-p[2]>camera.near*2)&&ok(span(D,0,th,xl,xr))&&ok(span(D,1,tv,yb,yt));
+      let lo=0, hi=d0; for(let i=0;i<40&&!fits(hi);i++) hi*=2; for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(fits(m)) hi=m; else lo=m; }
+      if(!best||hi<best.D) best={D:hi,q,xl,xr,yt,yb,pts};
+    }
+    return best; };
+  const part=(h,here)=>{ const p=framePoints(h); return p.blank.concat(p.reach,here||!p.reach.length?p.tool:[]); };   // here: the tool where it stands now, too
+  let best=fit(part(null,true));
+  if(best){ const tip=Math.max(10,(curR()||3)*4), far=fit(part(tip)).D*FIT_BACK;
+    if(best.D>far){ const above=framePoints().high*6; if(S.view==='TOP'&&!fov&&far<above) return fitCamera(Math.atan(tv*far/above)*360/Math.PI);
+      const here=fit(part(tip,true)).D<=far;   // the tool parked far off the part: the part, not the tool
+      let lo=tip, hi=framePoints().high; for(let i=0;i<14;i++){ const m=(lo+hi)/2; if(fit(part(m,here)).D<=far) lo=m; else hi=m; }
+      best=fit(part(lo,here)); }
+    pts=best.pts; }                                     // the ones of the chosen fit, for the shift below
   const mid=([a,b])=>isFinite(a)&&isFinite(b)?(a+b)/2:0;
   const D=best?best.D:d0*2.5;                           // canvas not laid out yet: a safe distance; resize() refits
   const tgt=best?c.clone().addScaledVector(rt,mid(span(D,0,th,best.xl,best.xr))).addScaledVector(up,mid(span(D,1,tv,best.yb,best.yt))):c;
   camera.position.copy(tgt).addScaledVector(dir,D); controls.target.copy(tgt); camera.lookAt(tgt);
   sceneR=pts.reduce((m,p)=>Math.max(m,Math.hypot(p[0],p[1],p[2])),0)+c.distanceTo(tgt); fitClip();
-  if(CO) try{ CO.setPad(f.cands[0].top-8,f.cands[0].bot-8); }catch(e){}
+  S.labelPad={top:f.cands[0].top-8,bot:f.cands[0].bot-8}; if(CO) try{ CO.setPad(S.labelPad.top,S.labelPad.bot); }catch{}
   viewFitted=true;
 }
 controls.addEventListener('start',()=>{ viewFitted=false; });   // the operator moved the view: a resize keeps it
@@ -633,38 +682,61 @@ function rewind(toT){
   if(stockH){ try{ stockH.reset(); }catch(e){} S.stampT=0; applyCuts(toT); return; }
   HM.fill(ST.z1); S.stampT=0; hmDirty=true; applyCuts(toT);
 }
-/* fire=true: a playing machine — crash events stop it where they happen */
+/* the machine at t has this finding behind it. One that lies exactly on t counts when its move ended there, not when the
+   next move only begins there: that one belongs to the next block. */
+const passed=(e,t)=>t>0&&(e.t<t-1e-9||(e.t<=t+1e-9&&!(e.seg>segAt(t))));
+/* fire=true: a playing machine — a crash stops it where it happens, with its block highlighted; returns that crash */
 function seek(t, fire){
-  t=clamp(t,0,S.total);
+  t=clamp(t,0,S.total); let hit=null;
   if(fire){
-    while(S.evIdx<S.events.length && S.events[S.evIdx].t<=t+1e-9){
-      const ev=S.events[S.evIdx++]; raise(ev);
-      if(ev.sev==='crash'){ t=ev.t; S.running=false; setState('CRASH · FEED HOLD'); break; }
-    }
-  } else { const i=S.events.findIndex(e=>e.t>t+1e-9); S.evIdx=i<0?S.events.length:i; }
+    while(!hit&&S.evIdx<S.events.length&&passed(S.events[S.evIdx],t)){ const ev=S.events[S.evIdx++]; raise(ev); if(ev.sev==='crash') hit=ev; }
+    if(hit) t=hit.t;
+  } else { const i=S.events.findIndex(e=>!passed(e,t)); S.evIdx=i<0?S.events.length:i; }
   if(t<S.stampT-1e-9) rewind(t); else applyCuts(t);
   S.t=t; scrub.value=S.total>0?Math.round(t/S.total*1000):0;
-  syncExec();
+  if(hit){ S.running=false; S.stepTo=null; syncExec(hit.seg); setState('CRASH · FEED HOLD'); }
+  return hit;
 }
-function syncExec(){
-  if(!S.segs.length||!S.running) return;                 // while running, the highlight follows the machine
-  const sg=S.segs[segAt(S.t)], b=sg.block; if(sg.seq!=null) S.k=sg.seq;
-  if(b!==S.execB){ S.execB=b; if(!S.editing){ S.cursor=b; } markRows(); flowHighlight(); }
+/* the highlight on the block the machine is in. While it runs only a new block moves it (you may read elsewhere in the listing
+   meanwhile); i = that move, now: the run stopped there or was put there. */
+function syncExec(i){
+  if(!S.segs.length) return;
+  const sg=S.segs[i==null?segAt(S.t):i], b=sg.block; S.k=sg.seq;
+  if(b!==S.execB||i!=null){ S.execB=b; if(!S.editing) S.cursor=b; markRows(); flowHighlight(); }
 }
+/* the run position moved by hand (slider, arrow keys): the highlight goes with it, except in PRG EDIT, where it is the edit position */
+function scrubTo(t){ S.running=false; S.stepTo=null; seek(t,false); if(S.mode==='edit') return;
+  if(S.t>0) syncExec(segAt(S.t)); else selectStep(0); placed(); }
+function placed(){ hideAlarm('crash'); setState(S.t>0?'FEED HOLD':'READY'); }
 /* ---- single block by NC block, in execution order (res.exec from the interpreter; moves carry seq) ----
    The highlighted block is the one that runs next. The machine stands where it is just before it. */
 const EX=()=>(S.res&&S.res.exec)||[];
-function segFromSeq(k){ let lo=0,hi=S.segs.length; while(lo<hi){ const m=(lo+hi)>>1; if((S.segs[m].seq??-1)<k) lo=m+1; else hi=m; } return lo; }
+/* Every move belongs to one step (its seq), in rising order: the search below depends on it. The engine leaves two gaps, closed here:
+   - an element it builds itself (RND, CHF) names its block but no step: that is the next time the block runs;
+   - a contour cycle reads its contour subprograms as steps after the CYCL CALL and its moves name the last one read: the moves
+     belong to the call, and the blocks read are no steps of their own. Returned: those, marked per step. */
+function stepsOf(res,segs){
+  const E=res.exec||[], read=new Uint8Array(E.length+1); let k=0;
+  for(const s of segs){ let q=s.seq;
+    if(q==null){ q=k; while(q<E.length&&E[q]!==s.block) q++; if(q>=E.length) q=k; }
+    else if(E[q]!==s.block){ let c=q; while(c>k&&E[c]!==s.block) c--; if(E[c]===s.block){ read.fill(1,c+1,q+1); q=c; } }
+    s.seq=k=Math.max(k,q); }
+  return read;
+}
+function nextK(k){ k++; while(S.read[k]) k++; return k; }   // the step after k
+function segFromSeq(k){ let lo=0,hi=S.segs.length; while(lo<hi){ const m=(lo+hi)>>1; if(S.segs[m].seq<k) lo=m+1; else hi=m; } return lo; }
 function startT(k){ const i=segFromSeq(k); return i<S.segs.length?S.segs[i].t0:S.total; }
+function highlightStep(k){                               // step k is the next to run: its block highlighted (past the end: the last line)
+  const E=EX(); S.k=k; S.cursor=k<E.length?E[k]:Math.max(0,S.res.blocks.length-1); S.execB=S.cursor; markRows(true); flowHighlight(); traceFor(S.cursor); }
 function selectStep(k){                                  // machine to just before step k, highlight its block
-  const E=EX(); if(!E.length) return; k=clamp(k,0,E.length); S.k=k; S.running=false;
-  seek(startT(k),false); S.cursor=k<E.length?E[k]:Math.max(0,S.res.blocks.length-1); S.execB=S.cursor; markRows(true); flowHighlight(); traceFor(S.cursor);
+  const E=EX(); if(!E.length) return; k=clamp(k,0,E.length); S.running=false; seek(startT(k),false); highlightStep(k);
 }
 function stepFor(block){                                 // the next time this block runs (after the current step), else its first time
-  const E=EX(), from=S.k||0; for(let k=from;k<E.length;k++) if(E[k]===block) return k;
-  for(let k=0;k<E.length;k++) if(E[k]===block) return k; return -1;
+  const E=EX(), from=S.k||0, is=k=>E[k]===block&&!S.read[k]; for(let k=from;k<E.length;k++) if(is(k)) return k;
+  for(let k=0;k<E.length;k++) if(is(k)) return k; return -1;
 }
-function reset(){ S.running=false; S.stepTo=null; S.handAt=null; hideAlarm(); if(FXO) FXO.clear(); S.k=0; selectStep(0); setState('READY'); }
+/* RESET, from any state: time 0, the whole blank, the tool and the display at the start, nothing pending, block 0 */
+function reset(){ S.running=false; S.stepTo=null; S.handAt=null; S.shake=0; hideAlarm(); if(FXO) FXO.clear(); if(S.viceAs!==viceMode()) compile(); selectStep(0); setState('READY'); }
 /* interlock (bridge tnc:lock, the Play edition): while locked NC START is refused and the reason is shown. Not part of the interpreter. */
 function setLock(on,reason){ S.lock=on?{reason:String(reason||'').slice(0,160)}:null; if(S.lock&&S.running) stop();
   const el=$('sb-lock'), txt=S.lock?T('lock.title')+' · '+(S.lock.reason||T('lock.default')):'';
@@ -673,11 +745,11 @@ function setLock(on,reason){ S.lock=on?{reason:String(reason||'').slice(0,160)}:
 /* free tier (P3 part 2): a tool change is done by hand, on Play's walk (hand.js). Not in TEST RUN (no spindle moves
    there) and not in the Play edition (its workshop is the hand change). S.inSpindle: the tool that is physically in. */
 function handNeeded(){ return !TIER.paid()&&S.mode!=='test'&&!!window.TNC_HAND&&((SET&&SET.edition)||'core')!=='play'; }
-function toolChanges(){ if(S._tcFor===S.segs) return S._tc; const out=[]; let prev=0;
-  for(const sg of S.segs){ if(sg.tool&&sg.tool!==prev){ out.push({t:sg.t0,tool:sg.tool}); prev=sg.tool; } }
+function toolChanges(){ if(S._tcFor===S.segs) return S._tc; const out=[], E=EX(), B=S.res.blocks; let prev=0;    // k: the step of its TOOL CALL
+  for(const sg of S.segs){ if(sg.tool&&sg.tool!==prev){ let k=sg.seq; while(k>0&&B[E[k]].kind!=='TOOLCALL') k--; out.push({t:sg.t0,tool:sg.tool,k}); prev=sg.tool; } }
   S._tcFor=S.segs; S._tc=out; return out; }
 function handGate(from,to){ if(!handNeeded()) return null;
-  for(const c of toolChanges()){ if(c.t<from-1e-9) continue; if(c.t>to+1e-9) break; if(c.tool!==S.inSpindle) return c; }
+  for(const c of toolChanges()){ if(c.t<from-1e-9) continue; if(c.t>to+1e-9||S.stepTo&&c.k>S.stepTo.k) break; if(c.tool!==S.inSpindle) return c; }
   return null; }
 function handHold(c){ S.running=false; S.handAt=c; setState(T('hand.state'));
   TNC_HAND.open({tool:c.tool,from:S.inSpindle,machine:S.machine,label:M().label,tools:mtools()},()=>{
@@ -686,6 +758,7 @@ function handHold(c){ S.running=false; S.handAt=c; setState(T('hand.state'));
 function locked(){ if(!S.lock) return false; showAlarm('warn',T('lock.title'),S.lock.reason||T('lock.default'),6000); beep('warn'); return true; }
 function start(){
   if(locked()) return;
+  if(S.viceAs!==viceMode()) compile();                   // the job that held the part in the vice was left
   if(!S.segs.length){ say('NO MOVES TO RUN'); return; }
   if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }   // free: the tool change by hand is not done yet
   S.stepTo=null;
@@ -696,24 +769,22 @@ function start(){
 function stop(){ if(S.running){ S.running=false; setState('FEED HOLD'); } }
 /* NC START does what the operating mode says: SINGLE-BLOCK = the next block, TEST / FULL-RUN = run, PROGRAM = nothing */
 function ncStart(){ if(S.mode==='single') stepBlock(); else if(S.mode==='edit') say('PROGRAM MODE — NC START WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN'); else start(); }
-function runMax(){ S.running=false; seek(S.total,true); if(S.t>=S.total-1e-6) setState('PROGRAM END'); }
+function runMax(){ const st=S.stepTo; if(seek(st?st.t:S.total,true)) return; if(st) stepDone(st.k); else programEnd('PROGRAM END'); }
+function programEnd(msg){ S.running=false; syncExec(segAt(S.t)); S.stepTo=null; S.k=EX().length; setState(msg); }
 function stepBlock(){                                   // NC START in SINGLE-BLOCK: exactly the highlighted block, then the next one is highlighted
   if(locked()) return;
   const E=EX(); if(!E.length) return;
-  let k=S.k==null?stepFor(S.cursor):S.k; if(k<0) k=0;
-  if(TIER.paid()&&E[k]!==S.cursor){ const k2=stepFor(S.cursor); if(k2>=0) k=k2; }   // free: no jump to a block, the next block is the next block
+  let k=S.k||0;
+  if(TIER.paid()&&k<E.length&&E[k]!==S.cursor){ const k2=stepFor(S.cursor); if(k2>=0){ k=k2; selectStep(k); } }   // another block was picked: from just before it. Free: no jump to a block
   if(k>=E.length){ setState('PROGRAM END'); return; }
+  hideAlarm('crash');                                    // stopped by a crash in this block: NC START runs the rest of it
   if(!TIER.paid()){                                      // free: the block runs at real time (tick), tool change by hand included
     if(S.handAt&&handNeeded()){ handHold(S.handAt); return; }
-    S.stepTo={t:startT(k+1),k}; S.running=true; setState('SINGLE BLOCK'); return; }
-  S.running=false; seek(startT(k+1),true);              // runs step k (crash events stop it where they happen)
-  if(/CRASH/.test($('run-state').textContent)) return;
-  stepDone(k);
+    stepRun(k); return; }
+  S.running=false; if(!seek(startT(nextK(k)),true)) stepDone(k);   // runs step k (a crash stops it where it happens)
 }
-function stepDone(k){ const E=EX(); S.stepTo=null; S.running=false;
-  S.k=k+1; S.cursor=S.k<E.length?E[S.k]:Math.max(0,S.res.blocks.length-1); S.execB=S.cursor; markRows(true); flowHighlight(); traceFor(S.cursor);
-  setState(S.k>=E.length?'PROGRAM END':'SINGLE BLOCK');
-}
+function stepRun(k){ S.stepTo={t:startT(nextK(k)),k}; S.running=true; setState('SINGLE BLOCK'); }   // to the end of step k at the running speed
+function stepDone(k){ S.stepTo=null; S.running=false; highlightStep(nextK(k)); setState(S.k>=EX().length?'PROGRAM END':'SINGLE BLOCK'); }
 function setState(s){ $('run-state').textContent=TR(s); const sb=$('sb-state'); if(sb) sb.textContent=TR(s); if(s!==setState.last){ setState.last=s; hdrStat(); announce(s); } }
 /* what the web app is told about the run (bridge tnc:state) */
 function runState(){ const s=S.seg, e=toolEntry(curToolT), p=S.pos, u=s?clamp((S.t-s.t0)/Math.max(1e-9,s.t1-s.t0),0,1):0;
@@ -762,9 +833,11 @@ function hl(s){ const ci=s.indexOf(';'); let code=ci>=0?s.slice(0,ci):s; const c
 let evBlocks={};
 function renderList(){
   evBlocks={}; S.events.forEach(e=>{ if(e.sev==='crash'||e.sev==='warn') evBlocks[e.block]=evBlocks[e.block]==='crash'?'crash':e.sev; });
+  const ran=skipOn()?new Set(EX()):null, slash=b=>!!b.args?.skip&&b.kind!=='TOOLDEF'; let head=false;   // block skip ON: the blocks left out; a cycle's lines go with its first one
   plist.innerHTML=(S.res.blocks||[]).map((b,i)=>{
-    const c=['blk']; if(b.indent) c.push('ind'); if(b.error||evBlocks[i]==='crash') c.push('err'); else if(evBlocks[i]==='warn') c.push('warn');
-    return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${hl(shown(b.raw||''))}</span></div>`;
+    const left=!!ran&&!ran.has(i)&&(slash(b)||(!!b.indent&&head)); if(!b.indent) head=left;
+    const c=['blk']; if(left) c.push('leftout'); if(b.indent) c.push('ind'); if(b.error||evBlocks[i]==='crash') c.push('err'); else if(evBlocks[i]==='warn') c.push('warn');
+    return `<div class="${c.join(' ')}" data-i="${i}"><span class="bn">${b.indent||b.n==null?'':b.n}</span><span class="bt">${hl(shown(b.raw||''))}${left?`<span class="sr-only"> ${esc(T('skip.left'))}</span>`:''}</span></div>`;
   }).join('');
   markRows(true);
 }
@@ -786,7 +859,7 @@ function markRows(scroll){
 /* TEST / SINGLE-BLOCK / FULL-RUN: moving the block cursor moves the machine to the end of that block */
 function followCursor(){                                // run modes: selecting a block puts the machine just before it
   if(S.mode==='edit'||S.running||!TIER.paid()) return;   // free: the cursor moves, the machine stays where it is
-  const k=stepFor(S.cursor); if(k>=0) selectStep(k);
+  const k=stepFor(S.cursor); if(k>=0){ selectStep(k); placed(); }
 }
 function moveCursor(i){ S.cursor=clamp(i,0,Math.max(0,S.res.blocks.length-1)); markRows(); }
 plist.addEventListener('click',e=>{ const d=e.target.closest('.blk'); if(!d) return;
@@ -810,14 +883,14 @@ function renderKV(){
 function renderChecks(){
   const errs=S.res.errors||[], ev=S.events;
   const items=[...errs.map(e=>({cls:'',t:null,block:e.block,msg:e.msg})),
-               ...ev.map(e=>({cls:e.sev==='crash'?'':e.sev,t:e.t,block:e.block,msg:e.msg}))];
+               ...ev.map(e=>({cls:e.sev==='crash'?'':e.sev,t:e.t,seg:e.seg,block:e.block,msg:e.msg}))];
   const nCrash=ev.filter(e=>e.sev==='crash').length, nWarn=ev.filter(e=>e.sev==='warn').length;
   $('errc').textContent=errs.length+nCrash+nWarn?`${errs.length} ${T('chk.err')} · ${nCrash} ${T('chk.crash')} · ${nWarn} ${T('chk.warn')}`:T('chk.clear');
   checksBadge(errs.length,nCrash,nWarn);
   $('elist').innerHTML=items.length?items.map((x,i)=>`<div class="${x.cls}" data-k="${i}">${T('chk.block')} ${nOf(x.block)} &nbsp;${esc(TR(x.msg))}</div>`).join('')
     :`<div class="ok">${T('chk.ok')}</div>`;
   $('elist').onclick=e=>{ const d=e.target.closest('[data-k]'); if(!d) return; const x=items[+d.dataset.k];
-    moveCursor(x.block); if(x.t!=null&&TIER.paid()){ S.running=false; seek(Math.max(0,x.t-1e-3),false); } };
+    if(x.t!=null&&TIER.paid()) scrubTo(Math.max(0,x.t-1e-3)); moveCursor(x.block); if(x.seg!=null&&TIER.paid()) S.k=S.segs[x.seg].seq; };
 }
 const CMPF=[['cycleTime','kv.cycletime'],['pathFeed','kv.feed'],['pathRapid','kv.rapid'],['moveCount','kv.moves'],['minZ','kv.minz'],['removedVolume','kv.removed']];
 function statsNow(){ return Object.assign({},S.res.stats||{},{removedVolume:removedNow()}); }
@@ -831,7 +904,7 @@ function renderCompare(){
     h+=`<span class="l">${T(l)}</span><span class="v">${f(av)}</span><span class="v">${f(bv)}</span><span class="d ${dc}">${d}</span>`; }
   $('cmp').innerHTML=h;
 }
-$('b-snap').onclick=()=>{ S.running=false; seek(S.total,false);
+$('b-snap').onclick=()=>{ scrubTo(S.total);
   S.cmpRef={stats:statsNow(),text:S.text,pgm:S.pgm,machine:S.machine,name:S.pgm+' @'+new Date().toTimeString().slice(0,5)};
   renderCompare(); say('REFERENCE STORED — CHANGE THE PROGRAM, RUN, COMPARE'); };
 $('b-restore').onclick=()=>{ if(!S.cmpRef){ say('NO REFERENCE STORED'); return; }
@@ -867,9 +940,9 @@ const SK={
   edit:  [['L','w:L'],['CC','w:CC'],['C','w:C'],['CR','w:CR'],['CT','w:CT'],['P\nPOLAR','polar'],['RND','w:RND'],['CHF','w:CHF'],
           ['APPR\nDEP','apprdep'],['TOOL\nDEF','w:TOOLDEF'],['TOOL\nCALL','w:TOOLCALL'],['CYCL\nDEF','cycldef'],['CYCL\nCALL','w:CYCLCALL'],['LBL\nSET','w:LBLSET'],['LBL\nCALL','w:LBLCALL'],['Q','w:Q'],
           ['EDIT','ed'],['INSERT','ins'],['DELETE','del'],['UNDO','undo'],['REDO','redo'],['TOOL\nLIST','tt'],['RAW\nTEXT','rawt'],['CHECK','chk']],
-  test:  [['START','start'],['START\nSINGLE','step'],['STOP','stop'],['RESET','reset'],['3-D\nVIEW','v3'],['PLAN\nVIEW','vt'],['FRONT','vf'],['SIDE','vs']],
-  single:[['NC START\nNEXT BLOCK','step'],['NC\nSTOP','stop'],['RESET','reset'],['OVR\n−','ovrd'],['OVR\n+','ovru'],['3-D\nVIEW','v3'],['TOOL\nLIST','tt'],['PROGRAMS','mgt']],
-  full:  [['NC\nSTART','start'],['NC\nSTOP','stop'],['RESET','reset'],['OVR\n−','ovrd'],['OVR\n+','ovru'],['3-D\nVIEW','v3'],['TOOL\nLIST','tt'],['PROGRAMS','mgt']],
+  test:  [['START','start'],['START\nSINGLE','step'],['STOP','stop'],['RESET','reset'],['3-D\nVIEW','v3'],['PLAN\nVIEW','vt'],['FRONT','vf'],['SIDE','vs'],['BLOCK SKIP','skip']],
+  single:[['NC START\nNEXT BLOCK','step'],['NC\nSTOP','stop'],['RESET','reset'],['OVR\n−','ovrd'],['OVR\n+','ovru'],['3-D\nVIEW','v3'],['TOOL\nLIST','tt'],['PROGRAMS','mgt'],['BLOCK SKIP','skip']],
+  full:  [['NC\nSTART','start'],['NC\nSTOP','stop'],['RESET','reset'],['OVR\n−','ovrd'],['OVR\n+','ovru'],['3-D\nVIEW','v3'],['TOOL\nLIST','tt'],['PROGRAMS','mgt'],['BLOCK SKIP','skip']],
   tt:    [['ADD\nMISSING','ttmiss'],['IMPORT\nTOOL.T','load'],['EXPORT\nTOOL.T','ttexp'],['',''],['',''],['',''],['',''],['END','ttend']],
   mgt:   [['NEW','new'],['OPEN','open'],['LOAD\nFROM PC','load'],['SAVE\n.H','save'],['RESTORE\nORIGINAL','restore'],['DELETE','mdel'],['ADD TO\nPROJECT','padd'],['END','end']]
 };
@@ -879,15 +952,15 @@ function lineSK(){ const b=S.res.blocks[S.cursor], d=DLG&&b&&!S.insertPending&&D
 function skRows(){ if(S.wiz) return wizSK(); if(S.editing) return lineSK(); if(S.pick) return S.pick; if(S.mgt) return SK.mgt; if(S.tt) return SK.tt; return SK[S.mode]||SK.test; }
 /* soft keys: the same look and the same behaviour everywhere; NC START green, NC STOP red; a path row when nested */
 const SKKEY={ed:'E',ins:'I',del:'DEL',undo:'CTRL Z',redo:'CTRL Y',rawt:'TAB',tt:'T',mgt:'M',focus:'F',flow:'V',start:'SPACE',stop:'ESC',reset:'R',
-  v3:'G',vt:'G',vf:'G',vs:'G',ovrd:'−',ovru:'+',cycldef:'Y','w:TOOLCALL':'W',apprdep:'A','w:Q':'Q',load:'CTRL O',save:'CTRL S',new:'N',mdel:'DEL',restore:'R',end:'ESC',
+  v3:'G',vt:'G',vf:'G',vs:'G',ovrd:'−',ovru:'+',skip:'/',cycldef:'Y','w:TOOLCALL':'W',apprdep:'A','w:Q':'Q',load:'CTRL O',save:'CTRL S',new:'N',mdel:'DEL',restore:'R',end:'ESC',
   ttend:'ESC',pickend:'ESC',wend:'END',wcancel:'ESC',wskip:'⇧ ENTER',wok:'ENTER',wsign:'− / +',wact:'#',wce:'DELETE',redlg:'F2',edok:'ENTER',edesc:'ESC',wtext:'F2'};
 function skKey(a){ if(a==='step') return S.mode==='single'?'SPACE / S':'S'; if(a.startsWith('wa:')) return 'XYZ'.includes(a.slice(3))?'':a.slice(3); return SKKEY[a]||''; }
-function skClass(a){ const on=(a==='polar'&&S.polarArm)||(a==='rawt'&&S.raw)||(a==='flow'&&S.flowView)||(a==='tt'&&S.tt)||(a==='mgt'&&S.mgt);
-  return (a==='start'||(a==='step'&&S.mode==='single'))?' go':(a==='stop'?' stop':(on?' on':'')); }
+function skClass(a){ const on=(a==='polar'&&S.polarArm)||(a==='rawt'&&S.raw)||(a==='flow'&&S.flowView)||(a==='tt'&&S.tt)||(a==='mgt'&&S.mgt)||(a==='skip'&&skipOn()), wide=a==='skip'?' wide':'';
+  return wide+((a==='start'||(a==='step'&&S.mode==='single'))?' go':(a==='stop'?' stop':(on?' on':''))); }
 /* the P key (426/430 keyboard: P = polar coordinates, manual 6.5): armed, the path keys show and open their polar form */
 const POLAR_OF={'w:L':'LP','w:C':'CP','w:CT':'CTP'};
 function renderSK(){ const tr=window.TNC_I18N?(x=>TNC_I18N.tr(x)):(x=>x);
-  sks.innerHTML=skRows().map(([l,a])=>{ if(S.polarArm&&POLAR_OF[a]) l=POLAR_OF[a]; else if(S.polarArm&&a==='apprdep') l='APPR P\nDEP P'; const k=skKey(a); return `<button class="sk${skClass(a)}" data-a="${esc(a)}"${a==='polar'?` aria-pressed="${S.polarArm?'true':'false'}"`:''}>${esc(tr(l.replace(/\n/g,' '))===l.replace(/\n/g,' ')?l:tr(l.replace(/\n/g,' '))).replace(/\n/g,'<br>')}${k?`<small class="kh">${esc(k)}</small>`:''}</button>`; }).join('');
+  sks.innerHTML=skRows().map(([l,a])=>{ if(S.polarArm&&POLAR_OF[a]) l=POLAR_OF[a]; else if(S.polarArm&&a==='apprdep') l='APPR P\nDEP P'; const k=skKey(a), st=a==='polar'?S.polarArm:a==='skip'?skipOn():null; return `<button class="sk${skClass(a)}" data-a="${esc(a)}"${st!=null?` aria-pressed="${!!st}"`:''}>${esc(tr(l.replace(/\n/g,' '))===l.replace(/\n/g,' ')?l:tr(l.replace(/\n/g,' '))).replace(/\n/g,'<br>')}${a==='skip'?`<span class="onoff" aria-hidden="true">${esc(T(st?'skip.on':'skip.off'))}</span>`:''}${k?`<small class="kh">${esc(k)}</small>`:''}</button>`; }).join('');
   pageSK(); renderPath(); }
 function renderPath(){
   const el=$('skpath'); if(!el) return; let path=null, back='';
@@ -932,6 +1005,7 @@ function act(a){
     case 'ed': beginEdit(); break; case 'ins': insertBlock(); break; case 'del': deleteBlock(); break; case 'cp': copyBlock(); break;
     case 'undo': undo(); break; case 'redo': redo(); break; case 'rawt': toggleRaw(); break;
     case 'chk': compile(); say(S.res.errors.length?`CHECK: ${S.res.errors.length} ERROR(S)`:(S.events.some(e=>e.sev==='crash')?'CHECK: WILL CRASH — SEE CHECKS':'PROGRAM CHECKED OK')); break;
+    case 'skip': toggleSkip(); break;
     case 'tt': S.tt?closeTT():openTT(); break; case 'flow': toggleFlow(); break; case 'mgt': openMgt(); break;
     case 'new': closeMgt(); openNew(); break; case 'open': openPgm(mgtNames()[S.mgtSel]); break;
     case 'load': loadFromDisk(); break; case 'save': saveH(); break;
@@ -1206,7 +1280,7 @@ function flowUpdate(){ if(FLOW&&S.flowView&&S.res) try{ FLOW.update(S.res,S.ex);
 function flowHighlight(){ if(FLOW&&S.flowView) try{ FLOW.highlight(S.running?S.execB:S.cursor); }catch(e){} }
 function toggleFlow(){
   if(!window.TNC_FLOW){ say('FLOW VIEW IS NOT IN THIS BUILD YET'); return; }
-  if(!FLOW){ try{ FLOW=TNC_FLOW.create($('flow'),{}); FLOW.onSelect=i=>{ moveCursor(i); const s=S.segs.find(x=>x.block===i); if(s&&!S.running&&TIER.paid()) seek(s.t0+1e-6,false); }; }
+  if(!FLOW){ try{ FLOW=TNC_FLOW.create($('flow'),{}); FLOW.onSelect=i=>{ moveCursor(i); if(S.mode!=='edit'){ followCursor(); return; } const s=S.segs.find(x=>x.block===i); if(s&&TIER.paid()) seek(s.t0+1e-6,false); }; }
     catch(e){ say('FLOW VIEW FAILED TO START'); return; } }
   S.flowView=!S.flowView; if(S.mgt) closeMgt();
   plist.hidden=S.flowView; $('flow').hidden=!S.flowView; $('b-view').setAttribute('aria-pressed',S.flowView);
@@ -1663,23 +1737,29 @@ $('mach-seg').hidden=Object.keys(MACHINES).length<2;
 function modeSync(m){ [...document.querySelectorAll('.mode')].forEach(b=>{ const on=b.dataset.m===m; b.setAttribute('aria-checked',String(on)); b.tabIndex=on?0:-1; }); }
 function setMode(m){ if(m!=='edit'){ if(S.wiz) wizCancel(); S.pick=null; } S.mode=m; document.body.dataset.mode=m;
   const tps=$('tp-state'); if(tps) tps.textContent=T('tp.'+m); modeSync(m);
-  if(!S.mgt) renderSK(); if(m==='edit'){ S.running=false; setState('EDITING'); } else setState('READY'); writePrefs(); }
+  if(!S.mgt) renderSK(); if(m==='edit'){ S.running=false; S.stepTo=null; setState('EDITING'); }
+  else if(!S.running) setState('READY');
+  else if(m==='single'){ if(!S.stepTo) stepRun(S.k); }                 // SINGLE-BLOCK during a run: it stops at the end of the current block (manual p. 409)
+  else { S.stepTo=null; setState('RUNNING'); }
+  writePrefs(); }
 $('modes').addEventListener('click',e=>{ const b=e.target.closest('.mode'); if(b) setMode(b.dataset.m); });
 function setSpeed(v,quiet){ if(!TIER.speedOk(v)){ if(!quiet) tierRefuse(); v=1; quiet=true; } S.speed=v; [...$('spd').children].forEach(b=>{ b.dataset.on=(+b.dataset.s===v)?'1':'0'; }); writePrefs();
   if(v===0&&S.running) runMax(); if(!quiet) say(v?'SPEED '+v+'×':'MAX — RUNS TO THE END OR THE FIRST CRASH'); }
 $('spd').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setSpeed(+b.dataset.s); });
 function syncToggles(){ $('b-fx').dataset.on=S.fx?'1':'0'; $('b-cool').dataset.on=S.fxCool?'1':'0'; $('b-fire').dataset.on=S.fxFire?'1':'0';
-  $('b-labels').dataset.on=S.labels?'1':'0'; $('b-vice').dataset.on=S.vice?'1':'0'; if(window.TNC_STOCK) TNC_STOCK.VICE.on=S.vice;
-  ['b-fx','b-cool','b-fire','b-labels','b-vice'].forEach(id=>{ $(id).setAttribute('aria-pressed',String($(id).dataset.on==='1')); }); fxApply(); if(CO) CO.setVisible(S.labels); writePrefs(); }
+  $('b-labels').dataset.on=S.labels?'1':'0';
+  ['b-fx','b-cool','b-fire','b-labels'].forEach(id=>{ $(id).setAttribute('aria-pressed',String($(id).dataset.on==='1')); }); fxApply(); if(CO) CO.setVisible(S.labels); writePrefs(); }
 function tog(k,label){ S[k]=!S[k]; syncToggles(); say(label+(S[k]?' ON':' OFF')); }
 $('b-fx').onclick=()=>tog('fx','CHIPS & SPARKS'); $('b-cool').onclick=()=>tog('fxCool','COOLANT');
 $('b-fire').onclick=()=>tog('fxFire','SMOKE & FIRE'); $('b-labels').onclick=()=>tog('labels','LABELS');
-$('b-vice').onclick=()=>{ tog('vice','VICE'); compile(); };   // standard vice (TNC_STOCK.VICE): drawn + crash-checked; off = part on a fixture plate
+/* BLOCK SKIP, soft key and "/" (Shift+7 on a Swedish keyboard, or the numeric keypad's divide): in the modes that run a program */
+function toggleSkip(){ if(S.mode==='edit'){ say('PROGRAM MODE — BLOCK SKIP WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN'); return; } if(SET) SET.set('skip',!skipOn()); }
+function skipSync(){ const el=$('sb-skip'); if(el) el.innerHTML=`${esc(T('skip.name'))}: <b>${esc(T(skipOn()?'skip.on':'skip.off'))}</b>`; }
 if(!window.TNC_FX){ ['b-fx','b-cool','b-fire'].forEach(id=>{ $(id).hidden=true; }); }
 if(!window.TNC_CALLOUTS) $('b-labels').hidden=true;
 $('b-start').onclick=ncStart; $('b-stop').onclick=stop; $('b-reset').onclick=reset;      // run · pause (feed hold) · stop (reset to the start)
 scrub.addEventListener('input',()=>{ if(!TIER.paid()){ scrub.value=S.total>0?Math.round(S.t/S.total*1000):0; tierRefuse(); return; }
-  S.running=false; seek(+scrub.value/1000*S.total,false); });
+  scrubTo(+scrub.value/1000*S.total); });
 /* ---- the plan tier (tier.js, P3 part 2): free = the old machine. The locked controls stay in view with one plain line. ---- */
 function tierRefuse(){ showAlarm('warn',T('tier.free'),T('tier.speed'),6000); say(T('tier.speed')); }
 function tierSync(){ const free=!TIER.paid();
@@ -1694,7 +1774,7 @@ const KEYS=[['↑ ↓','Block cursor'],['← →','Scrub the run (Shift ×5)'],[
   ['CTRL+S','Save as .H'],['CTRL+O','Load .H from your computer'],['TAB','Raw text editor (when no control has the focus; otherwise TAB moves the focus)'],['M','Programs'],['N','New program (manual or AI)'],['H','Help, lessons, manual'],
   [',','Settings'],['F2','A path block as its dialog (while editing a block) · back to text'],
   ['V','Flowchart view'],['G','3D / TOP / FRONT / SIDE'],['1 – 4','Operating mode'],['5 – 9','Speed 1× 4× 16× 50× MAX (paid; free runs at 1×, real time)'],['T','Tool table'],['F','Inspector: open / close the right pane'],['PRG EDIT','Y CYCL DEF · W TOOL CALL · A APPR/DEP · Q Q-parameter · soft keys for L CC C CR CT P RND CHF, TOOL DEF, LBL'],
-  ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],
+  ['COORDINATES ?','X Y Z (B A) axis · I incremental · P polar · Q parameter · + − sign · # actual position · DELETE = CE · ENTER = ENT · ⇧ENTER = NO ENT · END · ESC = DEL'],['+ / −','Feed override'],['/','Block skip ON / OFF: leave out the blocks marked / (TEST, SINGLE-BLOCK, FULL-RUN)'],
   ['P K B','Chips · coolant · smoke & fire'],['L','Labels'],['O','Tool holder: shown · hidden · outline (always)'],['N (in a lesson)','Next lesson step'],['HOME/END','First / last block'],['PGUP/PGDN','Page']];
 
 const VIEWS=['3D','TOP','FRONT','SIDE'];
@@ -1722,8 +1802,8 @@ addEventListener('keydown',e=>{
   switch(k){
     case 'ArrowUp': e.preventDefault(); moveCursor(S.cursor-1); followCursor(); break;
     case 'ArrowDown': e.preventDefault(); moveCursor(S.cursor+1); followCursor(); break;
-    case 'ArrowLeft': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } S.running=false; seek(S.t-(e.shiftKey?5:1),false); break;
-    case 'ArrowRight': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } S.running=false; seek(S.t+(e.shiftKey?5:1),false); break;
+    case 'ArrowLeft': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } scrubTo(S.t-(e.shiftKey?5:1)); break;
+    case 'ArrowRight': e.preventDefault(); if(!TIER.paid()){ tierRefuse(); break; } scrubTo(S.t+(e.shiftKey?5:1)); break;
     case 'Enter': e.preventDefault(); if(S.mode==='edit') beginEdit(); else stepBlock(); break;
     case 'Escape': e.preventDefault(); if(!alarmEl.hidden) hideAlarm(); else stop(); break;
     case ' ': e.preventDefault(); S.running?stop():ncStart(); break;
@@ -1736,6 +1816,7 @@ addEventListener('keydown',e=>{
     case 'Delete': e.preventDefault(); deleteBlock(); break;
     case '+': case '=': act('ovru'); break;
     case '-': case '_': act('ovrd'); break;
+    case '/': e.preventDefault(); act('skip'); break;
     default:{
       const K=k.toLowerCase();
       if(/^[1-4]$/.test(k)) setMode(['edit','test','single','full'][+k-1]);
@@ -1811,15 +1892,15 @@ $('hdr-err').onclick=()=>$('sb-chk').click();
 function announce(msg){ const el=$('sr-live'); if(!el||!msg) return; clearTimeout(announce._t);
   announce._t=setTimeout(()=>{ el.textContent=''; requestAnimationFrame(()=>{ el.textContent=msg; }); },350); }
 
-/* soft keys on phones: 8 at a time (2 × 4), ◀ ▶ switch the row */
+/* soft keys on phones: 8 at a time (2 × 4), ◀ ▶ switch the row; a wide key (BLOCK SKIP) stays under every row */
 var skPage=0, skSig='';
-function pageSK(){ const sks=$('sks'), keys=[...sks.children], pager=$('skpager'), rows=Math.ceil(keys.length/8);
+function pageSK(){ const sks=$('sks'), keys=[...sks.children].filter(k=>!k.classList.contains('wide')), pager=$('skpager'), rows=Math.ceil(keys.length/8);
   const sig=keys.map(k=>k.dataset.a).join('|'); if(sig!==skSig){ skSig=sig; skPage=0; }
   if(!isPhone()||rows<2){ keys.forEach(k=>{ k.hidden=false; }); pager.hidden=true; return; }
   skPage=Math.min(skPage,rows-1); keys.forEach((k,i)=>{ k.hidden=Math.floor(i/8)!==skPage; });
   pager.hidden=false; $('sk-page').textContent=(window.TNC_I18N?TNC_I18N.t('sk.row'):'Row')+' '+(skPage+1)+' / '+rows; }
-$('sk-prev').onclick=()=>{ const rows=Math.ceil(sks.children.length/8); skPage=(skPage-1+rows)%rows; pageSK(); };
-$('sk-next').onclick=()=>{ const rows=Math.ceil(sks.children.length/8); skPage=(skPage+1)%rows; pageSK(); };
+$('sk-prev').onclick=()=>{ const rows=Math.ceil(sks.querySelectorAll('.sk:not(.wide)').length/8); skPage=(skPage-1+rows)%rows; pageSK(); };
+$('sk-next').onclick=()=>{ const rows=Math.ceil(sks.querySelectorAll('.sk:not(.wide)').length/8); skPage=(skPage+1)%rows; pageSK(); };
 
 /* the drawer (phones): a modal dialog — focus inside, the rest inert, Esc / scrim / swipe right close it */
 var hmore=$('hmore'), scrim=$('scrim');
@@ -1943,14 +2024,17 @@ if(SET) SET.on((keys,o)=>{
   if(keys.includes('skin')) skinApply();
   if(keys.includes('sound')){ S.sound=!!SET.get('sound'); writePrefs(); }
   if(keys.includes('tips')) tipsApply();
-  if(keys.includes('holder')||keys.includes('env')) vlookRender();
+  if(keys.includes('holder')||keys.includes('env')||keys.includes('vice')) vlookRender();
+  if(keys.includes('vice')) recompile();
+  if(keys.includes('skip')){ const key=()=>sks.querySelector('[data-a=skip]'), had=document.activeElement===key(), msg=T('skip.name')+': '+T(skipOn()?'skip.on':'skip.off');
+    recompile(); renderSK(); if(had&&key()) key().focus(); skipSync(); say(msg); announce(msg); }
   if(openModalEl===$('m-set')) renderSettings();
   if(!$('setup').hidden) setupRender();
   if(keys.some(k=>k!=='setup'&&k!=='tips')) emit('settings',presentNow(),o||{});
 });
 /* everything written by script follows a language change */
 function langSync(){
-  tierSync();
+  tierSync(); skipSync();
   document.documentElement.lang=(LOCALES[LANG()]||{html:LANG()}).html; renderSK(); if(S.res){ renderList(); renderChecks(); renderKV(); renderCompare(); } viewLabel();
   const st=TR(setState.last||''); $('run-state').textContent=st; $('sb-state').textContent=st; $('hdr-stat').dataset.t=''; hdrStat();
   $('tp-state').textContent=T('tp.'+S.mode); $('sb-hint').textContent=T('sb.hint'); lockText(); profChip(); renderUserPrograms(); if(S.sideTab==='ref') renderRef();
@@ -2025,13 +2109,14 @@ function setPick(root,e){ const b=e.target.closest('[data-v]'), g=b&&b.closest('
   const key=g.dataset.set, raw=b.dataset.v, v=raw==='true'?true:raw==='false'?false:raw; SET.set(key,v);   // the listener above redraws the panel
   const again=root.querySelector(`[data-set="${key}"] [data-v="${raw}"]`); if(again) again.focus(); return true; }
 $('set-body').addEventListener('click',e=>{ setPick($('set-body'),e); });
-/* under the 3-D view, always in sight: the tool holder and the background, each a labelled radio group (same keys as the panel) */
-function vlookRender(){ const el=$('vlook'); if(!el||!SET) return; const VLOOK={holder:SET.ENUM.holder,env:SET.ENUM.env}, g=(key,lab,pre)=>{ const id='vl-'+key;
-    return `<span class="vg"><span class="vl" id="${id}">${esc(lab)}</span><div class="seg" role="radiogroup" aria-labelledby="${id}" data-set="${key}">`+
-      VLOOK[key].map(v=>{ const on=SET.get(key)===v; return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on?0:-1}" data-v="${v}">${esc(T(pre+v))}</button>`; }).join('')+'</div></span>'; };
-  el.innerHTML=g('holder',T('set.holder'),'holder.')+g('env',T('view.env'),'env.'); }
-$('vlook').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'), key=b?.closest('[data-set]')?.dataset.set;
-  if(!setPick($('vlook'),e)) return; say((key==='env'?T('view.env'):T('set.holder'))+': '+T((key==='env'?'env.':'holder.')+b.dataset.v)); });
+/* under the 3-D view, always in sight: the tool holder and the background; in Effects and view: the vice. Each a labelled radio group */
+const VLOOK={holder:['set.holder','holder.'],env:['view.env','env.'],vice:['btn.vice','vice.']};       // setting: its label, the prefix of its choices
+function vlookRender(){ if(!SET) return; const g=key=>{ const id='vl-'+key, [lab,pre]=VLOOK[key];
+    return `<span class="vg"><span class="vl" id="${id}">${esc(T(lab))}</span><div class="seg" role="radiogroup" aria-labelledby="${id}" data-set="${key}">`+
+      SET.ENUM[key].map(v=>{ const on=SET.get(key)===v; return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on?0:-1}" data-v="${v}">${esc(T(pre+v))}</button>`; }).join('')+'</div></span>'; };
+  $('vlook').innerHTML=g('holder')+g('env'); $('vicebox').innerHTML=g('vice'); }
+['vlook','vicebox'].forEach(id=>{ $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-v]'), key=b?.closest('[data-set]')?.dataset.set;
+  if(setPick($(id),e)) say(T(VLOOK[key][0])+': '+T(VLOOK[key][1]+b.dataset.v)); }); });
 vlookRender();
 /* radio groups: arrow keys move and choose (WAI-ARIA radio group) */
 document.addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('[role=radiogroup]'); if(!g||e.altKey||e.ctrlKey||e.metaKey) return;
@@ -2077,6 +2162,8 @@ function resize(){
 new ResizeObserver(resize).observe(gfxEl);
 addEventListener('resize',resize);
 
+/* the holder as drawn: as set, but from above over a part that is small in the view it would cover all of the cut: an outline there */
+function holderAs(){ const v=SET?SET.get('holder'):'show'; return v==='show'&&S.view==='TOP'&&!S.cam&&S.partRect?'outline':v; }
 let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
 /* Drawn at all? An embedder that hides the frame (visibility:hidden, or inert: the Play shop keeps the one simulator mounted
    while the player walks the floor) gets no pixels from it, so the GL draw is skipped; the program, the clock and the
@@ -2085,13 +2172,11 @@ let last=performance.now(), kvT=0, paintAcc=0, ovlPainted=false;
 function frameShown(){ try{ const fe=window.frameElement; if(!fe) return true; return getComputedStyle(fe).visibility!=='hidden'&&!fe.closest('[inert]'); }catch(e){ return true; } }
 function tick(now){
   const dt=Math.min(.1,(now-last)/1000); last=now;
-  if(S.running&&S.speed>0){ let nt=S.t+dt*S.speed*(S.ovr/100);
-    if(S.stepTo&&nt>=S.stepTo.t) nt=S.stepTo.t;
+  if(S.running&&S.speed>0){ const end=S.stepTo?S.stepTo.t:S.total; let nt=Math.min(end,S.t+dt*S.speed*(S.ovr/100));
     const tc=handGate(S.t,nt); if(tc) nt=tc.t;           // free: the machine stops at a tool change, you change it by hand
-    if(nt>=S.total&&!tc){ seek(S.total,true); if(S.running){ S.running=false; S.stepTo=null; setState('PROGRAM END · M2'); } } else seek(nt,true);
-    if(S.running){ const sg=S.segs[segAt(S.t)]; if(sg&&sg.tool&&!tc) S.inSpindle=sg.tool; }
-    if(tc&&S.running) handHold(tc);
-    else if(S.stepTo&&S.running&&S.t>=S.stepTo.t-1e-9) stepDone(S.stepTo.k); }
+    if(!seek(nt,true)){ if(!S.stepTo) syncExec();        // one block: it stays highlighted to its end
+      const sg=S.segs[segAt(S.t)]; if(sg?.tool&&!tc) S.inSpindle=sg.tool;
+      if(tc) handHold(tc); else if(nt>=end-1e-9){ if(S.stepTo) stepDone(S.stepTo.k); else programEnd('PROGRAM END · M2'); } } }
   if(hmDirty){ paintAcc+=dt; if(paintAcc>(NX*NY>60000?.1:.05)){ paintHM(); paintAcc=0; } }
   if(gPath){ const n=S.segs.length?segAt(S.t)+1:0; gPath.geometry.setDrawRange(0,S.t>0?n*2:0); }
   renderDro(now);
@@ -2101,7 +2186,7 @@ function tick(now){
     if(FXO){ let dir={x:0,y:0}; if(s){ const dx=s.b.x-s.a.x, dy=s.b.y-s.a.y, l=Math.hypot(dx,dy); if(l>1e-6) dir={x:dx/l,y:dy/l}; }
       try{ FXO.update(dt,{running:S.running,cutting,pos:p?toWorld(p):{x:0,y:0,z:0},dir,toolR:s?s.toolR:3,spindle:s?s.spindle:0,
         coolant:!!(s&&s.coolant),speed:S.speed||64,stockTop:ST.z1}); }catch(e){} }
-    S.cutting=cutting; camFollow();
+    S.cutting=cutting; camFollow(); S.partRect=partRect();
     if(BUS.tick) emit('tick',dt,{running:S.running,cutting,pos:p?toWorld(p):null,seg:s}); }
   traceTick(dt);
   if(now-kvT>250){ kvT=now; renderKV();
@@ -2109,11 +2194,11 @@ function tick(now){
     $('ovl-l').innerHTML=`PGM <b>${esc(S.pgm)}</b><br>BLOCK <b>${b&&b.n!=null?b.n:'--'}</b> / ${(S.res.blocks.filter(x=>x.n!=null).pop()||{n:0}).n}<br>`+
       `BLANK <b>${fmt(ST.x1-ST.x0)}×${fmt(ST.y1-ST.y0)}×${fmt(ST.z1-ST.z0)}</b> mm`;
     hdrStat();
-    $('ovl-r').innerHTML=`${S.view} · ${S.speed?S.speed+'×':'MAX'}<br>${fmtT(S.t)} / ${fmtT(S.total)}<br>OVR <b>${S.ovr}%</b>`;
+    $('ovl-r').innerHTML=`${S.view} · ${S.speed?S.speed+'×':'MAX'}<br>${fmtT(S.t)} / ${fmtT(S.total)}<br>OVR <b>${S.ovr}%</b>${skipOn()?`<br>${esc(T('skip.name'))}: <b>${esc(T('skip.on'))}</b>`:''}`;
     if(!ovlPainted){ ovlPainted=true; if(viewFitted) fitCamera(); } }   // the first fit ran before the overlays had text
   controls.update(); fitClip();                          // the far plane follows a zoom out
-  if(CO) try{ CO.update(); }catch(e){}
-  if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,SET?SET.get('holder'):'show',THREE); if(CO) CO.set('holder',{visible:hs!=='none'}); }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
+  if(CO) try{ if(S.partRect) CO.setAvoid([S.partRect].concat(S.labelRects||[]),S.toolRects); else CO.setAvoid(); CO.update(); }catch{}
+  if(window.TNC_HOLDERVIEW){ const hs=TNC_HOLDERVIEW.apply(toolHolder,holderAs(),THREE); if(CO) CO.set('holder',{visible:hs!=='none'}); }   // drawing only, running or not: the engine still checks HOLDER / VICE_HOLDER
   const shown=frameShown();
   const draw=()=>{ if(!shown) return; if(UIAPI.render) try{ UIAPI.render(scene,camera); return; }catch(e){ UIAPI.render=null; } renderer.render(scene,camera); };
   if(S.shake>0){ const o=camera.position.clone(), k=S.shake*4; camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.position.z+=(Math.random()-.5)*k;

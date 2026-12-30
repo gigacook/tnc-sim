@@ -26,6 +26,20 @@ var TNC_CALLOUTS = (function () {
 
   var SVGNS = 'http://www.w3.org/2000/svg';
 
+  /* Where a w x h label goes so that it covers none of the boxes `off` ({x0,y0,x1,y1}, canvas px): the place nearest to
+     (x, y) inside `lim` ({x0,y0,x1,y1} for the label's top left corner), beside, above or below them. null when there is none. */
+  function place(x, y, w, h, off, lim) {
+    var xs = [x, lim.x0, lim.x1], ys = [y, lim.y0, lim.y1], best = null, gap = 4, i, j, k;
+    for (i = 0; i < off.length; i++) { xs.push(off[i].x1 + gap, off[i].x0 - w - gap); ys.push(off[i].y1 + gap, off[i].y0 - h - gap); }
+    for (i = 0; i < xs.length; i++) for (j = 0; j < ys.length; j++) {
+      let X = xs[i], Y = ys[j], d = Math.abs(X - x) + Math.abs(Y - y);
+      if (X < lim.x0 || X > lim.x1 || Y < lim.y0 || Y > lim.y1 || (best && d >= best.d)) continue;
+      for (k = 0; k < off.length; k++) if (X < off[k].x1 && X + w > off[k].x0 && Y < off[k].y1 && Y + h > off[k].y0) break;
+      if (k === off.length) best = { x: X, y: Y, d: d };
+    }
+    return best;
+  }
+
   function create(THREE, scene, camera, renderer) {
     var canvas = renderer.domElement;
     var host = canvas.parentElement || (canvas.ownerDocument && canvas.ownerDocument.body);
@@ -46,6 +60,7 @@ var TNC_CALLOUTS = (function () {
     var w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
     var globalVisible = true;
     var pad = { top: 0, bottom: 0 };   // canvas bands covered by other overlays (setPad); labels stay out of them
+    var avoid = [], soft = [];         // boxes on the canvas no label may cover; the soft ones only when there is no other place (setAvoid)
     var v3 = new THREE.Vector3();
 
     function labelStyle(color) {
@@ -118,6 +133,8 @@ var TNC_CALLOUTS = (function () {
 
     function setPad(top, bottom) { pad.top = top || 0; pad.bottom = bottom || 0; }
 
+    function setAvoid(rects, softRects) { avoid = rects || []; soft = softRects || []; }
+
     function resize(ww, hh) {
       w = ww || w; h = hh || h;
     }
@@ -134,7 +151,7 @@ var TNC_CALLOUTS = (function () {
       var cw = canvas.clientWidth, ch = canvas.clientHeight;
       if (cw) w = cw; if (ch) h = ch;
 
-      var placed = [];   // label boxes already laid out this frame: a later label moves off them
+      var placed = avoid.slice();   // with the label boxes already laid out this frame: a later label moves off them
       for (var i = 0; i < order.length; i++) {
         var it = items[order[i]];
         if (!it || !it.visible) { if (it) hideEl(it); continue; }
@@ -165,17 +182,10 @@ var TNC_CALLOUTS = (function () {
         boxLeft = Math.max(2, Math.min(boxLeft, w - lw - 2));
         var yMin = Math.min(pad.top, h / 2) + 2, yMax = Math.max(yMin, h - Math.min(pad.bottom, h / 2) - lh - 2);
         boxTop = Math.max(yMin, Math.min(boxTop, yMax));
-        for (var k = 0, moved = true; moved && k < 8; k++) {
-          moved = false;
-          for (var j = 0; j < placed.length; j++) {
-            var q = placed[j];
-            if (boxLeft < q.x + q.w && boxLeft + lw > q.x && boxTop < q.y + q.h && boxTop + lh > q.y) {
-              boxTop = (q.y + q.h + 2 <= yMax) ? q.y + q.h + 2 : q.y - lh - 2;   // below it, else above it
-              moved = true;
-            }
-          }
-        }
-        placed.push({ x: boxLeft, y: boxTop, w: lw, h: lh });
+        let lim = { x0: 2, y0: yMin, x1: Math.max(2, w - lw - 2), y1: yMax };
+        let at = place(boxLeft, boxTop, lw, lh, placed.concat(soft), lim) || place(boxLeft, boxTop, lw, lh, placed, lim) || { x: boxLeft, y: boxTop };
+        boxLeft = at.x; boxTop = at.y;
+        placed.push({ x0: boxLeft, y0: boxTop, x1: boxLeft + lw, y1: boxTop + lh });
         var edgeX = (ax < boxLeft + lw / 2) ? boxLeft : boxLeft + lw;
         var edgeY = boxTop + lh / 2;
 
@@ -195,11 +205,11 @@ var TNC_CALLOUTS = (function () {
 
     return {
       add: add, set: set, remove: remove,
-      setVisible: setVisible, update: update, resize: resize, setPad: setPad, dispose: dispose
+      setVisible: setVisible, update: update, resize: resize, setPad: setPad, setAvoid: setAvoid, dispose: dispose
     };
   }
 
-  return { create: create };
+  return { create: create, place: place };
 })();
 
 if (typeof module !== 'undefined') module.exports = TNC_CALLOUTS;

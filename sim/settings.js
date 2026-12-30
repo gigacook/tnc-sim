@@ -1,7 +1,8 @@
 /* ============================================================
-   TNC_SETTINGS — presentation settings, one store: localStorage "tnc.settings.v1".
-   Shared by every edition on the same origin (docs/BUILD_STATE.md, Edition model). Presentation only:
-   nothing here reaches the interpreter. Read before i18n.js and ui.js; ui.js applies them and draws the panel.
+   TNC_SETTINGS — one store: localStorage "tnc.settings.v1".
+   Shared by every edition on the same origin (docs/BUILD_STATE.md, Edition model). Presentation, except the last two:
+   `vice` decides whether the vice is drawn and checked, `skip` is an option of the interpreter.
+   Read before i18n.js and ui.js; ui.js applies them and draws the panel.
 
      lang     'sv' | 'en' | 'sr'                 default 'sv' (sr = Serbian, Latin script)
      decimal  'auto' | 'comma' | 'point'         decimal character on the screen (MP 7280); 'auto' follows the language
@@ -15,9 +16,14 @@
      setup    0 | 1                              1 = the first-run setup was finished or skipped
      tips     boolean                            shortcut hints on the keys and in tooltips
      holder   'show' | 'hide' | 'outline'        the tool holder, always (running or stopped; holderview.js); the crash check is not affected
+     vice     'auto' | 'on' | 'off'              the vice: drawn and crash-checked ('on'), not there, part on the fixture plate ('off'),
+                                                 or there only while the program's path stays clear of it ('auto')
+     skip     boolean                            optional block skip (manual 280 476-xx, p. 415): true = the blocks marked "/" are left out.
+                                                 The manual names no default: false is a placeholder (BS1)
 
    Migration (first read without a "tnc.settings.v1"): the language from "tnc.lang" and the sound switch from the
-   "tnc426_prefs" cookie. The old keys are read, never deleted. Unknown or malformed values fall back to the default.
+   "tnc426_prefs" cookie. First read without `vice`: the old on / off switch of that cookie (on = 'auto', off = 'off').
+   The old keys are read, never deleted. Unknown or malformed values fall back to the default.
    The edition (?edition=business|play, anything else = core) is read here too and put on <html data-edition>.
    ============================================================ */
 var TNC_SETTINGS = (function () {
@@ -27,8 +33,8 @@ var TNC_SETTINGS = (function () {
      The Swedish and the English manual print the same block with a comma and with a point (280 476-xx, p. 173). */
   var LOCALES = { sv: { html: 'sv', name: 'Svenska', comma: true }, en: { html: 'en', name: 'English', comma: false }, sr: { html: 'sr-Latn', name: 'Srpski', comma: true } };
   var ENUM = { lang: Object.keys(LOCALES), decimal: ['auto', 'comma', 'point'], skin: ['auto', '426', '430'], env: ['cold-steel', 'workshop-night', 'black'],
-    quality: ['low', 'medium', 'high'], motion: ['auto', 'full', 'reduced'], holder: ['show', 'hide', 'outline'] };
-  var DEF = { v: 1, lang: 'sv', decimal: 'auto', skin: 'auto', env: 'cold-steel', quality: 'high', motion: 'auto', sound: true, setup: 0, tips: true, holder: 'show' };
+    quality: ['low', 'medium', 'high'], motion: ['auto', 'full', 'reduced'], holder: ['show', 'hide', 'outline'], vice: ['auto', 'on', 'off'] };
+  var DEF = { v: 1, lang: 'sv', decimal: 'auto', skin: 'auto', env: 'cold-steel', quality: 'high', motion: 'auto', sound: true, setup: 0, tips: true, holder: 'show', vice: 'auto', skip: false };
   var hasWin = typeof window !== 'undefined';
 
   function lsGet(k) { try { return hasWin && window.localStorage ? window.localStorage.getItem(k) : null; } catch { return null; } }
@@ -36,7 +42,7 @@ var TNC_SETTINGS = (function () {
   /* one value, checked: the value itself or undefined */
   function clean(k, v) {
     if (ENUM[k]) return ENUM[k].indexOf(v) >= 0 ? v : undefined;
-    if (k === 'sound' || k === 'tips') return typeof v === 'boolean' ? v : undefined;
+    if (k === 'sound' || k === 'tips' || k === 'skip') return typeof v === 'boolean' ? v : undefined;
     if (k === 'setup') return v === 1 || v === true ? 1 : (v === 0 || v === false ? 0 : undefined);
     return undefined;
   }
@@ -50,13 +56,14 @@ var TNC_SETTINGS = (function () {
     var o = {}, l = lsGet('tnc.lang'), m, p;
     if (LOCALES[l]) o.lang = l;
     try { m = hasWin && document.cookie.match(/(?:^|;\s*)tnc426_prefs=([^;]*)/); p = m ? JSON.parse(decodeURIComponent(m[1])) : null;
-      if (p && typeof p.sound === 'boolean') o.sound = p.sound; } catch {}
+      if (p && typeof p.sound === 'boolean') o.sound = p.sound;
+      if (p && p.vice === false) o.vice = 'off'; } catch {}
     return o;
   }
   var S = merge({}, DEF), stored = null, migrated = false;
   S.v = 1;
   try { stored = JSON.parse(lsGet(KEY) || 'null'); } catch { stored = null; }
-  if (stored && typeof stored === 'object') merge(S, stored);
+  if (stored && typeof stored === 'object') { merge(S, stored); if (!('vice' in stored) && fromEarlierKeys().vice) { S.vice = 'off'; save(); } }
   else { merge(S, fromEarlierKeys()); migrated = true; }
 
   var subs = [];
