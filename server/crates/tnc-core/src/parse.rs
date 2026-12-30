@@ -7,17 +7,111 @@ use crate::val::{Args, Ast, Block, Kind, NQ, V};
 use regex_lite::Regex;
 use std::sync::OnceLock;
 
+/// A pattern with the words a text must begin with for the pattern to match at all. regex-lite runs every pattern on a
+/// slow, small engine, and a block is held against some forty of them: the check in front decides most without a run.
+/// Speed only: `heads` holds nothing a match could do without (tests::heads_never_hide_a_match).
+struct Re { re: Regex, heads: Vec<String> }
+impl Re {
+    fn new(pat: &str, heads: &[&str]) -> Re {
+        let heads = if heads.is_empty() { head_of(pat).into_iter().collect() } else { heads.iter().map(|h| h.to_string()).collect() };
+        Re { re: Regex::new(pat).unwrap(), heads }
+    }
+    fn may(&self, h: &str) -> bool { self.heads.is_empty() || self.heads.iter().any(|x| h.starts_with(x.as_str())) }
+    fn captures<'h>(&self, h: &'h str) -> Option<regex_lite::Captures<'h>> { if self.may(h) { self.re.captures(h) } else { None } }
+    fn is_match(&self, h: &str) -> bool { self.may(h) && self.re.is_match(h) }
+}
+impl std::ops::Deref for Re { type Target = Regex; fn deref(&self) -> &Regex { &self.re } }
+/// The plain characters a pattern starts with after `^`. None when there are none, or when an alternative at the top
+/// level could match without them.
+fn head_of(pat: &str) -> Option<String> {
+    let body = pat.strip_prefix('^')?;
+    let (mut depth, mut class, mut esc) = (0i32, false, false);
+    for c in body.chars() {
+        if esc { esc = false; continue; }
+        match c {
+            '\\' => esc = true,
+            '[' if !class => class = true,
+            ']' if class => class = false,
+            '(' if !class => depth += 1,
+            ')' if !class => depth -= 1,
+            '|' if !class && depth == 0 => return None,
+            _ => {}
+        }
+    }
+    let mut head: String = body.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+    if matches!(body[head.len()..].chars().next(), Some('?' | '*' | '+' | '{')) { head.pop(); }   // the last one may be optional
+    if head.is_empty() { None } else { Some(head) }
+}
 macro_rules! re {
-    ($name:ident, $pat:expr) => {
-        fn $name() -> &'static Regex { static R: OnceLock<Regex> = OnceLock::new(); R.get_or_init(|| Regex::new($pat).unwrap()) }
+    ($name:ident, $pat:expr) => { re!($name, $pat, []); };
+    ($name:ident, $pat:expr, $heads:expr) => {
+        fn $name() -> &'static Re { static R: OnceLock<Re> = OnceLock::new(); R.get_or_init(|| Re::new($pat, &$heads)) }
     };
 }
 
 const NUM: &str = r"[+-]?(?:\d+\.?\d*|\.\d+)";
 
-re!(re_num_or_q_q, r"^([+-])?Q(\d+)$");
-re!(re_num_valid, r"^[+-]?(\d+\.?\d*|\.\d+)$");
-re!(re_digits, r"^\d+$");
+// The patterns that are run on every word of every block are written out as plain functions, each named after its
+// pattern; tests::words_match_patterns holds every one against that pattern.
+const P_Q_REF: &str = r"^([+-])?Q(\d+)$";
+const P_NUM: &str = r"^[+-]?(\d+\.?\d*|\.\d+)$";
+const P_DIGITS: &str = r"^\d+$";
+const P_AXIS: &str = r"^(I)?([XYZ])([+-]?\S+)$";
+const P_DR: &str = r"^DR([+-])$";
+const P_M: &str = r"^M(\d+)$";
+const P_F: &str = r"^F(\S+)$";
+const P_R: &str = r"^R(\S+)$";
+const P_POLAR: &str = r"^(I)?P([RA])(\S+)$";
+const P_LENCCA: &str = r"^(LEN|CCA)(\S+)$";
+fn digits(s: &str) -> bool { !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) }
+/// `\S+` to the end: not empty, none of regex-lite's `\s`
+fn solid(s: &str) -> bool { !s.is_empty() && !s.bytes().any(|b| matches!(b, b'\t' | b'\n' | 0x0B | 0x0C | b'\r' | b' ')) }
+/// P_Q_REF: (minus sign, digits)
+fn w_q_ref(s: &str) -> Option<(bool, &str)> {
+    let (neg, r) = match s.as_bytes().first() { Some(b'-') => (true, &s[1..]), Some(b'+') => (false, &s[1..]), _ => (false, s) };
+    let d = r.strip_prefix('Q')?;
+    if digits(d) { Some((neg, d)) } else { None }
+}
+/// P_NUM
+fn w_num(s: &str) -> bool {
+    let b = s.as_bytes(); let n = b.len();
+    let mut i = usize::from(matches!(b.first(), Some(b'+' | b'-')));
+    let d0 = i; while i < n && b[i].is_ascii_digit() { i += 1; }
+    if i > d0 {
+        if i < n && b[i] == b'.' { i += 1; }
+        while i < n && b[i].is_ascii_digit() { i += 1; }
+        return i == n;
+    }
+    if i < n && b[i] == b'.' { i += 1; let f0 = i; while i < n && b[i].is_ascii_digit() { i += 1; } return i > f0 && i == n; }
+    false
+}
+/// an optional I, then one of `letters`, then the rest: (incremental, the letter, the rest)
+fn w_i_letter<'a>(t: &'a str, letters: [char; 3]) -> Option<(bool, &'a str, &'a str)> {
+    let (i, r) = match t.strip_prefix('I') { Some(r) => (true, r), None => (false, t) };
+    if !r.starts_with(letters) || !solid(&r[1..]) { return None; }
+    Some((i, &r[..1], &r[1..]))
+}
+/// P_AXIS: (incremental, axis letter, value)
+fn w_axis(t: &str) -> Option<(bool, &str, &str)> { w_i_letter(t, ['X', 'Y', 'Z']) }
+/// P_DR: the sign
+fn w_dr(t: &str) -> Option<&str> { if t == "DR+" || t == "DR-" { Some(&t[2..]) } else { None } }
+/// P_M: the digits
+fn w_m(t: &str) -> Option<&str> { t.strip_prefix('M').filter(|d| digits(d)) }
+/// P_F, P_R: the value
+fn w_f(t: &str) -> Option<&str> { t.strip_prefix('F').filter(|r| solid(r)) }
+fn w_r(t: &str) -> Option<&str> { t.strip_prefix('R').filter(|r| solid(r)) }
+/// P_POLAR: (incremental, R or A, value)
+fn w_polar(t: &str) -> Option<(bool, &str, &str)> {
+    let (i, r) = match t.strip_prefix('I') { Some(r) => (true, r), None => (false, t) };
+    let r = r.strip_prefix('P')?;
+    if !r.starts_with(['R', 'A']) || !solid(&r[1..]) { return None; }
+    Some((i, &r[..1], &r[1..]))
+}
+/// P_LENCCA: (LEN or CCA, value)
+fn w_lencca(t: &str) -> Option<(&str, &str)> {
+    if !(t.starts_with("LEN") || t.starts_with("CCA")) || !solid(&t[3..]) { return None; }
+    Some((&t[..3], &t[3..]))
+}
 re!(re_expr_tok, r"^(\d+\.?\d*|\.\d+|Q[LR]?\d+|[A-Z]+|[-+*/^()])");
 re!(re_q_tok, r"^Q\d+$");
 
@@ -25,10 +119,8 @@ re!(re_q_tok, r"^Q\d+$");
 pub fn num_or_q(s: &str) -> Option<NQ> {
     let s: String = js::trim(s).chars().filter(|c| !js::is_ws(*c)).collect();
     if s.is_empty() { return None; }
-    if let Some(m) = re_num_or_q_q().captures(&s) {
-        return Some(NQ::Q(parse_int(&m[2]), m.get(1).map(|x| x.as_str()) == Some("-")));
-    }
-    if !re_num_valid().is_match(&s) { return None; }
+    if let Some((neg, d)) = w_q_ref(&s) { return Some(NQ::Q(parse_int(d), neg)); }
+    if !w_num(&s) { return None; }
     let v = parse_float(&s);
     if v.is_nan() { None } else { Some(NQ::N(v)) }
 }
@@ -53,7 +145,7 @@ impl Lbl {
 }
 pub fn lbl_key(s: &str) -> Lbl {
     let s: String = s.chars().filter(|c| *c != '"').collect();
-    if re_digits().is_match(&s) { Lbl::N(parse_int(&s)) } else { Lbl::S(s) }
+    if digits(&s) { Lbl::N(parse_int(&s)) } else { Lbl::S(s) }
 }
 
 /* ---- Q-parameter formulas ---- */
@@ -163,14 +255,7 @@ pub fn eval_expr(n: &Ast, q: &crate::exec::QMap, err: &mut dyn FnMut(&'static st
 /* ---- the line parser ---- */
 fn mark_err(b: &mut Block, msg: &str) { b.error = Some(msg.into()); b.perr = Some(msg.into()); }
 
-re!(re_scan_axis, r"^(I)?([XYZ])([+-]?\S+)$");
-re!(re_scan_dr, r"^DR([+-])$");
-re!(re_scan_m, r"^M(\d+)$");
-re!(re_scan_f, r"^F(\S+)$");
-re!(re_scan_r, r"^R(\S+)$");
-re!(re_scan_polar, r"^(I)?P([RA])(\S+)$");
-re!(re_scan_lencca, r"^(LEN|CCA)(\S+)$");
-re!(re_scan_rot, r"^(I)?([ABC])([+-]?(?:\d+\.?\d*|\.\d+|Q\d+))$");
+re!(re_scan_rot, r"^(I)?([ABC])([+-]?(?:\d+\.?\d*|\.\d+|Q\d+))$", ["I", "A", "B", "C"]);
 
 fn axis_key(i: bool, a: &str) -> &'static str {
     match (i, a) { (false, "X") => "x", (false, "Y") => "y", (false, "Z") => "z", (true, "X") => "ix", (true, "Y") => "iy", _ => "iz" }
@@ -183,25 +268,25 @@ fn scan_words(toks: &[&str], args: &mut Args) -> Vec<String> {
         if t == "RR" { args.set("rc", V::Str("RR".into())); continue; }
         if t == "FMAX" { args.set("fmax", V::Bool(true)); continue; }
         if t == "FAUTO" { args.set("fauto", V::Bool(true)); continue; }
-        if let Some(m) = re_scan_dr().captures(t) { args.set("dr", V::Str(m[1].into())); continue; }
-        if let Some(m) = re_scan_axis().captures(t) {
-            match num_or_q(&m[3]) { Some(v) => { args.set(axis_key(m.get(1).is_some(), &m[2]), V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } }
+        if let Some(sign) = w_dr(t) { args.set("dr", V::Str(sign.into())); continue; }
+        if let Some((inc, axis, val)) = w_axis(t) {
+            match num_or_q(val) { Some(v) => { args.set(axis_key(inc, axis), V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } }
         }
-        if let Some(m) = re_scan_m().captures(t) {
-            let n = parse_int(&m[1]);
+        if let Some(d) = w_m(t) {
+            let n = parse_int(d);
             match args.0.iter_mut().find(|(k, _)| *k == "m") { Some((_, V::Nums(v))) => v.push(n), _ => args.set("m", V::Nums(vec![n])) }
             continue;
         }
-        if let Some(m) = re_scan_f().captures(t) { match num_or_q(&m[1]) { Some(v) => { args.set("f", V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } } }
-        if let Some(m) = re_scan_r().captures(t) { match num_or_q(&m[1]) { Some(v) => { args.set("r", V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } } }
-        if let Some(m) = re_scan_polar().captures(t) {
-            match num_or_q(&m[3]) {
-                Some(v) => { let k = match (m.get(1).is_some(), &m[2]) { (false, "R") => "pr", (false, _) => "pa", (true, "R") => "ipr", _ => "ipa" }; args.set(k, V::nq(Some(v))); continue; }
+        if let Some(val) = w_f(t) { match num_or_q(val) { Some(v) => { args.set("f", V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } } }
+        if let Some(val) = w_r(t) { match num_or_q(val) { Some(v) => { args.set("r", V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } } }
+        if let Some((inc, ra, val)) = w_polar(t) {
+            match num_or_q(val) {
+                Some(v) => { let k = match (inc, ra) { (false, "R") => "pr", (false, _) => "pa", (true, "R") => "ipr", _ => "ipa" }; args.set(k, V::nq(Some(v))); continue; }
                 None => { unknown.push(t.into()); continue; }
             }
         }
-        if let Some(m) = re_scan_lencca().captures(t) {
-            match num_or_q(&m[2]) { Some(v) => { args.set(if &m[1] == "LEN" { "len" } else { "cca" }, V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } }
+        if let Some((word, val)) = w_lencca(t) {
+            match num_or_q(val) { Some(v) => { args.set(if word == "LEN" { "len" } else { "cca" }, V::nq(Some(v))); continue; } None => { unknown.push(t.into()); continue; } }
         }
         if let Some(m) = re_scan_rot().captures(t) {
             let k = match (m.get(1).is_some(), &m[2]) { (false, "A") => "axa", (false, "B") => "axb", (false, _) => "axc", (true, "A") => "iaxa", (true, "B") => "iaxb", _ => "iaxc" };
@@ -240,7 +325,7 @@ re!(re_tooldef, r"^TOOL\s+DEF\s+(\S+)\s*(.*)$");
 re!(re_tooldef_l, &format!(r"(?:^|\s)L\s*({NUM})"));
 re!(re_tooldef_r, &format!(r"(?:^|\s)R\s*({NUM})"));
 re!(re_toolcall, r"^TOOL\s+CALL\s*(.*)$");
-re!(re_xyz1, r"^[XYZ]$");
+re!(re_xyz1, r"^[XYZ]$", ["X", "Y", "Z"]);
 // p. 100: "In a TOOL CALL block, you can also assign the values to Q parameters" (DL+Q5, DR-Q1)
 re!(re_dlr, &format!(r"^D([LR])([+-]?Q\d+|{NUM})$"));
 re!(re_tch_dot, r"^TCH\s+PROBE\s+(\d+)\.(\d+)\s*(.*)$");
@@ -264,12 +349,12 @@ re!(re_appr, r"^APPR\s+(P?)(LT|LN|CT|LCT)\b\s*(.*)$");
 re!(re_dep, r"^DEP\s+(P?)(LT|LN|CT|LCT)\b\s*(.*)$");
 re!(re_rnd, r"^RND\s*(.*)$");
 re!(re_chf, r"^CHF\s*([+-]?(?:Q\d+|\d+\.?\d*|\.\d+))\s*(.*)$");
-re!(re_polar, r"^(LP|CP|CTP|CT)\s+(.*)$");
+re!(re_polar, r"^(LP|CP|CTP|CT)\s+(.*)$", ["LP", "CP", "CT"]);
 re!(re_cc, r"^CC\s*(.*)$");
 re!(re_cr, r"^CR\s+(.*)$");
 re!(re_c, r"^C\s+(.*)$");
 re!(re_l, r"^L\s+(.*)$");
-re!(re_mwords, r"^(M\d+\s*)+$");
+re!(re_mwords, r"^(M\d+\s*)+$", ["M"]);
 re!(re_qassign, r"^Q(\d+)\s*=\s*(.+)$");
 re!(re_fmax_auto, r"^F?(MAX|AUTO)$");
 
@@ -318,9 +403,9 @@ pub fn parse_line(raw: &str, idx: usize) -> Block {
     { let mut in_ws = false; for c in up.chars() { if js::is_ws(c) { if !in_ws { u.push(' '); } in_ws = true; } else { u.push(c); in_ws = false; } } }
     let mut u = u.trim_matches(' ').to_string();
     if u.ends_with('~') { u.pop(); while u.ends_with(' ') { u.pop(); } }
-    u = re_fmaxauto().replace_all(&u, "F$1").into_owned();
+    if u.contains("F MAX") || u.contains("F AUTO") { u = re_fmaxauto().replace_all(&u, "F$1").into_owned(); }
     // "CCA 180", "LEN 15": the space goes when a number / Q follows (a lookahead in JS)
-    {
+    if ["LEN ", "CCA ", "PR ", "PA "].iter().any(|w| u.contains(w)) {   // IPR, IPA end in PR, PA
         let mut out = String::with_capacity(u.len()); let mut last = 0; let mut pos = 0;
         while let Some(m) = re_lencca_sp().find_at(&u, pos) {
             let after = &u[m.end()..];
@@ -344,7 +429,7 @@ pub fn parse_line(raw: &str, idx: usize) -> Block {
         return b;
     }
 
-    if let Some(m) = re_mb().captures(&u) {
+    if let Some(m) = if u.contains("M140") { re_mb().captures(&u) } else { None } {
         let v = if &m[1] == "MAX" { V::Str("MAX".into()) } else { V::Num(parse_float(&m[1])) };
         b.args.set("mb", v);
         u = re_mb_strip().replace(&u, "").into_owned();
@@ -501,8 +586,8 @@ pub fn parse_line(raw: &str, idx: usize) -> Block {
         b.kind = Kind::Stop;
         let toks = js::words(&u);
         for t in toks.iter().skip(1) {
-            if let Some(mm) = re_scan_m().captures(t) {
-                let n = parse_int(&mm[1]);
+            if let Some(d) = w_m(t) {
+                let n = parse_int(d);
                 match b.args.0.iter_mut().find(|(k, _)| *k == "m") { Some((_, V::Nums(v))) => v.push(n), _ => b.args.set("m", V::Nums(vec![n])) }
             }
         }
@@ -626,4 +711,80 @@ pub fn parse(text: &str) -> Parsed {
         blocks.push(b);
     }
     Parsed { blocks, errors }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// every text of up to `n` characters from `abc`
+    fn upto(abc: &str, n: usize) -> Vec<String> {
+        let abc: Vec<char> = abc.chars().collect();
+        let mut all = vec![String::new()]; let mut last = vec![String::new()];
+        for _ in 0..n {
+            let mut next = Vec::with_capacity(last.len() * abc.len());
+            for s in &last { for &c in &abc { let mut n = s.clone(); n.push(c); next.push(n); } }
+            all.extend(next.iter().cloned()); last = next;
+        }
+        all
+    }
+    /// Short texts from an alphabet that holds each letter, sign and kind of character the patterns tell apart (white
+    /// space of both kinds and a letter outside ASCII among them), longer ones from the letters that open a word.
+    fn texts(n: usize) -> Vec<String> {
+        let mut all = upto("IXYZPRAMFDLENCQ+-.09 \t\u{A0}\u{E9}", n);
+        all.extend(upto("IXPRAM+.0Q", n + 1));
+        for s in ["X+12.5", "IX-0.001", "IY+Q5", "Z-Q12", "DR+", "DR-", "M3", "M13", "M140", "F2000", "FMAX", "FQ7", "R5.5", "R+Q3", "RL", "RR", "R0",
+                  "PR+30", "IPA-45", "PA+Q1", "IPR5", "LEN15", "CCA180", "CCA+Q2", "+Q5", "-Q12", "Q", "12.", ".5", "-.5", "+.", "1.2.3", "LENX", "IPX5"] { all.push(s.into()); }
+        all
+    }
+
+    #[test]
+    fn words_match_patterns() {
+        let re = |p: &str| Regex::new(p).unwrap();
+        let (q, num, dig, ax, dr, m, f, r, po, lc) = (re(P_Q_REF), re(P_NUM), re(P_DIGITS), re(P_AXIS), re(P_DR), re(P_M), re(P_F), re(P_R), re(P_POLAR), re(P_LENCCA));
+        let g = |c: &regex_lite::Captures, i: usize| c.get(i).map(|x| x.as_str().to_string());
+        for t in &texts(3) {
+            let t = t.as_str();
+            assert_eq!(w_q_ref(t).map(|(n, d)| (n, d.to_string())), q.captures(t).map(|c| (g(&c, 1).as_deref() == Some("-"), g(&c, 2).unwrap())), "Q ref {t:?}");
+            assert_eq!(w_num(t), num.is_match(t), "number {t:?}");
+            assert_eq!(digits(t), dig.is_match(t), "digits {t:?}");
+            assert_eq!(w_axis(t).map(|(i, a, v)| (i, a.to_string(), v.to_string())), ax.captures(t).map(|c| (c.get(1).is_some(), g(&c, 2).unwrap(), g(&c, 3).unwrap())), "axis {t:?}");
+            assert_eq!(w_dr(t).map(str::to_string), dr.captures(t).map(|c| g(&c, 1).unwrap()), "DR {t:?}");
+            assert_eq!(w_m(t).map(str::to_string), m.captures(t).map(|c| g(&c, 1).unwrap()), "M {t:?}");
+            assert_eq!(w_f(t).map(str::to_string), f.captures(t).map(|c| g(&c, 1).unwrap()), "F {t:?}");
+            assert_eq!(w_r(t).map(str::to_string), r.captures(t).map(|c| g(&c, 1).unwrap()), "R {t:?}");
+            assert_eq!(w_polar(t).map(|(i, a, v)| (i, a.to_string(), v.to_string())), po.captures(t).map(|c| (c.get(1).is_some(), g(&c, 2).unwrap(), g(&c, 3).unwrap())), "polar {t:?}");
+            assert_eq!(w_lencca(t).map(|(w, v)| (w.to_string(), v.to_string())), lc.captures(t).map(|c| (g(&c, 1).unwrap(), g(&c, 2).unwrap())), "LEN CCA {t:?}");
+        }
+    }
+
+    #[test]
+    fn heads_never_hide_a_match() {
+        assert_eq!(head_of(r"^BEGIN\s+PGM\s+(\S+)\s*(MM|INCH)?$").as_deref(), Some("BEGIN"));
+        assert_eq!(head_of(r"^C\s+(.*)$").as_deref(), Some("C"));
+        assert_eq!(head_of(r"^M99$").as_deref(), Some("M99"));
+        assert_eq!(head_of(r"^F?(MAX|AUTO)$"), None);              // the F is optional
+        assert_eq!(head_of(r"^AB*C").as_deref(), Some("A"));
+        assert_eq!(head_of(r"^(I)?([XYZ])(\S+)$"), None);
+        assert_eq!(head_of(r"^STOP(\s|$)").as_deref(), Some("STOP")); // the alternative is inside a group
+        assert_eq!(head_of(r"^LBL|X"), None);                       // an alternative at the top level
+        assert_eq!(head_of(r"^A[|]B|C"), None);
+        assert_eq!(head_of(r"\bF (MAX|AUTO)\b"), None);             // not anchored
+        // every pattern of this file, with its heads, against the bare pattern
+        let all = [re_scan_rot(), re_mb(), re_mb_strip(), re_fmaxauto(), re_lencca_sp(), re_begin(), re_end(), re_blk(), re_blk_z(), re_tooldef(),
+            re_tooldef_l(), re_tooldef_r(), re_toolcall(), re_xyz1(), re_dlr(), re_tch_dot(), re_qn(), re_nums(), re_tch(), re_cycl_dot(), re_dr_any(),
+            re_cycl(), re_cyclcall(), re_m99(), re_callpgm(), re_calllbl(), re_lbl(), re_fn(), re_jump(), re_fnerr(), re_fnq(), re_stop(), re_appr(),
+            re_dep(), re_rnd(), re_chf(), re_polar(), re_cc(), re_cr(), re_c(), re_l(), re_mwords(), re_qassign(), re_fmax_auto(), re_expr_tok(), re_q_tok(),
+            re_blk_axis_x(), re_blk_axis_y(), re_blk_axis_z()];
+        let mut lines: Vec<String> = texts(2);
+        for s in ["BEGIN PGM A MM", "END PGM A MM", "BLK FORM 0.1 Z X+0 Y+0 Z-20", "TOOL DEF 1 L+0 R+5", "TOOL CALL 1 Z S2000 DL+Q5", "TCH PROBE 0.0 REF PLANE",
+                  "TCH PROBE 412 DATUM", "CYCL DEF 1.0 PECKING", "CYCL DEF 200 DRILLING", "CYCL CALL M3", "M99", "CALL PGM SUB", "CALL LBL 1 REP 5/5", "LBL 0",
+                  "FN 1: Q1 = +Q1 + +1", "FN 9: IF +Q1 EQU +0 GOTO LBL 2", "STOP M0", "APPR LT X+0 Y+0 LEN5 RL", "DEP CT CCA90 R+5", "RND R5", "CHF 2 F100",
+                  "LP PR+20 PA+30", "CP PA+90 DR+", "CTP PR+5 PA+0", "CT X+5 Y+5", "CC X+0 Y+0", "CR X+5 Y+5 R+5 DR-", "C X+5 Y+5 DR+", "L X+1 Y+2 Z+3 F100 M3",
+                  "M3 M8", "Q5 = Q1 + 2", "Q5 = FMAX", "A+30", "IB-45", "C+Q3", "X", "Z", "DL+0.5", "DR-Q1", "L M140 MB MAX", "FL X+5", "LBL \"A\"", "X+5 Y+5"] { lines.push(s.into()); }
+        for r in all { for t in &lines {
+            assert_eq!(r.captures(t).is_some(), r.re.captures(t).is_some(), "{:?} on {t:?}", r.re.as_str());
+            assert_eq!(r.is_match(t), r.re.is_match(t), "{:?} on {t:?}", r.re.as_str());
+        } }
+    }
 }
