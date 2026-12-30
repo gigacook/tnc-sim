@@ -15,14 +15,14 @@ export const list = () => [
   ...SPEEDS.map((s) => ({ id: `run.${s}x`, name: `Run to PROGRAM END at ${s}x: time lost against the machine's own clock` })),
   ...MAX.map(([n]) => ({ id: 'run.max.' + n.replace(/\.H$/, ''), name: `Run to PROGRAM END at MAX: ${n.replace(/\.H$/, '')}` })),
   ...[1, 16, 50].flatMap((s) => [['fx', 'effects on'], ['nofx', 'effects off']].map(([k, n]) => ({ id: `steady.${s}x.${k}`, name: `One frame at ${s}x, ${n} (95th percentile)` }))),
-  { id: 'steady.idle', name: 'One frame with nothing running (95th percentile)' }, { id: 'steady.orbit', name: 'One frame while the view is turned with the mouse (95th percentile)' },
+  { id: 'steady.idle', name: 'One frame with nothing running (95th percentile)' }, { id: 'steady.idle.cpu', name: 'Processor use with nothing running, page and graphics process' }, { id: 'steady.orbit', name: 'One frame while the view is turned with the mouse (95th percentile)' },
   { id: 'steady.heap', name: 'JavaScript memory growth while running at 16x, per minute' }, { id: 'steady.gc', name: 'Longest garbage-collection pause while running at 50x' },
   ...PARTS.map(([k, n]) => ({ id: 'steady.part.' + k, name: 'Per frame at 16x: ' + n }))];
 const NAME = Object.fromEntries(list().map((x) => [x.id, x.name]));
 
 /** every frame for `ms` milliseconds */
 const watch = (page, ms) => page.evaluate(async (ms) => {
-  const r = __perf.ui.renderer, S = __perf.ui.state, at = performance.now(), t = S.t;
+  const r = __perf.ui.renderer, S = __perf.S, at = performance.now(), t = S.t;
   r.info.autoReset = false; r.info.reset(); __perf.spans = [];
   await new Promise((ok) => setTimeout(ok, ms));
   const f = __perf.spans, n = f.length, i = r.info; __perf.spans = null; i.autoReset = true;
@@ -52,7 +52,7 @@ function split(profile) {
 
 export async function run(t, browser) {
   const p = await simPage(browser, { cpu: t.cpu }), { page, cdp } = p, env = { ...p, page };
-  await prepare(page);
+  await prepare(page); await page.evaluate(() => { __perf.S = __perf.ui.state; });      // kept: asking the simulator for its state wakes its drawing loop
   const running = { mode: 'full', at: 0.1 }, fx = (on) => ({ fx: on, fxCool: on, fxFire: false, labels: true });
   const home = (h) => page.evaluate((h) => { __perf.home(h); return __perf.idle(300); }, h);
   const start = async (h) => { await home({ ...running, ...h }); await page.keyboard.press('Space'); await page.waitForTimeout(400); };
@@ -76,14 +76,15 @@ export async function run(t, browser) {
   }
   if (t.want('steady.idle')) {
     const b = await browser.newBrowserCDPSession(), cpu = async () => Object.fromEntries((await b.send('SystemInfo.getProcessInfo')).processInfo.map((x) => [x.type + x.id, x]));
-    await home({});
-    const samples = []; let w, use = {};
+    await home({}); await page.waitForTimeout(8000);          // the comet runs along the block's path twice, up to 6.4 s
+    const samples = [], cores = []; let w, use = {};
     for (let i = 0; i < t.runs; i++) {
       const c0 = await cpu(), a = Date.now(); w = await watch(page, 1000); const c1 = await cpu(), s = (Date.now() - a) / 1000;
       use = {}; for (const k in c1) if (/^(renderer|GPU)/.test(k)) { const y = k.replace(/\d+/, ''); use[y] = (use[y] || 0) + (c1[k].cpuTime - (c0[k]?.cpuTime || 0)) / s * 100; }
-      samples.push(quantile(w.work, 0.95));
+      samples.push(quantile(w.work, 0.95)); cores.push((use.renderer || 0) + (use.GPU || 0));
     }
     await b.detach();
+    t.add({ id: 'steady.idle.cpu', name: NAME['steady.idle.cpu'], unit: '% of one core', group: 'steady', samples: cores, info: frames(w), code: 'sim/ui.js tick, rest' });
     t.add({ id: 'steady.idle', name: NAME['steady.idle'], unit: 'ms', group: 'steady', samples, info: { ...frames(w), 'page process, % of one core': round(use.renderer), 'graphics process, % of one core': round(use.GPU) }, code: 'sim/ui.js tick draws every frame' });
   }
   if (t.want('steady.orbit')) {
