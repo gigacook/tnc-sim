@@ -15,11 +15,15 @@
 .play *, .play *::before, .play *::after { box-sizing: border-box; }
 .play :where(button) { font: inherit; color: inherit; cursor: pointer; border-radius: var(--gc-radius-btn); }
 .play :focus-visible { outline: 2px solid var(--gc-focus); outline-offset: 2px; }
+/* buttons that touch: the one with the focus lies above the next one, or half its ring is covered */
+.play :is(.land-ctl, .hud-btn, .seg button, .cmp-tabs button):focus-visible { position: relative; z-index: 1; outline-offset: 2px; }
+.play .shop-canvas:focus-visible { outline-offset: -4px; }
+.play .land :focus-visible { outline-color: var(--gc-ink); } /* on the picture the blue has 2.7:1; START has this ring already */
 .play :where(kbd) { font: 600 var(--gc-text-xs) / 1 var(--gc-font-mono); padding: 4px 6px; border: var(--rule-strong); border-radius: var(--gc-radius-sm); }
 .play-loading { position: absolute; inset: 0; display: grid; place-items: center; font: 600 var(--gc-text-md) var(--gc-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gc-muted); }
 
 /* ------------------------------------------------------------ landing */
-.land { position: absolute; inset: 0; overflow: auto; }
+.land { position: absolute; inset: 0; overflow: hidden auto; }
 .land-bg { position: fixed; inset: 0; pointer-events: none; }
 .land-grid, .land-poster, .land-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .land-video { opacity: 0; transition: opacity var(--gc-dur-slow) var(--gc-ease); }
@@ -158,7 +162,7 @@
 .shop-floor { position: absolute; inset: 0; z-index: 1; transition: opacity var(--gc-dur-2) var(--gc-ease), visibility 0s; }
 .shop[data-mode='machine'] .shop-floor { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--gc-dur-2) var(--gc-ease), visibility 0s var(--gc-dur-2); }
 .play[data-motion='reduced'] .shop-floor { transition: none; }
-.shop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline-offset: -4px; }
+.shop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .shop-cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border: 1px solid var(--gc-ink); border-radius: 50%; background: color-mix(in srgb, var(--gc-canvas) 50%, transparent); pointer-events: none; }
 
 .hud { position: absolute; z-index: 3; }
@@ -253,7 +257,7 @@
 .view-list .hud-btn { text-align: left; min-height: 48px; }
 .pc section { padding-bottom: var(--gc-space-4); border-bottom: var(--rule); display: grid; gap: var(--gc-space-3); justify-items: start; }
 .pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gc-space-3); width: 100%; }
-.seg { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; min-width: 0; }
+.play .seg { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; min-width: 0; overflow: visible; }
 .seg legend { padding: 0 0 4px; font-size: var(--gc-text-xs); color: var(--gc-muted); letter-spacing: 0.08em; text-transform: uppercase; }
 .seg button { min-height: 44px; min-width: 64px; padding: 0 12px; background: transparent; border: var(--rule-strong); margin-left: -1px; font-size: var(--gc-text-sm); }
 .play .seg button { border-radius: 0; }
@@ -276,6 +280,7 @@
 .cmp-tabs button { min-height: 44px; padding: 0 16px; background: transparent; border: var(--rule-strong); margin-left: -1px; }
 .play .cmp-tabs button { border-radius: 0; }
 .cmp-tabs button[aria-selected='true'] { background: var(--gc-ink); color: var(--gc-canvas); text-decoration: underline; text-underline-offset: 4px; }
+.cmp-panel { display: grid; min-height: 0; }
 .cmp-fig { margin: 0; display: grid; grid-template-rows: 1fr auto auto; gap: var(--gc-space-2); min-height: 0; }
 .cmp-stage { position: relative; min-height: 200px; border: var(--rule-strong); background: var(--gc-canvas); overflow: hidden; }
 .cmp-pane { position: absolute; inset: 0; }
