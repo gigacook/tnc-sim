@@ -228,6 +228,14 @@ var TNC_I18N = (function () {
       'btn.save': 'Save .H',
       'btn.labels': 'Labels',
       'btn.vice': 'Vice',
+      /* lane RUN 2026-12-30: vice, block skip */
+      'vice.auto': 'Auto',
+      'vice.on': 'On',
+      'vice.off': 'Off',
+      'skip.name': 'Block skip',
+      'skip.on': 'ON',
+      'skip.off': 'OFF',
+      'skip.left': '(skipped)',
       'title.newprogram': 'New program',
       'title.profile': 'Profile',
       /* shell: phones (workspaces, drawer, dock) and accessible names */
@@ -511,6 +519,14 @@ var TNC_I18N = (function () {
       'btn.save': 'Spara .H',
       'btn.labels': 'Etiketter',
       'btn.vice': 'Skruvstycke',
+      /* lane RUN 2026-12-30: vice, block skip */
+      'vice.auto': 'Auto',
+      'vice.on': 'På',
+      'vice.off': 'Av',
+      'skip.name': 'Hoppa över block',
+      'skip.on': 'PÅ',
+      'skip.off': 'AV',
+      'skip.left': '(hoppas över)',
       'title.newprogram': 'Nytt program',
       'title.profile': 'Profil',
       'btn.menu': 'Meny',
@@ -792,6 +808,14 @@ var TNC_I18N = (function () {
       'btn.save': 'Sačuvaj .H',
       'btn.labels': 'Oznake',
       'btn.vice': 'Stega',
+      /* lane RUN 2026-12-30: vice, block skip */
+      'vice.auto': 'Auto',
+      'vice.on': 'Uključena',
+      'vice.off': 'Isključena',
+      'skip.name': 'Preskakanje blokova',
+      'skip.on': 'UKLJ.',
+      'skip.off': 'ISKLJ.',
+      'skip.left': '(preskočen)',
       'title.newprogram': 'Novi program',
       'title.profile': 'Profil',
       'btn.menu': 'Meni',
@@ -936,6 +960,9 @@ var TNC_I18N = (function () {
       'NC STOP': 'NC\nSTOPP',
       '3-D VIEW': '3D-\nVY',
       'PLAN VIEW': 'PLAN-\nVY',
+      /* lane RUN 2026-12-30 */
+      'BLOCK SKIP': 'HOPPA ÖVER BLOCK',
+      'NOTE: THE TOOL PATH RUNS THROUGH THE VICE — PART SHOWN ON THE FIXTURE PLATE, NO VICE CHECK': 'OBS: VERKTYGSBANAN GÅR GENOM SKRUVSTYCKET — DETALJEN VISAS PÅ FIXTURPLATTAN, INGEN SKRUVSTYCKSKONTROLL',
       'FRONT': 'FRAM-\nIFRÅN',
       'SIDE': 'SIDA',
       'TOOL LIST': 'VERK-\nTYG'
@@ -1000,6 +1027,9 @@ var TNC_I18N = (function () {
       'NC STOP': 'NC\nSTOP',
       '3-D VIEW': '3D\nPRIKAZ',
       'PLAN VIEW': 'ODOZGO',
+      /* lane RUN 2026-12-30 */
+      'BLOCK SKIP': 'PRESKAKANJE BLOKOVA',
+      'NOTE: THE TOOL PATH RUNS THROUGH THE VICE — PART SHOWN ON THE FIXTURE PLATE, NO VICE CHECK': 'NAPOMENA: PUTANJA ALATA PROLAZI KROZ STEGU — DEO JE PRIKAZAN NA STEZNOJ PLOČI, BEZ PROVERE STEGE',
       'FRONT': 'SPREDA',
       'SIDE': 'BOČNO',
       'TOOL LIST': 'ALAT'
@@ -1062,7 +1092,6 @@ var TNC_I18N = (function () {
     [/^COOLANT (ON|OFF)$/, { sv: 'KYLVÄTSKA ~$1', sr: 'EMULZIJA ~$1' }],
     [/^SMOKE & FIRE (ON|OFF)$/, { sv: 'RÖK ~$1', sr: 'DIM ~$1' }],
     [/^LABELS (ON|OFF)$/, { sv: 'ETIKETTER ~$1', sr: 'OZNAKE ~$1' }],
-    [/^VICE (ON|OFF)$/, { sv: 'SKRUVSTYCKE ~$1', sr: 'STEGA ~$1' }],
     [/^CLICK TO PICK (ON|OFF)$/, { sv: 'KLICKA FÖR PUNKT ~$1', sr: 'KLIK ZA TAČKU ~$1' }],
     [/^AXIS VECTORS (ON|OFF)$/, { sv: 'AXELVEKTORER ~$1', sr: 'VEKTORI OSA ~$1' }]
   ];
@@ -1077,6 +1106,9 @@ var TNC_I18N = (function () {
       'NOTHING TO REDO': 'INGET ATT GÖRA OM',
       'NO MOVES TO RUN': 'INGA RÖRELSER ATT KÖRA',
       'PROGRAM MODE — NC START WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN': 'PROGRAMLÄGE — NC-START FUNGERAR I 2 TEST, 3 ENKELBLOCK, 4 HELKÖRNING',
+      /* lane RUN 2026-12-30 */
+      'PROGRAM MODE — BLOCK SKIP WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN': 'PROGRAMLÄGE — HOPPA ÖVER BLOCK FUNGERAR I 2 TEST, 3 ENKELBLOCK, 4 HELKÖRNING',
+      'Block skip ON / OFF: leave out the blocks marked / (TEST, SINGLE-BLOCK, FULL-RUN)': 'Hoppa över block PÅ / AV: utelämna blocken märkta med / (TEST, ENKELBLOCK, HELKÖRNING)',
       'REFERENCE STORED — CHANGE THE PROGRAM, RUN, COMPARE': 'REFERENS SPARAD — ÄNDRA PROGRAMMET, KÖR, JÄMFÖR',
       'NO REFERENCE STORED': 'INGEN REFERENS SPARAD',
       'CHECK: WILL CRASH — SEE CHECKS': 'KONTROLL: KOMMER ATT KRASCHA — SE KONTROLLER',
@@ -1213,6 +1245,9 @@ var TNC_I18N = (function () {
       'NOTHING TO REDO': 'NEMA ŠTA DA SE VRATI',
       'NO MOVES TO RUN': 'NEMA KRETANJA ZA IZVRŠENJE',
       'PROGRAM MODE — NC START WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN': 'REŽIM PROGRAMIRANJA — NC START RADI U 2 TEST, 3 BLOK PO BLOK, 4 CEO PROGRAM',
+      /* lane RUN 2026-12-30 */
+      'PROGRAM MODE — BLOCK SKIP WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN': 'REŽIM PROGRAMIRANJA — PRESKAKANJE BLOKOVA RADI U 2 TEST, 3 BLOK PO BLOK, 4 CEO PROGRAM',
+      'Block skip ON / OFF: leave out the blocks marked / (TEST, SINGLE-BLOCK, FULL-RUN)': 'Preskakanje blokova UKLJ. / ISKLJ.: izostavlja blokove označene sa / (TEST, BLOK PO BLOK, CEO PROGRAM)',
       'REFERENCE STORED — CHANGE THE PROGRAM, RUN, COMPARE': 'REFERENCA SAČUVANA — IZMENITE PROGRAM, POKRENITE, UPOREDITE',
       'NO REFERENCE STORED': 'NEMA SAČUVANE REFERENCE',
       'CHECK: WILL CRASH — SEE CHECKS': 'PROVERA: DOĆI ĆE DO SUDARA — VIDI PROVERE',

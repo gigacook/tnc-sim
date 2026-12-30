@@ -55,21 +55,33 @@ var TNC_VIZ = (function () {
 
     /* the tool on screen (canvas px), once per frame: a value label never sits on it. On a big blank the Z leg is a few
        pixels long, so its label (and a label pushed in from the view's edge) landed right on the cutter and hid it. */
-    var toolGrp = null, toolBox = new THREE.Box3(), toolRect = null;
+    var toolGrp = null, toolBox = new THREE.Box3(), toolRects = [];
     ui.on('tool', function (e) { toolGrp = e && e.group; });
     function measureTool() {
-      toolRect = null;
+      toolRects = [];
       if (!toolGrp || !toolGrp.parent) { toolGrp = null; ui.scene.traverse(function (o) { if (!toolGrp && o.name === 'tool' && o.isGroup) toolGrp = o; }); }   // the first tool came before this plugin
       if (!toolGrp) return;
-      toolGrp.updateMatrixWorld(true); toolBox.setFromObject(toolGrp); if (toolBox.isEmpty()) return;
-      var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, r = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }, q = new THREE.Vector3();
-      for (let i = 0; i < 8; i++) {
-        q.set(i & 1 ? toolBox.max.x : toolBox.min.x, i & 2 ? toolBox.max.y : toolBox.min.y, i & 4 ? toolBox.max.z : toolBox.min.z).project(camera);
-        if (q.z > 1 || q.z < -1) return;
-        let x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h; r.x0 = Math.min(r.x0, x); r.x1 = Math.max(r.x1, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y);
+      toolGrp.updateMatrixWorld(true);
+      var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, q = new THREE.Vector3();
+      function rect(o) {
+        toolBox.setFromObject(o); if (toolBox.isEmpty()) return null;
+        const r = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+        for (let i = 0; i < 8; i++) {
+          q.set(i & 1 ? toolBox.max.x : toolBox.min.x, i & 2 ? toolBox.max.y : toolBox.min.y, i & 4 ? toolBox.max.z : toolBox.min.z).project(camera);
+          if (q.z > 1 || q.z < -1) return null;
+          const x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h; r.x0 = Math.min(r.x0, x); r.x1 = Math.max(r.x1, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y);
+        }
+        return r.x1 > 0 && r.x0 < w && r.y1 > 0 && r.y0 < h && r.x1 - r.x0 < w * 0.6 ? r : null;      // wider: a close-up, nowhere to step aside to
       }
-      if (r.x1 - r.x0 < w * 0.6) toolRect = r;      // a close-up (the tool fills the view): nowhere to step aside to
+      var all = rect(toolGrp);
+      if (all && all.y0 >= 0) { toolRects.push(all); return; }
+      toolGrp.traverse(function (o) {               // it runs out of the view: body by body, the cutter may be all there is to see
+        var r = o.isMesh && o.visible && o.material.colorWrite !== false && rect(o); if (r) toolRects.push(r);      // colorWrite off: drawn as an outline
+      });
     }
+    /* the value labels of one frame (canvas px): they keep off each other and off a part that is small on screen (ui.state.partRect).
+       ui.state.labelRects and .toolRects: these and the tool, for the callouts to keep off. */
+    var labels = [];
     function toScreen(p, el) {
       var v = root ? root.localToWorld(new THREE.Vector3(p.x, p.y, p.z)) : new THREE.Vector3(p.x, p.y, p.z);
       v.project(camera); var w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
@@ -77,12 +89,11 @@ var TNC_VIZ = (function () {
       // the label is centred above its point (translate -50%,-120%): keep the whole box inside the view
       el.hidden = false; var lw = el.offsetWidth, lh = el.offsetHeight;
       var cx = function (x) { return Math.max(lw / 2 + 2, Math.min(w - lw / 2 - 2, x)); };
-      var x = cx((v.x + 1) / 2 * w), y = Math.max(lh * 1.2 + 2, Math.min(h - 2 + lh * .2, (1 - v.y) / 2 * h));
-      var T = toolRect, hit = function (x) { return T && x + lw / 2 + 4 > T.x0 && x - lw / 2 - 4 < T.x1 && y - lh * 0.2 + 4 > T.y0 && y - lh * 1.2 - 4 < T.y1; };
-      if (hit(x)) {                                   // step aside, to the side with room, then the other
-        let left = cx(T.x0 - lw / 2 - 6), right = cx(T.x1 + lw / 2 + 6);
-        x = !hit(left) && (hit(right) || x - left <= right - x) ? left : (!hit(right) ? right : x);
-      }
+      var pad = ui.state.labelPad || { top: 0, bot: 0 }, y0 = Math.min(pad.top, h / 2) + 2, y1 = Math.max(y0, h - Math.min(pad.bot, h / 2) - lh - 2);   // clear of the text at the top and the position display
+      var x = cx((v.x + 1) / 2 * w), y = Math.max(y0, Math.min(y1, (1 - v.y) / 2 * h - lh * 1.2)) + lh * 1.2;
+      // off the tool, the other labels and a small part (the picked point's own label may lie on the part)
+      var at = TNC_CALLOUTS.place(x - lw / 2, y - lh * 1.2, lw, lh, toolRects.concat(labels, el !== LP && ui.state.partRect || []), { x0: 2, y0: y0, x1: Math.max(2, w - lw - 2), y1: y1 }) || { x: x - lw / 2, y: y - lh * 1.2 };
+      x = at.x + lw / 2; y = at.y + lh * 1.2; labels.push({ x0: at.x, y0: at.y, x1: at.x + lw, y1: at.y + lh });
       el.style.left = x + 'px'; el.style.top = y + 'px';
     }
     var f3 = function (v) { return (v >= 0 ? '+' : '') + v.toFixed(3); };
@@ -97,9 +108,9 @@ var TNC_VIZ = (function () {
 
     ui.on('tick', function () {
       var S = ui.state, p = S.pos, show = opts.vectors && root && p && !document.body.classList.contains('focus-novec');
-      vg.visible = !!show; [LX, LY, LZ, LA, LB].forEach(function (l) { if (!show) l.hidden = true; });
+      labels.length = 0; vg.visible = !!show; [LX, LY, LZ, LA, LB].forEach(function (l) { if (!show) l.hidden = true; });
+      measureTool();
       if (show) {
-        measureTool();
         var o = { x: 0, y: 0, z: 0 }, px = { x: p.x, y: 0, z: 0 }, pxy = { x: p.x, y: p.y, z: 0 };
         setSeg(lx, o, px); setSeg(ly, px, pxy); setSeg(lz, pxy, p); setSeg(lr, o, p);
         LX.textContent = 'X ' + f3(p.x); LY.textContent = 'Y ' + f3(p.y); LZ.textContent = 'Z ' + f3(p.z);
@@ -115,6 +126,7 @@ var TNC_VIZ = (function () {
           toScreen({ x: p.x + 34 * Math.sin(B * Math.PI / 360), y: p.y, z: p.z - 34 * Math.cos(B * Math.PI / 360) }, LB);
         } else { LA.hidden = LB.hidden = true; }
       }
+      ui.state.labelRects = labels; ui.state.toolRects = toolRects;
       if (pick && mk.visible) {
         toScreen({ x: pick.x, y: pick.y, z: pick.z + 3 }, LP);
         var k = 0.55 + 0.45 * Math.sin(performance.now() / 220); spr.material.opacity = 0.6 + 0.4 * k; gl.intensity = (3 + 3 * k) * Math.PI;
