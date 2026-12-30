@@ -10,6 +10,10 @@ pub enum AppError {
     BadRequest(String),
     #[error("sign in first")]
     Unauthorized,
+    /// A failed sign-in: the same status as Unauthorized, but its own code and words, so the page can say what is wrong
+    /// ("sign in first" told a person who had just typed a password nothing).
+    #[error("wrong e-mail or password")]
+    WrongLogin,
     #[error("{0}")]
     Forbidden(String),
     #[error("not found")]
@@ -60,6 +64,7 @@ impl IntoResponse for AppError {
         let (status, code) = match &self {
             AppError::BadRequest(_) => (StatusCode::BAD_REQUEST, "bad_request"),
             AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
+            AppError::WrongLogin => (StatusCode::UNAUTHORIZED, "wrong_login"),
             AppError::Forbidden(_) => (StatusCode::FORBIDDEN, "forbidden"),
             AppError::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             AppError::Conflict(..) => (StatusCode::CONFLICT, "conflict"),
