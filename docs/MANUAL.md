@@ -987,7 +987,7 @@ Mätcykler: 400, 403, 408–413, 415, 417 och 419 rör sig. Verktygsmätcyklerna
 
 ### Simuleras inte
 
-- Cykel 13 ger `CYCLE 13 NOT IMPLEMENTED IN SIMULATOR`. Cyklerna 27 och 28 ger `CYCLE n NEEDS A ROTARY TABLE`. Andra mätcykler ger `TCH PROBE n NOT IMPLEMENTED IN SIMULATOR`.
+- Cykel 13 tas emot, men spindelvinkeln simuleras inte. Cyklerna 27 och 28 ger `CYCLE n NEEDS A ROTARY TABLE`. Andra mätcykler ger `TCH PROBE n NOT IMPLEMENTED IN SIMULATOR`.
 - FK, fri konturprogrammering: blocken `FPOL`, `FL`, `FLT`, `FC`, `FCT` och `FSELECT` ger `FK NOT SIMULATED`.
 - Underskärningar. Materialet lagras som en höjd för varje punkt, så verktyget tar bara bort det som det sveper över längs sin axel.
 - `F AUTO` använder matningen från `TOOL CALL`. `INCH`-program räknas inte om; skriv i millimeter.
@@ -999,7 +999,7 @@ Mätcykler: 400, 403, 408–413, 415, 417 och 419 rör sig. Verktygsmätcyklerna
 
 ### Simulatorns egna val
 
-- Där styrsystemets handbok inte visar verktygsbanan (delar av SL-cyklerna 21–24, gängfräsning och mätning) är banan simulatorns eget val. De öppna punkterna står i [CONTINUE.md](../CONTINUE.md) under "Open placeholders".
+- Där styrsystemets handbok inte visar verktygsbanan (delar av SL-cyklerna 21–24, gängfräsning och mätning) är banan simulatorns eget val. De öppna punkterna är märkta "placeholder" i motorns källkod (`server/crates/tnc-core/src`).
 - Skärmformen för ett block, med `F MAX` och decimalkomma, är inte jämförd med ett riktigt styrsystem.
 - De svenska och serbiska texterna i gränssnittet är simulatorns egna och är inte styrsystemets officiella svenska dialogtexter.
 - Skruvstyckets mått är ett vanligt standardmått, inte ett uppmätt skruvstycke.
@@ -1050,7 +1050,6 @@ Alla tester står i [CLAUDE.md](../CLAUDE.md#tests). Inget test behöver en AI-n
 | `examples/showcase/` | de sexton uppvisningsprogrammen |
 | `media/landing-hyperframes/` | källan till startsidans film, se [dess README](../media/landing-hyperframes/README.md) |
 | `tests/` | alla tester |
-| [CONTINUE.md](../CONTINUE.md) | uppgiftslistan |
 
 ## Licens
 

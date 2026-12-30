@@ -1,9 +1,9 @@
-# CLAUDE.md — TNC 426/430 Simulator (rules; tasks live in CONTINUE.md)
+# CLAUDE.md — TNC 426/430 Simulator (rules; tasks live in `local/llm/CONTINUE.md`, gitignored: a fresh clone has neither it nor the manual)
 
 ## Goal
 A program written here runs **the same** on a real HEIDENHAIN TNC 426/430: same moves, same errors, same timing.
 Authority, in order:
-1. `research/tnc426_430_280476_manual_en.txt` (426/430, NC SW 280 476; gitignored)
+1. `local/media/research/tnc426_430_280476_manual_en.txt` (426/430, NC SW 280 476; gitignored)
 2. the programming station (`docs/PROGRAMMING-STATION.md`)
 3. the operator's answers (`private/`)
 
@@ -45,13 +45,18 @@ the same commit and says why. A Rust change ships with `python3 build.py --wasm`
 | `node tests/post.js` | every block shape the operator's CAM post (Hermle C800U, TNC 430) writes runs without errors |
 | `node tests/parity.js` | the behaviour freeze (`--record` to re-record on purpose) |
 | `node tests/frozen.mjs` | the owner's frozen files (strings, secrets, pack, card labels, g3 memos) are unchanged |
-| `AUTOTOOLS=1 node tests/corpus.js` | real programs from `search-heidenhain/clones` run without errors (not that the moves are right): 2,807 of 2,829 clean on 10-18 |
-| `node tests/part.js`, `node tests/ai/loop.js` | AI part measurement, AI loop (mocked) |
-| `node tests/ui/run.mjs` | browser suite |
+| `AUTOTOOLS=1 node tests/corpus.js` | real programs from `local/media/search-heidenhain/clones` run without errors (not that the moves are right): 2,807 of 2,829 clean on 10-18 |
+| `node tests/part.js`, `node tests/ai/loop.js`, `node tests/ai/dialog-state.js`, `node tests/ai/no-browser-key.js` | AI part measurement, AI loop (mocked), the AI view, no key in the browser |
+| `node tests/i18n.js`, `node tests/polar.js`, `node tests/chips.js`, `node tests/coolant.js`, `node tests/jobs.js` | the three languages, polar blocks, chips and sparks, coolant rules, the 20 jobs |
+| `node tests/showcase.js` | the showcase programs; rewrites `artifacts/showcase/report.json` and the manifest |
+| `npm run test:seo`, `npm run test:learn` | the built site's pages, the learning pages and calculators (run `npm run build:kit-pages` first) |
+| `npm run test:play`, `npm run test:release` | Play's rules; the release command and the installer page |
+| `node tests/ui/run.mjs` | browser suite (`TNC_UI_ONLY=<part>` runs one part; the other browser tests are the files in `tests/ui`, `tests/goals`) |
+| `node tests/bridge.js`, `npm run test:e2e` | the bridge and both editions in a browser (build them first) |
 | `cd server && cargo test` | Rust |
 | `node --test tests/kit/contract.test.ts` | the kit's account contract on every adapter, tnc-server for real (needs `cargo build` first) |
 
-Gitignored: `research/`, `search-heidenhain/`, `private/`, `local/` (scratch, logs), `node_modules/`, `.libcache/`.
+Gitignored: `private/`, `local/` (manual and corpus in `local/media/`, task list in `local/llm/`, scratch, logs), `node_modules/`, `.libcache/`.
 
 ## End-of-run report
 ```

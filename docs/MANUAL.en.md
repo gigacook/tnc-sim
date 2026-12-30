@@ -989,7 +989,7 @@ Probing cycles: 400, 403, 408–413, 415, 417 and 419 move. The tool-measuring c
 
 ### Not simulated
 
-- Cycle 13 gives `CYCLE 13 NOT IMPLEMENTED IN SIMULATOR`. Cycles 27 and 28 give `CYCLE n NEEDS A ROTARY TABLE`. Other probing cycles give `TCH PROBE n NOT IMPLEMENTED IN SIMULATOR`.
+- Cycle 13 is accepted, but the spindle angle is not simulated. Cycles 27 and 28 give `CYCLE n NEEDS A ROTARY TABLE`. Other probing cycles give `TCH PROBE n NOT IMPLEMENTED IN SIMULATOR`.
 - FK free contour programming: the blocks `FPOL`, `FL`, `FLT`, `FC`, `FCT` and `FSELECT` give `FK NOT SIMULATED`.
 - Undercuts. The material is stored as one height per point, so the tool only removes what it sweeps along its axis.
 - `F AUTO` uses the feed rate of the `TOOL CALL`. `INCH` programs are not converted; write in millimetres.
@@ -1001,7 +1001,7 @@ Probing cycles: 400, 403, 408–413, 415, 417 and 419 move. The tool-measuring c
 
 ### The simulator's own choices
 
-- Where the control's manual does not show the tool path (parts of the SL cycles 21–24, thread milling and probing), the path is the simulator's own choice. The open points are listed in [CONTINUE.md](../CONTINUE.md) under "Open placeholders".
+- Where the control's manual does not show the tool path (parts of the SL cycles 21–24, thread milling and probing), the path is the simulator's own choice. The open points are marked "placeholder" in the engine's source (`server/crates/tnc-core/src`).
 - The screen form of a block, with `F MAX` and the decimal comma, has not been compared with a real control.
 - The Swedish and Serbian texts of the interface are the simulator's own and are not the control's official dialog texts.
 - The vice's dimensions are a common standard size, not a measured vice.
@@ -1052,7 +1052,6 @@ All tests are listed in [CLAUDE.md](../CLAUDE.md#tests). No test needs an AI key
 | `examples/showcase/` | the sixteen showcase programs |
 | `media/landing-hyperframes/` | the source of the landing film, see [its README](../media/landing-hyperframes/README.md) |
 | `tests/` | all tests |
-| [CONTINUE.md](../CONTINUE.md) | the task list |
 
 ## Licence
 

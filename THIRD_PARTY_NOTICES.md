@@ -1,7 +1,7 @@
 # Third-party notices
 
-What this repository bundles, ships or builds with, as read from the checkout on 2026-11-18 (`LICENSE`,
-`build.py`, the lockfiles, `node_modules` and the local cargo cache). The project's own code is MIT, see
+What this repository bundles, ships or builds with, as read from the checkout on 2026-11-18 and checked again on
+2026-12-30 against `LICENSE`, `build.py`, the lockfiles and `.libcache/`. The project's own code is MIT, see
 [LICENSE](LICENSE). A repository's code licence does not by itself license its models, fonts or audio: every
 asset gets its own row here before it is used.
 
@@ -10,15 +10,15 @@ HEIDENHAIN; it contains no HEIDENHAIN software, manual text or artwork.
 
 ## 1. Inlined into the shipped simulator (`index.html`, `docs/sim/index.html`)
 
-`build.py` puts these into the single HTML file. Hashes are sha256 of the files in `.libcache/` on 2026-11-18.
+`build.py` puts these into the single HTML file. Hashes are sha256 of the files in `.libcache/` on 2026-12-30.
 
 | Item | Version | Source | Licence | sha256 of the bundled file | Modifications |
 |---|---|---|---|---|---|
-| three.js with the addons OrbitControls, RoomEnvironment, EffectComposer, RenderPass, ShaderPass, OutputPass, FXAAShader, CopyShader | 0.186.1 (r186) | https://github.com/mrdoob/three.js, npm `three@0.186.1`, integrity `sha512-blFeqb49wRCSGUGj7gtpfnSGHy2lwDk94RhUmS1c/hTby70kvChbWpkJ4Pm1390LqzzvTmzgXKHPEafJwCb8jA==` | MIT, Copyright (c) 2010-2026 three.js authors | `2cce9d87859329c66fa683cec4cf533ae529a6f27092396b94c9759eef272099` (`three-vendor-0.186.1.js`, three + addons + three.quarks in one file) | none to the sources; bundled and minified by esbuild from `sim/vendor/three-entry.mjs`, `ColorManagement.enabled = false` set at start |
+| three.js with the addons OrbitControls, RoomEnvironment, EffectComposer, RenderPass, ShaderPass, OutputPass, FXAAShader, CopyShader | 0.186.1 (r186) | https://github.com/mrdoob/three.js, npm `three@0.186.1`, integrity `sha512-blFeqb49wRCSGUGj7gtpfnSGHy2lwDk94RhUmS1c/hTby70kvChbWpkJ4Pm1390LqzzvTmzgXKHPEafJwCb8jA==` | MIT, Copyright (c) 2010-2026 three.js authors | `003c28211f7d6dde61bd84f864a68cef46feddf074ddff70ba44cf08a7d413f5` (`three-vendor-0.186.1-239e820ad8d5.js`, three + addons + three.quarks in one file; the name's last part and the hash change with `sim/vendor/three-entry.mjs`) | none to the sources; bundled and minified by esbuild from `sim/vendor/three-entry.mjs`, `ColorManagement.enabled = false` set at start |
 | three.quarks | 0.17.1 | https://github.com/Alchemist0823/three.quarks, npm `three.quarks@0.17.1`, integrity `sha512-HiyORXkPZTfy7OBA/IRJqTcNxpo53yctgV3N8dSUG/jdisiVciDFGyf6hVnOLQDrIEmzU0yOtNFvzo+JHCjc7A==` | MIT, Copyright (c) Alchemist0823 | in the vendor file above | none |
 | JSZip | 3.10.1 | https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js (https://github.com/Stuk/jszip) | MIT (the file's banner: dual licensed MIT or GPLv3; used under MIT), (c) 2009-2016 Stuart Knightley. The file also contains pako, MIT | `acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e` | none |
 | idb-keyval | 6.2.2 | https://cdn.jsdelivr.net/npm/idb-keyval@6.2.2/dist/umd.js (https://github.com/jakearchibald/idb-keyval) | Apache-2.0, Jake Archibald (as labelled in `build.py`; the bundled file carries no banner) | `f5985c43b11e4f99700e0c97a0d44ac129821f227f17c60afd7de8d421db5a58` | none |
-| TNC engine `tnc_core.wasm` | built from `server/crates/tnc-core` | this repository | MIT (own code) | `dd23cb13e4de38b0423d61d8bc7d1c856249111045b0494b292ecb5a2f112aa7` | own work |
+| TNC engine `tnc_core.wasm` | built from `server/crates/tnc-core` | this repository | MIT (own code) | not listed: it changes with every engine build (`python build.py --wasm`) | own work |
 
 ## 2. Build and test tooling (root `package.json`, not shipped)
 
@@ -30,10 +30,10 @@ HEIDENHAIN; it contains no HEIDENHAIN software, manual text or artwork.
 | @tauri-apps/cli | 2.12.1 | https://github.com/tauri-apps/tauri | Apache-2.0 OR MIT |
 | three, three.quarks | 0.186.1, 0.17.1 | see section 1 | MIT |
 
-## 3. Web app (`web/`), direct dependencies at the starting commit `c6e6e7d`
+## 3. Web app (`web/`), direct dependencies
 
 Versions from `web/package-lock.json`; licences from each installed package's `package.json`. They are bundled
-into `web/dist` by Vite (the last four are build-time only).
+into `web/dist`, `dist/` and `docs/shop/` by Vite (the last five are build-time only).
 
 | Item | Version | Source | Licence |
 |---|---|---|---|
@@ -42,13 +42,14 @@ into `web/dist` by Vite (the last four are build-time only).
 | @tanstack/react-query | 5.104.0 | https://github.com/TanStack/query | MIT |
 | @codemirror/commands, language, lint, state, view | 6.11.1, 6.12.4, 6.9.7, 6.7.6, 6.43.13 | https://code.haverbeke.berlin/codemirror | MIT |
 | @lezer/highlight | 1.2.5 | https://code.haverbeke.berlin/lezer/highlight | MIT |
+| three (Play) | 0.186.1 | see section 1 | MIT |
 | vite | 8.3.1 | https://github.com/vitejs/vite | MIT |
 | @vitejs/plugin-react | 6.1.1 | https://github.com/vitejs/vite-plugin-react | MIT |
 | typescript | 7.0.2 | https://github.com/microsoft/TypeScript | Apache-2.0 |
 | @types/react, @types/react-dom | 19.3.0 | https://github.com/DefinitelyTyped/DefinitelyTyped | MIT |
+| @types/three | 0.186.0 | https://github.com/DefinitelyTyped/DefinitelyTyped | MIT |
 
-Added on this branch by the web lane (not at the starting commit, listed in `docs/RESEARCH.md`): `three` 0.186.1
-(MIT) and `@types/three` 0.186.0. Any further addition gets a row here in the same commit.
+Any further addition gets a row here in the same commit.
 
 ## 4. Server (`server/`), direct dependencies
 
@@ -102,15 +103,16 @@ sections 1, 3 and 4.
 
 | Item | Source | Licence |
 |---|---|---|
-| Icons (`assets/tnc-sim.ico`, `tnc-sim.ico`, `desktop/src-tauri/icons/*`, `web/public/favicon.svg`) and screenshots (`docs/shots/*`) | this repository | own work, MIT |
+| Icons (`assets/tnc-sim.ico`, `desktop/src-tauri/icons/*`, `web/public/favicon.svg`) and screenshots (`docs/shots/*`) | this repository | own work, MIT |
 | Showcase programs, manifest and thumbnails (`examples/showcase/`) | written by `scripts/showcase-gen.mjs`, pictures taken from this simulator by `scripts/showcase-thumbs.mjs` | own work, MIT. The lettering uses the generator's own single-stroke glyphs, no font file |
 | Play landing hero film (`web/public/play/hero.mp4`, `hero.webm`, `hero-poster.jpg`, `hero-poster.webp`), its source (`media/landing-hyperframes/`) and proof frames (`artifacts/hero/`) | rendered on this machine by `media/landing-hyperframes/render.mjs` from the composition in that folder; every shape, texture and screen in it is drawn by that code (no stock footage, no product artwork, no game material, no sound) | own work, MIT. The rendered pictures contain glyphs of two fonts, see the next table; no font file is in the repository |
-
+| Landing loop (`docs/hero/loop.mp4`, `loop.webm`, `loop-poster.webp`) | an 8 s capture of this simulator (commit `2839240`), no sound | own work, MIT |
+| Installer sounds (`desktop/installer/generated/*.wav`, not tracked) | synthesised by `desktop/installer/fx.mjs` when the installer is built; the page uses the Consolas already on the PC, no font is shipped | own work, MIT |
 | Play workshop lighting: HDR studio "Ferndale Studio 04" (`web/public/play/assets/ferndale_studio_04_1k.hdr`, shipped in `docs/shop/play/assets/`) | taken unchanged on 2026-12-14 from the three.js examples, https://github.com/mrdoob/three.js/blob/dev/examples/textures/equirectangular/ferndale_studio_04_1k.hdr; made by Poly Haven (photography Dimitrios Savva, processing Jarod Guest), https://polyhaven.com/a/ferndale_studio_04 | CC0 1.0 (Poly Haven asset page) |
 | Play workshop steel: normal map "Scratched Gold 01" (`web/public/play/assets/scratched_gold_01_normal.png`, shipped in `docs/shop/play/assets/`) | taken unchanged on 2026-12-14 from the three.js examples, https://github.com/mrdoob/three.js/blob/dev/examples/textures/pbr/Scratched_gold/Scratched_gold_01_1K_Normal.png (renamed); made by cgbookcase, https://www.cgbookcase.com/textures/scratched-gold-01 | CC0 1.0 (cgbookcase asset page) |
 
-At the starting commit the repository tracks no third-party font, 3-D model, audio or video file
-(`git ls-files` holds no `.woff`, `.woff2`, `.ttf`, `.otf`, `.glb`, `.gltf`, `.mp3`, `.ogg`, `.wav`, `.mp4`, `.webm`).
+The repository tracks no third-party font, 3-D model, audio or video file (`git ls-files` holds no `.woff`, `.woff2`,
+`.ttf`, `.otf`, `.glb`, `.gltf`, `.mp3`, `.ogg`, `.wav`; the only `.mp4` and `.webm` are the landing loop above).
 
 ### Hero film tooling (`media/landing-hyperframes/package.json`, pinned exactly, not shipped)
 

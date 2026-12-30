@@ -14,7 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.5", features = [] }
 
 [dependencies]
-# the SAME server crate the standalone server runs: router, SQLite, accounts, QuickJS interpreter
+# the SAME server crate the standalone server runs: router, SQLite, accounts, the tnc-core engine
 tnc-server = { path = "../../server/crates/tnc-server" }
 tauri = { version = "2.12", features = [] }
 tauri-plugin-single-instance = "2.5"

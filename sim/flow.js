@@ -5,7 +5,7 @@
  * Klartext program itself, with loop-back / subprogram jump lanes on the
  * right and true TNC semantics in plain shop language.
  *
- * TECHNOLOGY DECISION (see RELEASES.txt for the short version):
+ * TECHNOLOGY DECISION:
  *   Hand-rolled column layout, rendered as inline SVG + a couple of
  *   foreignObjects for word-wrapped text. No D2, Mermaid, dagre, Cytoscape,
  *   ELK or Graphviz/WASM.

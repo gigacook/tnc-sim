@@ -103,14 +103,14 @@ in CONTINUE.md under "Come back to".
 
 LIVE - IN THE BUILD, VERIFIED
 ==============================================================================
-Verified by: node tests/manual.js (all pass), node tests/parity.js (5,511 / 5,511
-programs identical to the behaviour record), tests/ui/run.mjs (browser suite),
-cargo test. The 2,806-program CAM corpus: 2,767 clean on the Rust engine
-(2026-10-17, AUTOTOOLS=1 node tests/corpus.js); none of it uses SL cycles.
+Verified by: node tests/manual.js (all pass), node tests/parity.js (every
+program of the behaviour record identical), tests/ui/run.mjs (browser suite),
+cargo test. The CAM corpus: 2,807 of 2,829 programs clean on the Rust engine
+(2026-10-18, AUTOTOOLS=1 node tests/corpus.js); none of it uses SL cycles.
 
 ENGINE (Rust, server/crates/tnc-core):
   - The interpreter, the checks and the material model are one Rust crate:
-    native in the server, WebAssembly inside this page (inlined, ~245 KB).
+    native in the server, WebAssembly inside this page (inlined, compressed).
     It replaced the JS interpreter on 2026-10-17 after matching it on every
     program of the behaviour record.
 
@@ -126,9 +126,10 @@ INTERPRETER:
     control's listing form "/20  STOP" and as "20 /STOP"; the listing keeps
     the slash. They run (skip off) unless the engine option block_skip is on;
     TOOL DEF always runs. No soft key for it in the simulator yet.
-  - Cycles: 1, 2, 4, 17, 18 (old-style); 7, 8, 9, 10, 11, 19, 32, 247 (non-motion:
-    datum shift, mirror, rotation, scaling, tolerance, working plane, datum
-    point); 200-215 (drilling/reaming/boring/tapping/slots); 220/221
+  - Cycles: 1, 2, 3, 4, 5, 17, 18 (old-style); 7, 8, 9, 10, 11, 19, 26, 32, 247
+    (non-motion: datum shift, mirror, rotation, scaling, working plane, scaling
+    per axis, tolerance, datum point); 12 (program call); 13 (accepted, the
+    spindle angle is not modelled); 200-215 (drilling/reaming/boring/tapping/slots); 220/221
     (patterns); 230/231 (surface milling); 262-265/267 (thread milling).
   - SL cycles (manual 8.6): 14 CONTOUR GEOMETRY (up to 12 subcontour
     labels), 20 CONTOUR DATA (both DEF active; Q1-Q19 are written as Q
@@ -143,9 +144,9 @@ INTERPRETER:
     simulator's own (the manual does not draw them): tool-centre loops at
     R + allowance, clearing loops Q2 x R apart from the inside out, traced
     within 0.003 mm of the exact offset on the free side, as short lines.
-    Placeholders SL1-SL14 in CONTINUE.md; Q8, Q18, Q19 not simulated.
+    Placeholders SL1-SL14 (server/crates/tnc-core/src/sl.rs); Q8, Q18, Q19 not simulated.
   - Touch probe: TCH PROBE blocks parse (both forms). Datum-setting cycles
-    408-413, 415, 417 and 419 move and write nominal results. Tool-measuring
+    400, 403, 408-413, 415, 417 and 419 move and write nominal results. Tool-measuring
     cycles 30-33, 480-483 and 562 are recognized with no motion. Any other
     cycle number reports "TCH PROBE n NOT IMPLEMENTED IN SIMULATOR".
   - M3/M4/M5/M8/M9/M2/M30, M99 blockwise cycle call, correct block-start vs
@@ -482,7 +483,7 @@ the system prompt):
 
 TEACHING (lessons.js):
   - LEARN lessons, BREAK IT (famous ways to wreck a machine, each with the
-    fix), a power-user manual, and the AI system prompt.
+    fix) and a power-user manual.
 
 TOOLS, CALLOUTS, FLOW (tools3d.js, callouts.js, flow.js):
   - Real tool geometries in their holders, including the ER32 nut as drawn.
@@ -515,7 +516,7 @@ BEYOND THE SINGLE FILE (server/, web/):
     on 127.0.0.1 (remembered port), SQLite in the platform app-data folder,
     one-time sign-in link for the local operator, Host allow-list + CSP, no
     Tauri IPC for the page, external links to the system browser, single
-    instance. Built and launched on Linux; macOS/Windows via CI only.
+    instance. Launched on Linux and Windows; macOS is only built (CI).
 
 PHONES AND TABLETS (<= 900 px, sim-shell.html + ui.js):
   - Three workspaces (Program, Graphics, Status) in the page's own scroll;
@@ -539,12 +540,12 @@ PHONES AND TABLETS (<= 900 px, sim-shell.html + ui.js):
     Space from a keyboard-focused control or arrows from a tab list, polite
     announcements for run state and check counts only, main landmark,
     labelled canvas / listing / DRO, check count as text not colour only,
-    html lang follows the language. en + sv strings.
+    html lang follows the language. sv, en and sr strings.
 
 AI LOOP (ai.js + part.js):
   - The tool table goes to the model as constraints: type, Ø, reach before
     the holder touches, smallest inside corner, plunge and depth rules, safe
-    S/F; plus what the control does not have (FK, SL cycles, 251+, ...).
+    S/F; plus what the simulator does not take (FK, 251+, PLANE, ...).
   - Plan: the model writes a part spec (face, rect/circle/poly pocket, hole,
     slot, engrave, text, outside profile). Expand: text becomes exact
     single-stroke capitals (A-Z, 0-9, Å Ä Ö Ü Č Ć Š Ž Đ), every feature is
@@ -561,16 +562,15 @@ AI LOOP (ai.js + part.js):
 
 BUILD:
   - build.py is fully data-driven: LIBS (JSZip, idb-keyval), MODULES
-    (sim/*.js files, ui.js last), TEXTS (this file, docs/HISTORY.txt,
-    docs/RELEASES.txt/ROADMAP.txt when they exist -> window.TNC_* globals
-    for the developer log in Settings > Advanced). A new module is one line.
+    (sim/*.js files, ui.js last), TEXTS (this file and docs/HISTORY.txt ->
+    window.TNC_* globals for the developer log in Settings > Advanced). A new module is one line.
 
 IN PROGRESS - NOT YET DONE
 ==============================================================================
   - Cycles 27/28 (cylinder surface) are refused with "CYCLE n NEEDS A
     ROTARY TABLE": neither machine profile has one. SL cycles 21-24 move
     on the simulator's own paths until the programming station shows the
-    real ones (CONTINUE.md OPEN SL1-SL14).
+    real ones (placeholders SL1-SL14).
   - FK (free contour programming) not implemented.
   - Radius compensation inside a tilted working plane (TNC 430) is
     approximate.
@@ -588,18 +588,19 @@ IN PROGRESS - NOT YET DONE
 NOT VERIFIED
 ==============================================================================
   - AI: run live against OpenRouter by tests/ai/bench.mjs (DeepSeek V4.1
-    Flash, 4 reference parts, 2026-10-03; numbers in README). The CI and
+    Flash, 4 reference parts, 2026-10-03; numbers under AI LOOP). The CI and
     browser suites use a mocked OpenRouter. Other models not benchmarked.
-  - Phones: Chromium mobile emulation only. Not on an iPhone (Safari,
-    VoiceOver) or an Android phone (Chrome, TalkBack); WebKit not run.
-  - Desktop app: macOS and Windows builds never run (CI job written).
+  - Phones: Chromium and WebKit emulation only (WebKit in CI). Not on an iPhone (Safari,
+    VoiceOver) or an Android phone (Chrome, TalkBack).
+  - Desktop app: the macOS build has never been started (CI builds it). On
+    Windows it ran once (2026-10-19) and CI installs each edition.
   - No real HEIDENHAIN control or programming station has verified any of
     this. tests/manual.js's expected values are derived from the manual's
     own rules, not measured on a control - see docs/PROGRAMMING-STATION.md
     for the plan to close that gap.
   - Thread milling (262-265/267) and touch probe: several numeric details
     the 426/430 manual (or, for touch probe, the substitute iTNC 530
-    manual) doesn't give are placeholders, not verified facts. See
-    CONTINUE.md, "Come back to - open points", for the full list.
+    manual) doesn't give are placeholders, not verified facts. Each is marked
+    "placeholder" in the engine's source (server/crates/tnc-core/src).
   - The standard vice's jaw axis, grip, width and thickness are guesses,
     not the operator's actual vice.

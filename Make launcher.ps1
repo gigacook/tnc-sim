@@ -9,5 +9,5 @@ $l.TargetPath = "$env:SystemRoot\explorer.exe"
 $l.Arguments = 'index.html'
 $l.WorkingDirectory = $root
 $l.IconLocation = "$root\assets\tnc-sim.ico"
-$l.Description = 'TNC 640 simulator (offline, in the browser)'
+$l.Description = 'TNC 426/430 simulator (offline, in the browser)'
 $l.Save()

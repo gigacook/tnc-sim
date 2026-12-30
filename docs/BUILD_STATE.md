@@ -1,18 +1,7 @@
-# BUILD_STATE — dual frontend (Business / Play)
+# BUILD_STATE — editions and the bridge (Business / Play)
 
-Branch `feat/dual-frontend`, started from `c6e6e7dc3bbfbd034aad64f711b9f35aca34a3f3` (main, 2026-11-16).
-Spec: [BUILD_SPEC.md](BUILD_SPEC.md) (public-safe). Private extensions live outside the checkout.
-
-## Architecture facts (verified 2026-11-18)
-- Engine: Rust `server/crates/tnc-core`, native in the server, WASM in `sim/engine/tnc_core.wasm`. Not touched by the redesign.
-- Simulator: classic-script modules in `sim/`, bundled by `python build.py` into `index.html` + `docs/index.html`.
-  Plugin bus in `sim/ui.js` (`TNC_UI_PLUGINS`, `ui.on(event)`): scene, tool, tick, crash, resize, program, text, ready.
-- Web: React 19 + Vite 8 in `web/`, hosts the simulator in a same-origin iframe (`/sim/`), `web/src/components/SimFrame.tsx`.
-- Desktop: Tauri 2 in `desktop/`, bundles `web/dist` and `index.html`, runs the server in-process on 127.0.0.1.
-- Machines: ids `"426"` (X Y Z) and `"430"` (swivel head A/B), `sim/machines.js`.
-
-## Baseline (before any change, Windows 11, Node 26.2, Python 3.14.5, Rust 1.98.1)
-See [TEST_REPORT.md](TEST_REPORT.md).
+The two contracts the simulator (`sim/`) and the web app (`web/`) share. Spec: [BUILD_SPEC.md](BUILD_SPEC.md).
+Build log of the redesign (November 2026): [TEST_REPORT.md](TEST_REPORT.md) and this file's git history.
 
 ## Edition model
 - One simulator. The redesigned machine workspace is the default everywhere (offline `index.html` too).
@@ -58,34 +47,3 @@ sim -> app
 | `tnc:exit` | `{}` | Play: the user asked to leave the machine view |
 | `tnc:settings` | `{lang, skin, env, quality, motion, sound}` | a setting changed inside the simulator |
 
-## File ownership (lanes never edit each other's files)
-| Lane | Owns |
-|---|---|
-| Lead (simulator) | `sim/**`, `build.py`, `tests/ui/**`, `tests/polar.js`, `tests/bridge.js`, `index.html`, `docs/index.html`, `docs/FEATURES.txt` |
-| Web shell + Play | `web/**`, root `package.json` scripts, `desktop/**`, `tests/play/**`, `tests/e2e/**` |
-| Showcase + media + docs | `examples/**`, `scripts/showcase-*.mjs`, `tests/showcase.js`, `media/**`, `docs/*.md`, `README.md`, `THIRD_PARTY_NOTICES.md` |
-| Supervisor | this file, commits, `artifacts/` layout |
-
-## Phases (state on 2026-11-18, after the final pass)
-| Phase | State |
-|---|---|
-| 1 Baseline and risk proof | done: baseline in [TEST_REPORT.md](TEST_REPORT.md) section 1 |
-| 2 Business vertical slice | done and committed (`0d2b033`, `408e14d`, `a3d6591`, `fd9e4e6`): workspace with the Inspector closed, settings, two skins, two environments, three languages, decimal character, polar editing, the AI view on the server API with New / Change current and one line with the job's time and cost |
-| 3 Play integration | done and committed (`65d7bac`, `2e7fcd7`, `6f6230b`): landing, workshop, both controls, tool change, power, oil, characters, measuring tool, walk pad, 333 comparison |
-| 4 Visual production | done: the landing film source is in `media/landing-hyperframes/` (the film itself is rendered locally and not tracked; without it the landing shows the poster); showcase thumbnails and all manual pictures are from the final build |
-| 5 Release checks | done on this machine: every command of the final pass ran on the final tree (TEST_REPORT section 4.4), one known failure (section 4.5). Prune done (`fd9e4e6`): generated evidence under `artifacts/` is no longer tracked (only `artifacts/showcase/report.json`), four old pictures, one unused test fixture and the uncalled model list and key test of `sim/ai.js` are removed. CI and the public page are checked after the push and are not recorded in this file |
-
-## Open items (each can be checked in the tree)
-| Item | Evidence | Next step |
-|---|---|---|
-| Desktop editions not built or started on this machine | `npm run desktop:business` and `npm run desktop:play` exist in `package.json` (`tauri build` with `desktop/src-tauri/tauri.business.conf.json` / `tauri.play.conf.json`); CI's desktop job builds only the default `tauri.conf.json`, unsigned, and starts nothing | run each script once and start each app |
-| No live provider test of the AI | docs/AI_API.md: "No test calls the real OpenRouter" | owner decision: needs a key and credit |
-| The old AI pass-through (`/api/ai/v1`) and `sim/ai.js` are still shipped | docs/AI_API.md, first section; `build.py` module list | `sim/ai.js` stays on purpose (the AI view takes its system prompt from it); it has no key test any more. Open: whether the pass-through itself is still wanted. The server still answers `GET /api/ai/v1/key` in OpenRouter's shape, which only `server/crates/tnc-server/tests/api.rs` calls |
-| WebKit is not installed for Playwright on this machine | browser suite: "SKIP [webkit] all checks" | install it or keep Chromium only here (CI runs both) |
-## Blockers
-none
-
-## Resume
-1. `git -C <checkout> status` and read this file.
-2. `npm ci`, `python build.py`, then the commands in TEST_REPORT.md.
-3. Take the first open item above.
