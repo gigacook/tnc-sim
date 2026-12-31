@@ -24970,7 +24970,7 @@ function renderCompare(){
   for(const [k,l] of CMPF){ const bv=b[k], av=a?a[k]:null; let d='--',dc='eq';
     if(a&&av!=null&&bv!=null){ const dv=bv-av; d=(dv>0?'+':'')+f(dv); dc=Math.abs(dv)<1e-6?'eq':(k==='removedVolume'?(dv>0?'dn':'up'):(dv>0?'up':'dn')); }
     h+=`<span class="l">${T(l)}</span><span class="v">${f(av)}</span><span class="v">${f(bv)}</span><span class="d ${dc}">${d}</span>`; }
-  $('cmp').innerHTML=h;
+  if(h!==renderCompare.last){ renderCompare.last=h; $('cmp').innerHTML=h; }   // redrawn with the run figures: only when a value changed
 }
 $('b-snap').onclick=()=>{ scrubTo(S.total);
   S.cmpRef={stats:statsNow(),text:S.text,pgm:S.pgm,machine:S.machine,name:S.pgm+' @'+new Date().toTimeString().slice(0,5)};
@@ -26278,7 +26278,7 @@ function renderSettings(){
   TNC_PARTS.tabs($('set-tabs'),body,setTab);
   const MS=Object.values(MACHINES).map(m=>[m.id,m.label]);
   const H={
-    general:()=>pick('lang','set.lang',LANGS)+pick('decimal','set.decimal',[['auto',T('dec.auto'),'',(LOCALES[LANG()]||{}).decimal===','?'X+1,5':'X+1.5'],['comma',T('dec.comma'),'','X+1,5'],['point',T('dec.point'),'','X+1.5']])+
+    general:()=>pick('lang','set.lang',LANGS)+pick('decimal','set.decimal',[['auto',T('dec.auto'),'',(LOCALES[LANG()]||{}).comma?'X+1,5':'X+1.5'],['comma',T('dec.comma'),'','X+1,5'],['point',T('dec.point'),'','X+1.5']])+
       pick('motion','set.motion',choices('motion','motion.'))+sw('sound','set.sound')+`<div class="khint-row">${sw('tips','set.tips')}${sw('keys','set.keys')}</div>`+
       PT.row('set.profile','set.profile.d',sbtn('set-prof','set.open'),{cls:'lr'}),
     look:()=>pick('skin','set.skin',choices('skin','skin.',[S.machine==='430'?'s430':'s426','s426','s430']))+pick('env','set.env',choices('env','env.',['ecs','ewn','ebk']))+pick('quality','set.quality',choices('quality','q.')),
@@ -26426,7 +26426,7 @@ function tick(now){
     S.cutting=cutting; camFollow(); S.partRect=partRect();
     if(BUS.tick) emit('tick',dt,{running:S.running,cutting,pos:p?toWorld(p):null,seg:s}); }
   traceTick(dt);
-  if(now-kvT>250){ kvT=now; renderKV(); pathDraw();
+  if(now-kvT>250){ kvT=now; renderKV(); renderCompare(); pathDraw();
     const b=S.res.blocks[S.cursor];
     $('ovl-l').innerHTML=`PGM <b>${esc(S.pgm)}</b><br>${esc(T('chk.block'))} <b>${b&&b.n!=null?b.n:'--'}</b> / ${(S.res.blocks.filter(x=>x.n!=null).pop()||{n:0}).n}<br>`+
       `${esc(X('BLANK'))} <b>${fmt(ST.x1-ST.x0)}×${fmt(ST.y1-ST.y0)}×${fmt(ST.z1-ST.z0)}</b> mm`;

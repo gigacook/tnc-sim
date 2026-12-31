@@ -609,7 +609,6 @@ Strelice su dovoljne da se krećete bez miša. Na okvir na dnu može i da se kli
 | Računar | otvara radionički računar |
 | Pomoć | ponovo prikazuje uvod |
 | Ugasi zvuk / Upali zvuk | isključuje i uključuje zvuk |
-| SV, EN, SR | odmah menjaju jezik: švedski, engleski ili srpski |
 
 Poslednja tri pogleda su kamere samog simulatora, pa otvaraju upravljanje na mašini.
 
@@ -787,7 +786,6 @@ Interfejs postoji na tri jezika: **Svenska** (podrazumevano), **English** i **Sr
 | Simulator, Business | zupčanik ili `,`, kartica Opšte, **Jezik** |
 | Uvodna kartica pri prvoj poseti | korak 1 od 4 |
 | Play, početna strana | dugmad Svenska, English, Srpski gore desno |
-| Play, radionica | dugmad SV, EN, SR u redu gore levo |
 | Play, radionički računar | Podešavanja, **Jezik** |
 
 Izbor se čuva u pregledaču i dele ga datoteka simulatora, Business i Play kada su na istoj adresi. Kada promenite jezik u radionici, upravljanje menja jezik u isto vreme.

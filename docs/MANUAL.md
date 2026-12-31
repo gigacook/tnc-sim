@@ -607,7 +607,6 @@ Piltangenterna räcker för att ta sig runt utan mus. Rutan längst ner går ock
 | Dator | öppnar verkstadsdatorn |
 | Hjälp | visar introduktionen igen |
 | Ljud av / Ljud på | stänger av och slår på ljudet |
-| SV, EN, SR | byter språk direkt: svenska, engelska eller serbiska |
 
 De tre sista vyerna är simulatorns egna kameror, så de öppnar styrningen på maskinen.
 
@@ -785,7 +784,6 @@ Gränssnittet finns på tre språk: **Svenska** (förvalt), **English** och **Sr
 | Simulatorn, Business | kugghjulet eller `,`, fliken Allmänt, **Språk** |
 | Introduktionsrutan första gången | steg 1 av 4 |
 | Play, startsidan | knapparna Svenska, English, Srpski uppe till höger |
-| Play, verkstaden | knapparna SV, EN, SR i raden uppe till vänster |
 | Play, verkstadsdatorn | Inställningar, **Språk** |
 
 Valet sparas i webbläsaren och delas mellan simulatorfilen, Business och Play när de ligger på samma adress. Byter du språk i verkstaden byter styrningen språk samtidigt.

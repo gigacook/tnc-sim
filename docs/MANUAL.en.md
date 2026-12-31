@@ -609,7 +609,6 @@ The arrow keys are enough to get around without a mouse. The box at the bottom c
 | Computer | opens the workshop computer |
 | Help | shows the introduction again |
 | Sound off / Sound on | switches the sound off and on |
-| SV, EN, SR | change the language at once: Swedish, English or Serbian |
 
 The last three views are the simulator's own cameras, so they open the control on the machine.
 
@@ -787,7 +786,6 @@ The interface comes in three languages: **Svenska** (the default), **English** a
 | The simulator, Business | the gear or `,`, the General tab, **Language** |
 | The introduction card on the first visit | step 1 of 4 |
 | Play, the landing page | the buttons Svenska, English, Srpski at the top right |
-| Play, the workshop | the buttons SV, EN, SR in the row at the top left |
 | Play, the workshop computer | Settings, **Language** |
 
 The choice is stored in the browser and shared between the simulator file, Business and Play when these are on the same address. Changing the language in the workshop changes the control's language at the same time.
