@@ -34,6 +34,7 @@ jobs:
       - name: Emulator
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME" # avdmanager and the emulator look in different folders otherwise
           IMG="system-images;android-35;google_apis_playstore;x86_64"
           yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_7
