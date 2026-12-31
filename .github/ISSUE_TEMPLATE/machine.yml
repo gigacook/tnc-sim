@@ -1,0 +1,48 @@
+name: Define a machine / Beskriv en maskin
+description: The figures of a real machine, so it can become a machine in the simulator.
+title: "Machine: "
+labels: [machine]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** No serial numbers or company names. Leave empty what you do not know: nothing is guessed.
+        **Sidan är offentlig.** Inga serienummer eller företagsnamn. Lämna tomt det du inte vet: inget gissas.
+  - type: input
+    id: machine
+    attributes: { label: Maker and model / Fabrikat och modell, placeholder: Hermle C 800 U }
+    validations: { required: true }
+  - type: input
+    id: control
+    attributes: { label: Control and software number / Styrsystem och programvarunummer, placeholder: TNC 430, 280 476-17 }
+    validations: { required: true }
+  - type: textarea
+    id: axes
+    attributes:
+      label: Axes, travel and rapid / Axlar, rörelse och snabbmatning
+      description: One line per axis - from, to (mm or degrees), rapid (mm/min or °/min). / En rad per axel.
+      placeholder: |
+        X 0 to 800, 15000
+        Y 0 to 600, 15000
+        Z -500 to 0, 10000
+  - type: textarea
+    id: head
+    attributes:
+      label: Swivel head or table / Vridhuvud eller bord
+      description: Which axes turn, which one carries the other, and which way the tool points at A0 B-90. / Vilka axlar som vrider, vilken som bär den andra, och åt vilket håll verktyget pekar vid A0 B-90.
+  - type: input
+    id: spindle
+    attributes: { label: "Spindle: max rpm, kW, Nm / Spindel: max varv, kW, Nm" }
+  - type: textarea
+    id: tools
+    attributes: { label: Tool table (T, name, length, radius) / Verktygstabell (T, namn, längd, radie) }
+  - type: textarea
+    id: parameters
+    attributes: { label: Machine parameters you know (MP) / Maskinparametrar du känner till (MP), placeholder: "MP 7420 = 8, MP 7280 = 0" }
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Permission / Tillstånd
+      options:
+        - label: I may share this, and it may be used and published in this project. / Jag får dela detta, och det får användas och publiceras i projektet.
+          required: true

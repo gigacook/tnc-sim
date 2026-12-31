@@ -843,6 +843,7 @@ None of these changes how a program runs.
 | Cut | Auto (from the cut) | Auto, Rough or Finish; the right coolant depends on it. |
 | Thin walls | Off | The part has walls that heat can bend, so the coolant rule asks for fluid. |
 | Your machine and tool data | empty | Spindle power and torque, the tool's breaking load and the tool maker's vc and fz. Used for the cutting forces and kept in this browser. |
+| Send in | | Opens a form on GitHub with this program, or with the machine's axes and tool table, filled in. Comment lines and the program's name are left out unless you switch on **Keep comments and program name**. A program too long for the form is saved as `program.txt` to drag into it. What you submit is public and needs a GitHub account; nothing is sent before you press. |
 
 ### Advanced and About
 

@@ -105,6 +105,7 @@ gc-footer-bar { display: block; }
 .nr dt{color:var(--gc-ink-2)}
 .nr dd{margin:0}
 .nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-wide{max-width:none}
 .nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
 .nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
 .nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}
@@ -128,14 +129,17 @@ gc-footer-bar { display: block; }
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/news/" aria-current="page">News</a></li></ol></nav>
 <h1>News</h1>
-<p class="news-now">The simulator is now at version <b>0.13.0</b>.</p>
+<p class="news-now">The simulator is now at version <b>0.14.0</b>.</p>
 <ul class="news-list">
-<li><h2><a href="version-0-13-0/">Version 0.13.0</a></h2>
+<li><h2><a href="version-0-14-0/">Version 0.14.0</a></h2>
 <p class="news-meta"><time datetime="2026-12-31">2026-12-31</time></p>
-<p>The interface is rebuilt on one rule: clean in front, heavy in the back. Eleven rules now hold everywhere, in the simulator, the web app, Play and the pages. The simulator has also become much faster.</p></li>
+<p>Send in your own program or describe your machine, straight from the simulator. The workshop in Play has its true colours back, and the three environments now look like three.</p></li>
 <li><h2><a href="speed/">Speed: measured, fixed, measured again</a></h2>
 <p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
 <p>The first picture comes in 1.6 seconds instead of 5.3, and an idle page lets the processor rest. Charts of what is gained and what is left.</p></li>
+<li><h2><a href="version-0-13-0/">Version 0.13.0</a></h2>
+<p class="news-meta"><time datetime="2026-12-31">2026-12-31</time></p>
+<p>The interface is rebuilt on one rule: clean in front, heavy in the back. Eleven rules now hold everywhere, in the simulator, the web app, Play and the pages. The simulator has also become much faster.</p></li>
 <li><h2><a href="version-0-12-2/">Version 0.12.2</a></h2>
 <p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
 <p>More from the operator's list: the Q parameters now show as a status during the run, and REP counts down in the listing. The web app and the pages can be used with a keyboard and a screen reader.</p></li>
@@ -146,6 +150,7 @@ gc-footer-bar { display: block; }
 <h2>Version history</h2>
 <p class="note">No version before 1.0 is a release. The newest is on top.</p>
 <ul class="news-hist">
+<li><p class="news-meta"><b>0.14.0</b> · <time datetime="2026-12-31">2026-12-31</time></p><p>Send in your own program or describe your machine, straight from the simulator. The workshop in Play has its true colours back, and the three environments now look like three.</p></li>
 <li><p class="news-meta"><b>0.13.0</b> · <time datetime="2026-12-31">2026-12-31</time></p><p>The interface is rebuilt on one rule: clean in front, heavy in the back. Eleven rules now hold everywhere, in the simulator, the web app, Play and the pages. The simulator has also become much faster.</p></li>
 <li><p class="news-meta"><b>0.12.2</b> · <time datetime="2026-12-30">2026-12-30</time></p><p>More from the operator's list: the Q parameters now show as a status during the run, and REP counts down in the listing. The web app and the pages can be used with a keyboard and a screen reader.</p></li>
 <li><p class="news-meta"><b>0.12.1</b> · <time datetime="2026-12-30">2026-12-30</time></p><p>The operator who runs a real TNC 430 tested the simulator with two of his own programs and sent a list of faults. This version fixes the faults in the interpreter, draws the machine's swivel head and makes the simulator faster. The rest of the list is on its way.</p></li>
@@ -173,9 +178,9 @@ gc-footer-bar { display: block; }
           <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
             <input type="hidden" name="title" value="Feedback: TNC 426/430">
             <div class="gc-field">
-              <label class="gc-label" for="gc-fb-17">What should we know?</label>
-              <textarea class="gc-textarea" id="gc-fb-17" name="body" rows="3" required aria-describedby="gc-fb-17-help"></textarea>
-              <p class="gc-help" data-notice id="gc-fb-17-help">Becomes an open issue on GitHub: anyone can read it.</p>
+              <label class="gc-label" for="gc-fb-18">What should we know?</label>
+              <textarea class="gc-textarea" id="gc-fb-18" name="body" rows="3" required aria-describedby="gc-fb-18-help"></textarea>
+              <p class="gc-help" data-notice id="gc-fb-18-help">Becomes an open issue on GitHub: anyone can read it.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Send</button>
           </form>

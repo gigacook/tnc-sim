@@ -1,0 +1,34 @@
+name: Send in a program / Skicka in ett program
+description: A Klartext program from a real machine. It becomes a test the simulator has to pass.
+title: "Program: "
+labels: [program]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Take out customer names, part numbers and anything that is not yours to share.
+        **Sidan är offentlig.** Ta bort kundnamn, artikelnummer och allt du inte får dela.
+  - type: textarea
+    id: program
+    attributes:
+      label: Program / Program
+      description: Paste it, or drag the saved .txt file here. / Klistra in det, eller dra hit den sparade .txt-filen.
+    validations: { required: true }
+  - type: input
+    id: control
+    attributes: { label: Control and software number / Styrsystem och programvarunummer, placeholder: TNC 430, 280 476-17 }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What does the real machine do, and what does the simulator do? / Vad gör maskinen, och vad gör simulatorn?
+      description: A moved position, an error message, a time. Leave empty if it simply runs. / En position, ett felmeddelande, en tid. Tomt om det bara går.
+  - type: textarea
+    id: tools
+    attributes: { label: Tools used (T, length, radius) / Verktyg (T, längd, radie) }
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Permission / Tillstånd
+      options:
+        - label: I may share this, and it may be used and published as a test in this project. / Jag får dela detta, och det får användas och publiceras som test i projektet.
+          required: true

@@ -2286,7 +2286,11 @@ function diagText(){ const gl=renderer.getContext(), st=S.res&&S.res.stats||{}, 
     'run        '+(setState.last||'')+' · t '+S.t.toFixed(1)+' / '+S.total.toFixed(1)+' s · feed path '+(+st.pathFeed||0).toFixed(0)+' mm',
     'settings   '+JSON.stringify(SET?SET.all():{}), 'profile    '+(t?'autosaved '+t.toLocaleTimeString():'not saved yet')].join('\n'); }
 /* every page is drawn, one is shown: a page's own part (.dyn) here, a module's controls stay in their places */
-const setShown={};
+const setShown={}; let sendKeep=false;
+/* send in (send.js): a new tab on GitHub with the form filled in; a program too long for an address is saved as a file to attach */
+function sendIn(what){ const o={text:S.text,keep:sendKeep,control:M().label,tools:mtools(),cfg:(window.TNC_MACHINE_CONFIGS||{})[S.machine]}, r=TNC_SEND[what](o);
+  if(r.file){ download('program.txt',new Blob([r.file],{type:'text/plain'})); say(T('send.saved')); }
+  window.open(r.url,'_blank','noopener'); }
 function renderSettings(){
   if(!SET) return; const body=$('set-body');
   TNC_PARTS.tabs($('set-tabs'),body,setTab);
@@ -2298,7 +2302,9 @@ function renderSettings(){
     look:()=>pick('skin','set.skin',choices('skin','skin.',[S.machine==='430'?'s430':'s426','s426','s430']))+pick('env','set.env',choices('env','env.',['ecs','ewn','ebk']))+pick('quality','set.quality',choices('quality','q.')),
     view:()=>pick('holder','set.holder',choices('holder','holder.'))+pick('path','set.path',[['auto',T('vice.auto')],['show',T('holder.show')],['hide',T('holder.hide')]]),
     mach:()=>PT.row('set.machine','set.machine.d',PT.tiles('machine',MS,S.machine,T('set.machine'),{attr:'data-m',group:'id="mach-seg"'}))+pick('vice','btn.vice',choices('vice','vice.'))+sw('hand','set.hand')+
-      PT.row('set.ttab','set.ttab.d',sbtn('set-tt','set.open'),{cls:'lr'}),
+      PT.row('set.ttab','set.ttab.d',sbtn('set-tt','set.open'),{cls:'lr'})+
+      `<h3 class="sech">${esc(T('send.h'))} ${PT.help('send.h','send.h.d')}</h3><p class="note" id="send-note">${esc(T('send.warn'))}</p>`+
+      PT.switchRow({id:'send-keep',name:'send.keep',help:'send.keep.d',on:sendKeep})+`<div class="actrow">${sbtn('send-pgm','send.pgm')}${sbtn('send-mach','send.mach')}</div>`,
     adv:()=>PT.row('set.dev','set.dev.d',sbtn('set-dev','set.open'),{cls:'lr'})+PT.row('set.reset','set.reset.d',sbtn('set-reset','set.reset.go'),{cls:'lr'})+
       `<h3 class="sech">${esc(T('set.diag'))}</h3><pre class="diag" id="set-diag" tabindex="0">${esc(diagText())}</pre>${sbtn('set-copy','set.copy')}`,
     about:()=>`<div class="prose"><h3>TNC 426 / 430 Simulator</h3><p class="mono">NC SW 280 476-17 (SIM)</p>
@@ -2314,7 +2320,7 @@ $('set-body').addEventListener('click',e=>{ const b=e.target.closest('button'); 
   if(b.dataset.switch){ SET.set(b.dataset.switch,!SET.get(b.dataset.switch)); return; }
   if(b.dataset.m){ setMachine(b.dataset.m); return; }
   if(setPick($('set-body'),e)) return;
-  const go={'set-prof':openProfile,'set-dev':openDev,'set-tt':()=>{ closeModal(); openTT(); },
+  const go={'send-keep':()=>{ sendKeep=!sendKeep; PT.setSwitch(b,sendKeep); },'send-pgm':()=>sendIn('program'),'send-mach':()=>sendIn('machine'),'set-prof':openProfile,'set-dev':openDev,'set-tt':()=>{ closeModal(); openTT(); },
     'set-reset':()=>{ local.del(LESSON_LS); SET.set('setup',0); say(T('set.reset.done')); },
     'set-copy':()=>{ const t=diagText(); (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say(T('set.copied')),()=>{ const r=document.createRange(); r.selectNodeContents($('set-diag')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }); }}[b.id];
   if(go) go(); });

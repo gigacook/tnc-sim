@@ -80,6 +80,18 @@ const RADIUS = 0.38;
 const OPEN_PHASES = new Set(['doorOpen', 'isolated', 'toolLoose', 'spindleEmpty', 'toolSeated']);
 const inside = (r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number, m = 0) => x > r.x0 + m && x < r.x1 - m && z > r.z0 + m && z < r.z1 - m;
 
+/** The studio's own lamps are blue and green: only their brightness is wanted (a real shape in the steel, no tint on the paint). */
+function neutral(hdr: THREE.DataTexture): void {
+  const d = hdr.image.data as unknown as Uint16Array | Float32Array;
+  const half = hdr.type === THREE.HalfFloatType;
+  for (let i = 0; i < d.length; i += 4) {
+    const [r, g, b] = half ? [THREE.DataUtils.fromHalfFloat(d[i]), THREE.DataUtils.fromHalfFloat(d[i + 1]), THREE.DataUtils.fromHalfFloat(d[i + 2])] : [d[i], d[i + 1], d[i + 2]];
+    const y = Math.min(65504, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+    d[i] = d[i + 1] = d[i + 2] = half ? THREE.DataUtils.toHalfFloat(y) : y;
+  }
+  hdr.needsUpdate = true;
+}
+
 export function createWorkshop(o: WorkshopOptions): Workshop {
   const { canvas } = o;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: o.quality !== 'low', powerPreference: 'high-performance' });
@@ -99,7 +111,6 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
   let envMap = pmrem.fromScene(room, 0.04);
   let envName = 'room';
   scene.environment = envMap.texture;
-  scene.environmentIntensity = 0.32;
   room.dispose();
   let gone = false;
   new HDRLoader().load(
@@ -107,13 +118,14 @@ export function createWorkshop(o: WorkshopOptions): Workshop {
     (hdr) => {
       if (gone) return hdr.dispose();
       hdr.mapping = THREE.EquirectangularReflectionMapping;
+      neutral(hdr);
       const next = pmrem.fromEquirectangular(hdr);
       hdr.dispose();
       envMap.dispose();
       envMap = next;
       envName = 'ferndale_studio_04';
       scene.environment = next.texture;
-      scene.environmentIntensity = 0.42;
+      world.setStudio(true);
       scene.environmentRotation.set(0, 2.1, 0);
     },
     undefined,

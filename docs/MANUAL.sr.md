@@ -843,6 +843,7 @@ Ništa od ovoga ne menja način na koji se program izvršava.
 | Rez | Auto (iz reza) | Auto, Grubo ili Fino; od toga zavisi pravo hlađenje. |
 | Tanki zidovi | Isključeno | Komad ima zidove koje toplota može da savije, pa pravilo hlađenja traži tečnost. |
 | Podaci vaše mašine i alata | prazno | Snaga i moment vretena, sila loma alata i vc i fz proizvođača alata. Koriste se za sile rezanja i čuvaju se u ovom pregledaču. |
+| Pošalji | | Otvara obrazac na GitHub-u popunjen ovim programom, ili osama i tabelom alata mašine. Komentari i ime programa se izostavljaju ako ne uključite **Zadrži komentare i ime programa**. Program predugačak za obrazac čuva se kao `program.txt` da ga prevučete tamo. Ono što pošaljete je javno i traži GitHub nalog; ništa se ne šalje pre pritiska. |
 
 ### Napredno i O programu
 

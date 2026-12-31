@@ -105,6 +105,7 @@ gc-footer-bar { display: block; }
 .nr dt{color:var(--gc-ink-2)}
 .nr dd{margin:0}
 .nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-wide{max-width:none}
 .nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
 .nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
 .nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}
@@ -128,14 +129,17 @@ gc-footer-bar { display: block; }
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/" aria-current="page">Nytt</a></li></ol></nav>
 <h1>Nytt</h1>
-<p class="news-now">Simulatorn är nu på version <b>0.13.0</b>.</p>
+<p class="news-now">Simulatorn är nu på version <b>0.14.0</b>.</p>
 <ul class="news-list">
-<li><h2><a href="version-0-13-0/">Version 0.13.0</a></h2>
+<li><h2><a href="version-0-14-0/">Version 0.14.0</a></h2>
 <p class="news-meta"><time datetime="2026-12-31">2026-12-31</time></p>
-<p>Gränssnittet är omgjort efter en regel: rent framtill, tungt baktill. Elva regler gäller nu överallt, i simulatorn, webbappen, Play och sidorna. Simulatorn har också blivit mycket snabbare.</p></li>
+<p>Skicka in ditt eget program eller beskriv din maskin, direkt från simulatorn. Verkstaden i Play har fått tillbaka sina rätta färger, och de tre miljöerna ser nu ut som tre.</p></li>
 <li><h2><a href="speed/">Fart: mätt, rättat, mätt igen</a></h2>
 <p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
 <p>Första bilden kommer på 1,6 sekunder i stället för 5,3, och en stilla sida låter processorn vila. Diagram över vad som är vunnet och vad som är kvar.</p></li>
+<li><h2><a href="version-0-13-0/">Version 0.13.0</a></h2>
+<p class="news-meta"><time datetime="2026-12-31">2026-12-31</time></p>
+<p>Gränssnittet är omgjort efter en regel: rent framtill, tungt baktill. Elva regler gäller nu överallt, i simulatorn, webbappen, Play och sidorna. Simulatorn har också blivit mycket snabbare.</p></li>
 <li><h2><a href="version-0-12-2/">Version 0.12.2</a></h2>
 <p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
 <p>Mer från operatörens lista: Q-parametrarna syns nu som status under körningen, och REP räknar ner i listningen. Webbappen och sidorna går att använda med tangentbord och skärmläsare.</p></li>
@@ -146,6 +150,7 @@ gc-footer-bar { display: block; }
 <h2>Versionshistorik</h2>
 <p class="note">Ingen version före 1.0 är en release. Nyast står överst.</p>
 <ul class="news-hist">
+<li><p class="news-meta"><b>0.14.0</b> · <time datetime="2026-12-31">2026-12-31</time></p><p>Skicka in ditt eget program eller beskriv din maskin, direkt från simulatorn. Verkstaden i Play har fått tillbaka sina rätta färger, och de tre miljöerna ser nu ut som tre.</p></li>
 <li><p class="news-meta"><b>0.13.0</b> · <time datetime="2026-12-31">2026-12-31</time></p><p>Gränssnittet är omgjort efter en regel: rent framtill, tungt baktill. Elva regler gäller nu överallt, i simulatorn, webbappen, Play och sidorna. Simulatorn har också blivit mycket snabbare.</p></li>
 <li><p class="news-meta"><b>0.12.2</b> · <time datetime="2026-12-30">2026-12-30</time></p><p>Mer från operatörens lista: Q-parametrarna syns nu som status under körningen, och REP räknar ner i listningen. Webbappen och sidorna går att använda med tangentbord och skärmläsare.</p></li>
 <li><p class="news-meta"><b>0.12.1</b> · <time datetime="2026-12-30">2026-12-30</time></p><p>Operatören som kör en riktig TNC 430 testade simulatorn med två av sina egna program och skickade en lista med fel. Den här versionen rättar felen i tolken, ritar maskinens svänghuvud och gör simulatorn snabbare. Resten av listan är på väg.</p></li>

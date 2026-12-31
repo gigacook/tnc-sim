@@ -1,6 +1,20 @@
 TNC 426 / 430 SIMULATOR - DEVELOPER FEATURE LOG
 Updated 2026-12-31
 
+2026-12-31: SEND IN, THE WORKSHOP'S THREE THEMES, REAL PHONE BROWSERS.
+  - Settings, Machine and tools, "Send in": opens a GitHub form with this
+    program, or the machine's axes and tool table, filled in (sim/send.js,
+    .github/ISSUE_TEMPLATE). Comment lines and the program name are left
+    out unless a switch says so. Nothing leaves the page before the press.
+    Tests: node tests/send.js, node tests/ui/send.mjs.
+  - Play: the studio light file had blue and green lamps that painted the
+    whole hall; only its brightness is used now. Black is its own theme
+    (dark hall, white light on the machines), before it was the same as
+    Workshop Night (web/src/play/scene/workshop.ts, world.ts).
+  - The page tests itself in Safari in Apple's iOS Simulator and in Chrome
+    in Google's Android emulator on GitHub (tests/devices,
+    .github/workflows/devices.yml).
+
 2026-12-30: THE SIMULATOR WITHOUT A MOUSE AND WITHOUT SIGHT (sim/ui.js,
 sim-shell.html, settings.js, unlock.js, i18n.js; tests/a11y).
   - The 3-D view is a stop of TAB. While it has the focus: arrows turn and

@@ -841,6 +841,7 @@ Inget av det här ändrar hur ett program körs.
 | Skär | Auto (från skäret) | Auto, Grov eller Fin; rätt kylning beror på det. |
 | Tunna väggar | Av | Detaljen har väggar som värme kan böja, så kylregeln kräver vätska. |
 | Din maskin- och verktygsdata | tomt | Spindelns effekt och moment, verktygets brottlast och verktygstillverkarens vc och fz. Används för skärkrafterna och sparas i den här webbläsaren. |
+| Skicka in | | Öppnar ett formulär på GitHub med det här programmet, eller med maskinens axlar och verktygstabell, ifyllt. Kommentarsrader och programmets namn tas bort om du inte slår på **Behåll kommentarer och programnamn**. Ett program som är för långt för formuläret sparas som `program.txt` att dra in där. Det du skickar är offentligt och kräver ett GitHub-konto; inget skickas innan du trycker. |
 
 ### Avancerat och Om
 

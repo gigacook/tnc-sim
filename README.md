@@ -2,15 +2,30 @@
 
 **Svenska** · [English](#english) · Srpski: priručnik je u [docs/MANUAL.sr.md](docs/MANUAL.sr.md)
 
-Prova direkt: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) frågar först vilken ingång du vill ha:
-**simulatorn** (`/sim/`, hela simulatorn i en enda fil som fungerar utan internet) eller **verkstaden** (`/shop/`,
-utgåvan Play där du går runt bland maskinerna).
+**Kör ditt Klartext-program i webbläsaren och se varje snitt innan maskinen gör det.**
+En simulator för HEIDENHAIN TNC 426 och TNC 430, för CNC-programmerare och elever som vill öva utan maskin.
 
-En simulator i webbläsaren för HEIDENHAIN Klartext-program på styrsystemen TNC 426 och TNC 430.
-Du skriver eller laddar ett program, kör det och ser verktyget ta bort material ur ämnet, tillsammans med de fel simulatorn hittar.
-Den är gjord för CNC-programmerare och elever som vill öva utan maskin.
+**[Öppna simulatorn](https://gigacook.github.io/tnc-sim/sim/)** · [Gå in i verkstaden](https://gigacook.github.io/tnc-sim/shop/) · [Nytt i senaste versionen](https://gigacook.github.io/tnc-sim/news/)
 
-![Business: programmet NAMEPLATE.H efter en hel körning i maskinvyn](docs/shots/business-workspace.png)
+![Simulatorn: programmet NAMEPLATE.H efter en hel körning, med Q-parametrarna över 3D-vyn](docs/shots/business-workspace.png)
+
+## Varför den här
+
+| | |
+|---|---|
+| **Snabb** | Första bilden på 1,6 s. Ett program med 176 000 block kompileras på 7,2 s. En stilla sida använder 3 % av en processorkärna. [Så mättes det](https://gigacook.github.io/tnc-sim/news/speed/) |
+| **Lätt** | En enda HTML-fil på 3,1 MB. Ingen installation, inget konto, inget nät. |
+| **Stabil** | Motorn är skriven i Rust och låst mot 5 599 inspelade resultat. En ändring som ger ett annat svar stoppas av testerna. |
+| **Från riktiga program** | 2 807 av 2 829 riktiga Klartext-program körs utan fel. Reglerna kommer ur handboken till 280 476, och TNC 430 har rörelsegränser, snabbmatning och svänghuvud från en riktig maskin. |
+| **Visar vägen** | Snabbmatning streckad, matning heldragen, blocket du står på ritat för sig. Q-parametrar och `REP` räknas på skärmen medan programmet går. |
+| **För alla** | Svenska, engelska och serbiska. Mus, pekskärm eller bara tangentbord; tillgänglighetstesten hittar inga fel i simulatorn. |
+
+Siffrorna är uppmätta på en PC med RTX 3080 den 30 och 31 december 2026. De 22 övriga programmen ger felmeddelanden.
+
+## Skicka in ditt program eller din maskin
+
+Simulatorn blir bättre av riktiga program. [Skicka ett program](https://github.com/gigacook/tnc-sim/issues/new?template=program.yml) eller [beskriv en maskin](https://github.com/gigacook/tnc-sim/issues/new?template=machine.yml), eller gör det från simulatorn: Inställningar, Maskin och verktyg, **Skicka in**. Då är formuläret redan ifyllt, och kommentarer och programnamn är borttagna.
+Det du skickar är offentligt och kräver ett GitHub-konto.
 
 ## Två utgåvor, samma simulator
 
@@ -90,14 +105,28 @@ Koden har MIT-licens, se [LICENSE](LICENSE). Varumärke, design, texter (handbö
 
 ## English
 
-Try it now: [gigacook.github.io/tnc-sim](https://gigacook.github.io/tnc-sim/) first asks which way in you want: the
-**simulator** (`/sim/`, the whole simulator in one file that works offline) or the **live shop** (`/shop/`, the Play
-edition where you walk among the machines).
-`python build.py && npm run build:site` rebuilds the site in `docs/`.
+**Run your Klartext program in the browser and see every cut before the machine makes it.**
+A simulator for the HEIDENHAIN TNC 426 and TNC 430, for CNC programmers and students who want to practise without a machine.
 
-A browser simulator for HEIDENHAIN Klartext programs on the TNC 426 and TNC 430 controls.
-You write or load a program, run it and watch the tool remove material from the blank, together with the errors the simulator finds.
-It is made for CNC programmers and students who want to practise without a machine.
+**[Open the simulator](https://gigacook.github.io/tnc-sim/sim/)** · [Walk into the workshop](https://gigacook.github.io/tnc-sim/shop/) · [What is new](https://gigacook.github.io/tnc-sim/en/news/)
+
+### Why this one
+
+| | |
+|---|---|
+| **Fast** | First picture in 1.6 s. A program of 176,000 blocks compiles in 7.2 s. An idle page uses 3 % of a processor core. [How it was measured](https://gigacook.github.io/tnc-sim/en/news/speed/) |
+| **Light** | One HTML file of 3.1 MB. No install, no account, no network. |
+| **Stable** | The engine is written in Rust and held to 5,599 recorded results. A change that gives another answer is stopped by the tests. |
+| **From real programs** | 2,807 of 2,829 real Klartext programs run without errors. The rules come from the 280 476 manual, and the TNC 430 has the travel limits, rapids and swivel head of a real machine. |
+| **Shows the path** | Rapid dashed, feed solid, the block you stand on drawn on its own. Q parameters and `REP` count on screen while the program runs. |
+| **For everyone** | Swedish, English and Serbian. Mouse, touch or keyboard alone; the accessibility tests find no faults in the simulator. |
+
+The figures were measured on a PC with an RTX 3080 on 30 and 31 December 2026. The other 22 programs give error messages.
+
+### Send in your program or your machine
+
+Real programs make the simulator better. [Send a program](https://github.com/gigacook/tnc-sim/issues/new?template=program.yml) or [describe a machine](https://github.com/gigacook/tnc-sim/issues/new?template=machine.yml), or do it from the simulator: Settings, Machine and tools, **Send in**. The form is then filled in, with comments and the program's name left out.
+What you send is public and needs a GitHub account.
 
 ### Two editions, one simulator
 
@@ -170,7 +199,7 @@ The code is MIT, see [LICENSE](LICENSE). The brand, the design, the written cont
    commit.
 6. Publish the draft release, then send the manifests folder as a pull request to `microsoft/winget-pkgs`.
 
-The pictures in this README are retaken with `npm run shots:docs` (`scripts/docs-shots.mjs`) after `python build.py`, `npm run build:business` and `npm run build:play`.
+`python build.py && npm run build:site` rebuilds the site in `docs/`. The pictures in this README are retaken with `npm run shots:docs` (`scripts/docs-shots.mjs`) after `python build.py`, `npm run build:business` and `npm run build:play`.
 
 Still needs the owner: a code-signing certificate (the installer is unsigned, so Windows SmartScreen warns); the Mac
 build needs a Mac (and an Apple certificate to sign it); the winget submission is a pull request to

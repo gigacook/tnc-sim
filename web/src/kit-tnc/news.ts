@@ -14,6 +14,44 @@ interface Past { version: string; date: string; what: T }
 /** Newest first. A new version is a new entry on top; the entry it replaces becomes one row of HISTORY. */
 export const NEWS: Entry[] = [
   {
+    version: '0.14.0',
+    date: '2026-12-31',
+    state: { sv: 'Pågående arbete, inte en release', en: 'Work in progress, not a release' },
+    lead: {
+      sv: 'Skicka in ditt eget program eller beskriv din maskin, direkt från simulatorn. Verkstaden i Play har fått tillbaka sina rätta färger, och de tre miljöerna ser nu ut som tre.',
+      en: 'Send in your own program or describe your machine, straight from the simulator. The workshop in Play has its true colours back, and the three environments now look like three.',
+    },
+    groups: [
+      {
+        head: { sv: 'Nytt', en: 'New' },
+        items: [
+          {
+            sv: '<b>Skicka in.</b> Under Inställningar, Maskin och verktyg. Ett formulär på GitHub öppnas ifyllt med programmet och dess verktyg, eller med maskinens axlar. Kommentarer och programnamn tas bort först, för där står ofta en kund. Inget skickas innan du trycker. Direkt: <a href="https://github.com/gigacook/tnc-sim/issues/new?template=program.yml">skicka ett program</a> eller <a href="https://github.com/gigacook/tnc-sim/issues/new?template=machine.yml">beskriv en maskin</a>.',
+            en: '<b>Send in.</b> Under Settings, Machine and tools. A form on GitHub opens, filled in with the program and its tools, or with the axes of the machine. Comments and the program name are taken out first, since they often hold a customer. Nothing is sent before you press. Directly: <a href="https://github.com/gigacook/tnc-sim/issues/new?template=program.yml">send a program</a> or <a href="https://github.com/gigacook/tnc-sim/issues/new?template=machine.yml">describe a machine</a>.',
+          },
+          {
+            sv: '<b>Verkstadens färger.</b> Före: väggar, balkar och golv var blå och gröna. Nu: färg och stål som de ska vara. Varför: en ljusfil från den 14 december hade kulörta lampor; nu används bara dess ljusstyrka.',
+            en: '<b>The colours of the workshop.</b> Before: walls, beams and floor were blue and green. Now: paint and steel as they should be. Why: a light file from 14 December had coloured lamps; now only its brightness is used.',
+          },
+          {
+            sv: '<b>Svart är ett eget tema.</b> Före: likadant som Workshop Night i verkstaden. Nu: en mörk hall med vitt ljus på maskinerna.',
+            en: '<b>Black is a theme of its own.</b> Before: the same as Workshop Night in the workshop. Now: a dark hall with white light on the machines.',
+          },
+          {
+            sv: '<b>Provad i telefonernas egna webbläsare.</b> Varje ny version körs i Safari i Apples iOS-simulator och i Chrome i Googles Android-emulator.',
+            en: '<b>Tried in the phones\' own browsers.</b> Every new version runs in Safari in Apple\'s iOS Simulator and in Chrome in Google\'s Android emulator.',
+          },
+        ],
+      },
+      {
+        head: { sv: 'Inte kontrollerat', en: 'Not checked' },
+        items: [
+          { sv: 'En telefon i handen, en riktig skärmläsare och en långsam bärbar dator.', en: 'A phone in the hand, a real screen reader and a slow laptop.' },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.13.0',
     date: '2026-12-31',
     state: { sv: 'Pågående arbete, inte en release', en: 'Work in progress, not a release' },
@@ -310,6 +348,13 @@ function rulesFigure(lang: Lang): string {
 /** The figures of one version's post, placed under its lead. */
 function figuresOf(version: string, lang: Lang): string {
   const sv = lang === 'sv';
+  if (version === '0.14.0') {
+    const img = lang === 'sv' ? '../img/' : '../../../news/img/';
+    const shot = (file: string, text: T) => `<figure><img src="${img}shop-${file}.webp" width="960" height="600" loading="lazy" alt="${text[lang]}"><figcaption>${text[lang]}</figcaption></figure>`;
+    return `<div class="nr-pair nr-wide">${[
+      shot('before', { sv: 'Före: blått och grönt ljus', en: 'Before: blue and green light' }), shot('cold-steel', { sv: 'Nu: Cold Steel', en: 'Now: Cold Steel' }),
+      shot('workshop-night', { sv: 'Nu: Workshop Night', en: 'Now: Workshop Night' }), shot('black', { sv: 'Nu: Svart', en: 'Now: Black' })].join('')}</div>`;
+  }
   if (version === '0.13.0') return [
     rulesFigure(lang),
     pair({ title: { sv: 'Olika fel som tillgänglighetstesten hittar i simulatorn', en: 'Different faults the accessibility test finds in the simulator' }, unit: sv ? 'fel' : 'faults', before: 94, after: 0, digits: 0 }, lang),
@@ -430,6 +475,7 @@ export const NEWS_CSS = `
 .nr dt{color:var(--gc-ink-2)}
 .nr dd{margin:0}
 .nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-wide{max-width:none}
 .nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
 .nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
 .nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}

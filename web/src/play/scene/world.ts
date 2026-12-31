@@ -18,6 +18,8 @@ export interface World {
   rackTools: Map<string, THREE.Object3D>;
   setCabinetOpen(open: boolean): void;
   setEnv(env: 'cold-steel' | 'workshop-night' | 'black', shadows: boolean): void;
+  /** the studio map has replaced the generated room: its reflections need a little more */
+  setStudio(on: boolean): void;
   /** decorative motion (the sheet-metal arm, the cabinet door); `still` freezes it for reduced motion */
   update(dt: number, t: number, still: boolean): void;
 }
@@ -373,6 +375,15 @@ export function buildWorld(k: Kit, scene: THREE.Scene, rack: readonly { id: stri
     arm: new THREE.Vector3(2.2, 1.5, -10.2),
   };
   let cabOpen = false;
+  /* the three themes: a cold bright shift, warm lamps at night, and black: dark hall, white light on the machines only */
+  const LOOK = {
+    'cold-steel': { hemi: 0.5, sun: 1.5, machine: 20, rest: 12, lamp: hsl(207, 70, 84), glow: 1.6, fog: hsl(214, 24, 10), env: 1 },
+    'workshop-night': { hemi: 0.12, sun: 0.18, machine: 34, rest: 18, lamp: hsl(34, 80, 70), glow: 0.25, fog: hsl(220, 30, 4), env: 0.8 },
+    black: { hemi: 0.04, sun: 0.1, machine: 30, rest: 5, lamp: hsl(210, 10, 96), glow: 0.08, fog: hsl(0, 0, 0), env: 0.3 },
+  };
+  let studio = false;
+  let look = LOOK['cold-steel'];
+  const reflect = () => { scene.environmentIntensity = (studio ? 0.42 : 0.32) * look.env; };
   return {
     solids,
     anchors,
@@ -382,17 +393,22 @@ export function buildWorld(k: Kit, scene: THREE.Scene, rack: readonly { id: stri
       cabOpen = o;
     },
     setEnv(env, shadows) {
-      const night = env !== 'cold-steel'; // 'black' lights the shop like the night
-      hemi.intensity = night ? 0.12 : 0.5;
-      sun.intensity = night ? 0.18 : 1.5;
+      look = LOOK[env];
+      hemi.intensity = look.hemi;
+      sun.intensity = look.sun;
       sun.castShadow = shadows;
       pools.forEach((p, i) => {
-        p.intensity = night ? (i < 3 ? 34 : 18) : i < 3 ? 20 : 12;
-        p.color.copy(night && i < 3 ? hsl(34, 80, 70) : i < 3 ? hsl(207, 70, 84) : hsl(40, 70, 80));
+        p.intensity = i < 3 ? look.machine : look.rest;
+        p.color.copy(i < 3 ? look.lamp : hsl(40, 70, 80));
       });
-      lampMat.emissiveIntensity = night ? 0.25 : 1.6;
-      (scene.fog as THREE.Fog).color.copy(night ? hsl(220, 30, 4) : hsl(214, 24, 10));
+      lampMat.emissiveIntensity = look.glow;
+      (scene.fog as THREE.Fog).color.copy(look.fog);
       scene.background = (scene.fog as THREE.Fog).color;
+      reflect();
+    },
+    setStudio(on) {
+      studio = on;
+      reflect();
     },
     update(dt, t, still) {
       cabDoor.rotation.y += ((cabOpen ? -1.9 : 0) - cabDoor.rotation.y) * Math.min(1, dt * (still ? 60 : 5));

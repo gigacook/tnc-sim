@@ -2,7 +2,7 @@ TNC 426 / 430 SIMULATOR - VERSION HISTORY
 ==========================================
 A browser-based HEIDENHAIN TNC 426/430 CNC simulator, built for the operator
 with an AI coding assistant (Claude) and several AI sub-agents. Live at
-https://gigacook.github.io/tnc426-simulator/
+https://gigacook.github.io/tnc-sim/
 
 
 v0.1  2026-09-21  ORBITAL - THE JOKE
@@ -671,5 +671,28 @@ ALSO IN:
   - The news as posts with charts; speed as a post of its own.
 NOT CHECKED:
   - A real phone, a real screen reader, a slow laptop.
+
+
+v0.14.0  2026-12-31  SEND IN YOUR PROGRAM - WORK IN PROGRESS
+-----------------------------------------------------------
+WHAT SHIPPED:
+  - Send in a program or describe a machine, from Settings, Machine and
+    tools. It opens a GitHub form, filled in. Comment lines and the
+    program's name are left out unless you say otherwise.
+  - Play, the workshop: neutral colours again.
+    Before: walls, beams and floor were blue and green, since a light
+            file with coloured lamps came in on 14 December.
+    Now:    only the brightness of that file is used.
+    Why:    paint and steel should look like paint and steel.
+  - Play, the themes: Black is a theme of its own.
+    Before: Black and Workshop Night looked the same in the workshop.
+    Now:    a dark hall with white light on the machines.
+    Why:    three choices should give three looks.
+  - The README leads with what the simulator does today.
+HOW IT IS TESTED NOW:
+  - The page also runs in Safari in Apple's iOS Simulator and in Chrome in
+    Google's Android emulator, on GitHub, at every new version.
+NOT CHECKED:
+  - A phone in the hand, a real screen reader, a slow laptop.
 
 (c) 2026 TNC 426 Simulator contributors

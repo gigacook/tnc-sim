@@ -117,18 +117,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/verify/"/>
   </url>
   <url>
-    <loc>https://gigacook.github.io/tnc-sim/news/version-0-13-0/</loc>
+    <loc>https://gigacook.github.io/tnc-sim/news/version-0-14-0/</loc>
     <lastmod>2026-12-31</lastmod>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-13-0/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-14-0/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-14-0/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-14-0/"/>
   </url>
   <url>
-    <loc>https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/</loc>
+    <loc>https://gigacook.github.io/tnc-sim/en/news/version-0-14-0/</loc>
     <lastmod>2026-12-31</lastmod>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-13-0/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-14-0/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-14-0/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-14-0/"/>
   </url>
   <url>
     <loc>https://gigacook.github.io/tnc-sim/news/speed/</loc>
@@ -143,6 +143,20 @@
     <xhtml:link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/speed/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/speed/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/speed/"/>
+  </url>
+  <url>
+    <loc>https://gigacook.github.io/tnc-sim/news/version-0-13-0/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-13-0/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
+  </url>
+  <url>
+    <loc>https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-13-0/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"/>
   </url>
   <url>
     <loc>https://gigacook.github.io/tnc-sim/news/version-0-12-2/</loc>

@@ -1,0 +1,47 @@
+# The simulator in a phone's own browser: Safari in Apple's iOS Simulator and Chrome in Google's Android emulator.
+# Both come with GitHub's machines. Pictures of each run are kept as artifacts.
+name: Phones
+on:
+  push:
+    branches: [main, 'phones-*']
+    paths: [index.html, 'tests/devices/**', .github/workflows/devices.yml]
+  workflow_dispatch:
+jobs:
+  ios:
+    name: iPhone (iOS Simulator, Safari)
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/devices/run.mjs ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: local/devices, if-no-files-found: ignore }
+  android:
+    name: Android (emulator, Chrome)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          IMG="system-images;android-35;google_apis_playstore;x86_64"
+          yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_7
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - run: node tests/devices/run.mjs android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: local/devices, if-no-files-found: ignore }

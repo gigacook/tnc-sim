@@ -74,7 +74,9 @@ const help: Record<Lang, Text> = {
 <p>Du behöver inget konto för att köra simulatorn, bara för att spara jobb och prov. Frågor om kontot och sparfilen har svar på kontosidan.</p>
 <p class="go"><a href="../account/">Öppna kontot</a></p>
 <h2 id="contact">Kontakt</h2>
-<p>Synpunkter och frågor går till projektets ärendelista på GitHub, som är öppen för alla att läsa: <a href="${ISSUES_URL}">skriv ett ärende</a>. Skriv inga personuppgifter där.</p>`,
+<p>Synpunkter och frågor går till projektets ärendelista på GitHub, som är öppen för alla att läsa: <a href="${ISSUES_URL}">skriv ett ärende</a>. Skriv inga personuppgifter där.</p>
+<h2 id="send">Skicka in ett program eller en maskin</h2>
+<p>Har du ett program från en riktig TNC, eller måtten på en riktig maskin? De blir tester och maskinprofiler i simulatorn. I simulatorn: Inställningar, Maskin och verktyg, Skicka in. Eller direkt: <a href="${ISSUES_URL}?template=program.yml">skicka ett program</a>, <a href="${ISSUES_URL}?template=machine.yml">beskriv en maskin</a>. Det du skickar är offentligt: ta bort kundnamn först. Ett GitHub-konto behövs.</p>`,
   },
   en: {
     title: 'Help · the TNC 426/430 simulator',
@@ -86,7 +88,9 @@ const help: Record<Lang, Text> = {
 <p>You need no account to run the simulator, only to keep jobs and exams. Questions about the account and the save file are answered on the account page.</p>
 <p class="go"><a href="../account/">Open the account</a></p>
 <h2 id="contact">Contact</h2>
-<p>Feedback and questions go to the project's issue list on GitHub, which anyone can read: <a href="${ISSUES_URL}">open an issue</a>. Do not put personal details there.</p>`,
+<p>Feedback and questions go to the project's issue list on GitHub, which anyone can read: <a href="${ISSUES_URL}">open an issue</a>. Do not put personal details there.</p>
+<h2 id="send">Send in a program or a machine</h2>
+<p>Do you have a program from a real TNC, or the figures of a real machine? They become tests and machine profiles in the simulator. In the simulator: Settings, Machine and tools, Send in. Or directly: <a href="${ISSUES_URL}?template=program.yml">send a program</a>, <a href="${ISSUES_URL}?template=machine.yml">describe a machine</a>. What you send is public: take out customer names first. A GitHub account is needed.</p>`,
   },
 };
 

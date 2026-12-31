@@ -120,6 +120,7 @@ MODULES = [
     ('tier.js',      'The plan tier: free (the old machine: real time) or paid; set by the host from the account kit (P3 part 2)'),
     ('unlock.js',    'A personal code on this browser: the paid simulator everywhere (tier.js source "code"; a courtesy lock, not security)'),
     ('machines.js',  'Machine parameters (shared with the server engine)'),
+    ('send.js',      'Send in a program or a machine: fills in the GitHub forms (nothing leaves the page before the button)'),
     ('programs.js',  'Programs on the control'),
     ('lessons.js',   'Lessons, BREAK IT, manual'),
     ('tools3d.js',   'Tool geometry'),

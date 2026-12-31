@@ -1,7 +1,7 @@
 [package]
 name = "tnc-desktop"
 description = "TNC 426/430 simulator desktop app: Tauri 2 shell around the web app + simulator, served in-process by tnc-server"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.90"

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="sv" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Version 0.14.0 · Nytt, TNC-simulatorn</title>
+<meta name="description" content="Skicka in ditt eget program eller beskriv din maskin, direkt från simulatorn. Verkstaden i Play har fått tillbaka sina rätta färger, och de tre miljöerna…">
+<link rel="canonical" href="https://gigacook.github.io/tnc-sim/news/version-0-14-0/">
+<link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-14-0/">
+<link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-14-0/">
+<link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-14-0/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Version 0.14.0 · Nytt, TNC-simulatorn">
+<meta property="og:description" content="Skicka in ditt eget program eller beskriv din maskin, direkt från simulatorn. Verkstaden i Play har fått tillbaka sina rätta färger, och de tre miljöerna…">
+<meta property="og:url" content="https://gigacook.github.io/tnc-sim/news/version-0-14-0/">
+<meta property="og:site_name" content="TNC 426/430">
+<meta property="og:locale" content="sv_SE">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../../shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../kit/brand.css">
+<link rel="stylesheet" href="../../kit/controls.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+html { scroll-padding: var(--gc-space-3); } /* what Tab brings into view comes with its ring */
+body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+a { color: var(--gc-accent); }
+:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+/* the kit marks a field with a 1 px edge and a faint halo, half of a 2 px ring */
+.gc-input:focus-visible, .gc-select:focus-visible, .gc-textarea:focus-visible { outline: 2px solid var(--gc-focus); outline-offset: 1px; }
+.skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
+.skip:focus { top: var(--gc-space-2); }
+.wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
+main > * { min-width: 0; }
+main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
+.gc-sales > * { min-width: 0; }
+.gc-sales .gc-sales__roles { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
+main p, main ul { margin: 0; max-width: 66ch; }
+main p a:not([class]) { text-decoration: underline; } /* in a sentence colour alone does not tell a link */
+@media (max-width: 40rem), (pointer: coarse) { .go a { display: inline-flex; align-items: center; min-height: 44px; } } /* a link alone on its line */
+.gc-cert-form .gc-field, .gc-cert-form input { min-width: 0; max-width: 100%; }
+nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
+nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
+nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
+.note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
+.gc-ai-policy h1 { display: none; }
+.gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
+
+gc-footer-bar { display: block; }
+.gc-footer-bar .gc-fb > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gc-muted); }
+.gc-footer-bar .gc-fb > summary:hover, .gc-footer-bar .gc-fb[open] > summary { color: var(--gc-ink); }
+.gc-footer-bar .gc-fb__form { display: grid; gap: var(--gc-space-3); max-width: 22rem; padding-block: var(--gc-space-2) var(--gc-space-3); }
+.gc-footer-bar .gc-fb__form .gc-field { display: grid; gap: var(--gc-space-1); }
+.gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
+.gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
+.gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+.news-meta{color:var(--gc-ink-2);margin:0}
+.news-meta b{color:var(--gc-ink)}
+.news li{margin:0 0 var(--gc-space-2)}
+.news li a,.nf a{text-decoration:underline}
+.news-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none}
+.news-list li{border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-2)}
+.news-list h2{margin:0}
+.news-list h2 a{display:inline-flex;align-items:center;min-height:44px}
+.news-list p{margin:0}
+.news-hist{list-style:none;margin:0;padding:0;max-width:none}
+.news-hist li{display:grid;gap:var(--gc-space-1);padding:var(--gc-space-3) 0;border-bottom:1px solid var(--gc-line)}
+.news-hist p{margin:0}
+.nf{margin:0;display:grid;gap:var(--gc-space-2);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4)}
+.nf figcaption{font-weight:600}
+.nf-grid{display:grid;gap:var(--gc-space-4);grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr))}
+.nf-bars{display:grid;gap:var(--gc-space-2)}
+.nf-row{display:grid;grid-template-columns:4rem 1fr 5.5rem;align-items:center;gap:var(--gc-space-2)}
+.nf-orow{display:grid;gap:var(--gc-space-1);padding-bottom:var(--gc-space-2)}
+.nf-k{color:var(--gc-ink-2)}
+.nf-v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nf-orow .nf-v{white-space:normal;color:var(--gc-ink-2)}
+.nf-row .nf-v{text-align:right}
+.nf-track{display:block;height:12px;position:relative}
+.nf-bar{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0}
+.nf-before{background:var(--gc-ink-2)}
+.nf-now{background:var(--gc-chart-1)}
+.nf-goal::after{content:"";position:absolute;left:var(--goal);top:-4px;bottom:-4px;border-left:2px solid var(--gc-ink)}
+.nf-note{color:var(--gc-ink-2);font-size:var(--gc-text-sm);margin:0}
+.nf-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--gc-space-2);max-width:none}
+.nf-steps li{display:inline-flex;align-items:center;gap:var(--gc-space-2);margin:0}
+.nf-steps li+li::before{content:"→";color:var(--gc-ink-2)}
+.nf-steps li>*{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
+.nf-steps li>b{border:0;padding:0}
+.nr{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none;counter-reset:nr}
+.nr>li{counter-increment:nr;border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-3)}
+.nr h3{margin:0;font:600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans)}
+.nr h3::before{content:counter(nr) ". "}
+.nr dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:var(--gc-space-1) var(--gc-space-3)}
+.nr dt{color:var(--gc-ink-2)}
+.nr dd{margin:0}
+.nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-wide{max-width:none}
+.nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
+.nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
+.nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}
+.nf-round{margin:0;padding-left:var(--gc-space-5);display:grid;gap:var(--gc-space-1)}
+.nf-chips{display:flex;flex-wrap:wrap;gap:var(--gc-space-2);margin:0;max-width:none}
+.nf-chips code{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
+.nd{width:100%;max-width:30rem;height:auto;color:var(--gc-ink-2)}
+.nd-l{fill:none;stroke:currentColor;stroke-width:1.5}
+.nd-a{stroke:var(--gc-chart-1);stroke-width:2.5;fill:none}
+.nd-f{fill:var(--gc-chart-1)}
+.nd-t{fill:var(--gc-ink);font:600 12px var(--gc-font-sans)}
+.nd-s{fill:var(--gc-ink-2);font-weight:400;font-size:10px}
+.nd-b{font-weight:400}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Start","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"Nytt","item":"https://gigacook.github.io/tnc-sim/news/"},{"@type":"ListItem","position":3,"name":"Version 0.14.0","item":"https://gigacook.github.io/tnc-sim/news/version-0-14-0/"}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Till innehållet</a>
+<header class="bar"><div class="wrap"><a href="../../">TNC 426/430</a></div></header>
+<main id="main" class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/">Nytt</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/version-0-14-0/" aria-current="page">Version 0.14.0</a></li></ol></nav>
+<h1>Version 0.14.0</h1>
+<p class="news-meta"><b><time datetime="2026-12-31">2026-12-31</time></b> · Pågående arbete, inte en release</p>
+<p>Skicka in ditt eget program eller beskriv din maskin, direkt från simulatorn. Verkstaden i Play har fått tillbaka sina rätta färger, och de tre miljöerna ser nu ut som tre.</p>
+<div class="nr-pair nr-wide"><figure><img src="../img/shop-before.webp" width="960" height="600" loading="lazy" alt="Före: blått och grönt ljus"><figcaption>Före: blått och grönt ljus</figcaption></figure><figure><img src="../img/shop-cold-steel.webp" width="960" height="600" loading="lazy" alt="Nu: Cold Steel"><figcaption>Nu: Cold Steel</figcaption></figure><figure><img src="../img/shop-workshop-night.webp" width="960" height="600" loading="lazy" alt="Nu: Workshop Night"><figcaption>Nu: Workshop Night</figcaption></figure><figure><img src="../img/shop-black.webp" width="960" height="600" loading="lazy" alt="Nu: Svart"><figcaption>Nu: Svart</figcaption></figure></div>
+<div class="news">
+<h2>Nytt</h2>
+<ul>
+<li><b>Skicka in.</b> Under Inställningar, Maskin och verktyg. Ett formulär på GitHub öppnas ifyllt med programmet och dess verktyg, eller med maskinens axlar. Kommentarer och programnamn tas bort först, för där står ofta en kund. Inget skickas innan du trycker. Direkt: <a href="https://github.com/gigacook/tnc-sim/issues/new?template=program.yml">skicka ett program</a> eller <a href="https://github.com/gigacook/tnc-sim/issues/new?template=machine.yml">beskriv en maskin</a>.</li>
+<li><b>Verkstadens färger.</b> Före: väggar, balkar och golv var blå och gröna. Nu: färg och stål som de ska vara. Varför: en ljusfil från den 14 december hade kulörta lampor; nu används bara dess ljusstyrka.</li>
+<li><b>Svart är ett eget tema.</b> Före: likadant som Workshop Night i verkstaden. Nu: en mörk hall med vitt ljus på maskinerna.</li>
+<li><b>Provad i telefonernas egna webbläsare.</b> Varje ny version körs i Safari i Apples iOS-simulator och i Chrome i Googles Android-emulator.</li>
+</ul>
+<h2>Inte kontrollerat</h2>
+<ul>
+<li>En telefon i handen, en riktig skärmläsare och en långsam bärbar dator.</li>
+</ul>
+</div>
+</main>
+<footer class="gc-footer gc-footer-bar" data-gc-footer>
+  <div class="gc-footer__cols">
+    <nav class="gc-footer__col" aria-label="Hjälp">
+      <h2 class="gc-footer__head">Hjälp</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../help/">Hjälp</a></li>
+        <li><a href="../../help/#contact">Kontakt</a></li>
+        <li><details class="gc-fb">
+          <summary>Skicka synpunkter</summary>
+          <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
+            <input type="hidden" name="title" value="Synpunkter: TNC 426/430">
+            <div class="gc-field">
+              <label class="gc-label" for="gc-fb-5">Vad ska vi veta?</label>
+              <textarea class="gc-textarea" id="gc-fb-5" name="body" rows="3" required aria-describedby="gc-fb-5-help"></textarea>
+              <p class="gc-help" data-notice id="gc-fb-5-help">Blir ett öppet ärende på GitHub: alla kan läsa det.</p>
+            </div>
+            <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
+          </form>
+        </details></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Villkor och data">
+      <h2 class="gc-footer__head">Villkor och data</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../terms/">Villkor</a></li>
+        <li><a href="../../privacy/">Integritet</a></li>
+        <li><a href="../../ai-policy/">AI-policy</a></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Språk">
+      <h2 class="gc-footer__head">Språk</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../news/version-0-14-0/" hreflang="sv" lang="sv" aria-current="true">Svenska</a></li>
+        <li><a href="../../en/news/version-0-14-0/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="gc-footer__bottom">
+    <p><a href="../../terms/#trademarks">Fristående simulator, inte knuten till HEIDENHAIN</a></p>
+    <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
+    <p>&copy; 2026 TNC 426/430</p>
+  </div>
+</footer>
+</body>
+</html>
