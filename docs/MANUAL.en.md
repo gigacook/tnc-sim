@@ -152,12 +152,20 @@ When the server answers, Business gets a small menu button (☰) at the edge wit
 
 ### The screen
 
-- **The top bar** has the four operating modes, the buttons Run, Pause and Stop, the button Programs, the button New program, the 426 | 430 switch, and the buttons for the Inspector, Help and Profile.
-- **The program** is on the left (on the right with the 430 Steel controller). The highlighted block is the one being run or edited. Above the listing are the buttons Tools and Save .H.
+The main screen holds only what runs and reads the program. Everything you set once is in [Settings](#settings).
+
+- **The top bar** has the four operating modes, the buttons Run, Pause and Stop, the button Programs, the button New program, the button with the machine's name (**TNC 426** or **TNC 430**, it opens Settings, Machine and tools), and the buttons for the Inspector, Help and Profile.
+- **The program** is on the left (on the right with the 430 Steel controller). The highlighted block is the one being run or edited. Above the listing are the buttons Tools and Save .H, and two small buttons for the path drawing and the flow view, see [Path drawing and flow view](#path-drawing-and-flow-view).
 - **The block line** under the program is where you type a block or answer a question.
 - **The soft keys** are at the bottom. Each key also shows its keyboard key in small print.
-- **The test graphics** show the blank, the tool and the tool path. Drag to orbit and use the wheel to zoom. A dashed line is rapid traverse, a solid line is feed. The position (X, Y, Z, spindle speed, feed and tool) is in a box on top of the picture. Under the slider is **Effects and view**, see [Effects and view](#effects-and-view).
-- **The bottom bar** has the gear for settings, the run state and the number of errors from the checks.
+- **The test graphics** show the blank, the tool and the tool path, with the [Q line](#q-parameters-and-repeats) above. A dashed line is rapid traverse, a solid line is feed. The position (X, Y, Z, spindle speed, feed and tool) is in a box on top of the picture. Under the picture there are only the time slider and the five speeds, see [The 3-D view](#the-3-d-view).
+- **The bottom bar** has the gear for Settings, the run state, the number of errors from the checks and the state of block skip.
+
+### Explanations behind "?"
+
+A setting or a list has a short name. What it means is behind the small **?** button next to it. With a mouse or a keyboard the text shows while you point at the button or when it gets the focus; a click or ENTER keeps it open. On a phone you tap the button. ESC or a tap elsewhere closes it. Warnings stay on the screen.
+
+Key hints, such as ESC on a close button, are shown only where there is a keyboard or a mouse. On a touch screen a window is closed with its X.
 
 ### Operating modes
 
@@ -174,34 +182,60 @@ If you press Run in PRG EDIT, the simulator answers `PROGRAM MODE — NC START W
 
 1. Press `2` for TEST or `4` for FULL-RUN.
 2. Press SPACE or Run. Press again to hold.
-3. Choose the speed with `5` to `9`: 1×, 4×, 16×, 50× and MAX (the paid plan; free runs at 1×, real time, and you change tools by hand).
-4. Drag the slider under the graphics, or press `←` and `→`, to move back and forth in the run. Going back rebuilds the blank.
-5. Press `R` or Stop to start again from the beginning.
+3. Choose the speed with the buttons under the picture or with `5` to `9`: 1×, 4×, 16×, 50× and MAX. 4× and faster belong to the paid plan; the free plan runs at 1×, real time.
+4. In the paid plan, drag the slider under the picture, or press `←` and `→`, to move back and forth in the run. Going back rebuilds the blank.
+5. Press `R`, Stop or the soft key RESET to go back to the start.
 
-Errors are shown with their block. Open the Inspector with `F` to see run time, feed path, rapid path, lowest Z and removed volume, and the list of checks.
+The tool changes by itself, in both plans. To practise the change yourself, see [Tool change by hand](#tool-change-by-hand).
+
+**RESET** works from any state: the time goes to 0, the blank is whole again, the tool and the position display are at the start, alarms are gone and block 0 is highlighted.
+
+**SINGLE-BLOCK.** Each NC START (SPACE) runs exactly the highlighted block, also inside repeats, jumps and subprograms, and after a crash stop. The next block is then highlighted. If you choose SINGLE-BLOCK while a program runs, the run stops at the end of the current block.
+
+**Block skip.** The soft key BLOCK SKIP or `/`, in TEST, SINGLE-BLOCK and FULL-RUN, leaves out the blocks marked with `/`. They are struck through in the listing, and the state is shown in the bottom bar and in the picture. The choice is kept. In PRG EDIT the simulator answers `PROGRAM MODE — BLOCK SKIP WORKS IN 2 TEST, 3 SINGLE-BLOCK, 4 FULL-RUN`.
+
+### Q parameters and repeats
+
+In TEST, SINGLE-BLOCK and FULL-RUN a line above the 3-D view shows every Q parameter the program uses, with its value where the run stands. The tool's own come first: the radius `Q108`, the axis `Q109` and the length `Q114`. `--` means that nothing has been assigned yet in this run. What the current block assigned is marked. If there are more than fit, the line scrolls. The line is an aid of the simulator; the control shows one Q parameter at a time.
+
+In the listing, `CALL LBL n REP x/y` counts down as it runs: the number after the slash is the number of repeats left. RESET brings the programmed text back.
+
+### The Inspector
+
+Errors are shown with their block. Open the Inspector with `F`. It is closed until you do. It has three tabs:
+
+- **Diagnostics**: the figures of the run (time, feed path, rapid path, lowest Z, removed volume and more), **Cutting forces** (the load bars; the numbers and the zone map are in the paid plan), the list of **Checks** and, folded at the end, **Compare two runs**.
+- **Reference**: Cycles, Tools and Machine. The manual and the keys are in Help; two buttons here open them.
+- **My programs** (with your profile's name if you gave one): your programs and projects.
 
 ![The Inspector with the figures, the checks and the comparison](shots/business-inspector.png)
 
-To compare two versions of a program: finish a run, choose **Store run as reference A** in the Inspector, change the program and run again. The Compare table shows the difference in cycle time, feed path, rapid path, number of moves, lowest Z and removed volume.
+To compare two versions of a program: finish a run, open **Compare two runs** and press **Keep this run as run A**, change the program and run again. The table shows the difference in cycle time, feed path, rapid path, number of moves, lowest Z and removed volume. **Open the program of run A** brings the first version back.
 
-### Effects and view
+### The 3-D view
 
-Under the slider in the test graphics is the line **Effects and view**. Press it to unfold the buttons. None of them changes how the program runs, except Vice, which also turns the check against the vice on and off.
+Drag to turn the view and use the wheel to zoom. On a narrow screen two buttons over the view zoom, so you do not need to pinch.
 
-![Effects and view unfolded under the test graphics, with the material picker at the bottom](shots/business-effects.png)
+With the keyboard the view is a stop of TAB. While it has the focus:
 
-| Button | Key | What it does |
-|---|---|---|
-| Flow view | `V` | shows the program as a flowchart instead of a listing |
-| Chips | `P` | chips and sparks at the tool |
-| Coolant | `K` | the coolant jet, shown when the program has switched on `M8` |
-| Smoke | `B` | smoke and fire at a crash; off at the start |
-| Labels | `L` | the labels for tool, holder and blank |
-| Vice | | draws the vice and checks the tool against it |
-| Axis vectors | | lines in X, Y and Z from the program zero to the tool tip, with values; on the TNC 430 also A and B |
-| Click to pick | | a click in the picture (not a drag) sets a green marker and shows the point's coordinates; ESC removes it |
+| Key | What it does |
+|---|---|
+| arrows | turn and tilt the view |
+| SHIFT + arrows | move the picture |
+| `+` `-`, PAGE UP, PAGE DOWN | zoom |
+| HOME | fits the picture |
 
-**The material picker** at the end of the row changes the material of the blank: Aluminium 6061, Titanium Ti-6Al-4V, Mild steel, Stainless 304, Brass and Cast iron, and four looks (Turbine, Aerospace, Ground finish and Cast). The material changes how the blank, the chips and the sparks look. It does not change feed, speed or any check. The choice is stored in the browser.
+After a click on the view the keys keep their usual meaning. `G` changes between 3D, top, front and side.
+
+What the picture shows is set under Settings, **View and effects**, see [Settings](#settings).
+
+![The test graphics with their switches and the material picker](shots/business-effects.png)
+
+### Path drawing and flow view
+
+**The path drawing** is a small drawing of what the current block does, seen from above, over the listing, with the block, its length and its time. For a block that moves nothing it shows the path of the whole program. Press `J` or the button above the listing, by "Program", to show or hide it. It is shown from the start where the screen is 700 pixels high or more; Settings, View and effects, **Path drawing** has Auto, Shown and Hidden.
+
+**The flow view** shows the program as a flowchart instead of a listing. Press `V` or the button next to it.
 
 ### Guided block entry
 
@@ -274,17 +308,34 @@ Put the cursor on the block and press `E`.
 
 ### Raw editing
 
-Press TAB while no button or slider has the focus. The whole program is then shown as a text box in which you can type, paste and move lines freely. Press TAB again to go back; the program is then checked again. If a button has the focus, TAB moves the focus to the next button instead, as in other programs.
+Press TAB while no button or slider has the focus, or use the soft key for raw text in PRG EDIT. The whole program is then shown as a text box in which you can type, paste and move lines freely. Press TAB again to go back; the program is then checked again. If a button has the focus, TAB moves the focus to the next button instead, as in other programs. On a page you have not touched yet, the first TAB goes to the link **Skip to the program**.
 
 ### Help and lessons
 
-Press `H`. The drawer has five tabs: Lessons (each lesson loads its own program and runs the machine for you), Crash it (famous ways to wreck a machine, safely here), Manual, Shortcuts and AI setup. The lessons leave your own programs alone.
+Press `H`. The drawer has six tabs:
+
+| Tab | What is there |
+|---|---|
+| Lessons | each lesson loads its own program and runs the machine for you |
+| Crash it | famous ways to wreck a machine, safely here |
+| Jobs | an order at one machine: find the faults in the program, run it and get the bill. The free plan has jobs 1 and 2, the paid plan all 20 |
+| Manual | the simulator's short manual |
+| Shortcuts | the list of keys |
+| AI setup | what AI needs and a button to New program, AI |
+
+The lessons leave your own programs alone. **Show the introduction again** is at the bottom of the drawer.
 
 ![The help drawer with the Shortcuts tab](shots/business-help-shortcuts.png)
 
 ### On a phone
 
-On a screen narrower than 900 pixels the machine workspace is split into three workspaces: Program, Graphics and Status. Switch with the tabs or by swiping sideways. The soft keys stay at the bottom, eight at a time. New program, the machine switch, Help, Profile and the settings are under Menu.
+On a screen narrower than 900 pixels the machine workspace is split into three workspaces: Program, Graphics and Status. Switch with the tabs or by swiping sideways. Status is the Inspector.
+
+- At the top are the program name and run state, the number of errors or warnings (it opens the checks), Run, Pause, Stop and **Menu**, and under them the four operating modes.
+- The buttons Programs, Tools, Save .H, path drawing and flow view are above the listing.
+- The zoom buttons are on the 3-D view.
+- The soft keys stay at the bottom, up to eight at a time; ◀ ▶ switch the row.
+- **Menu** is a sheet from the top with New program, the machine, Help, Profile, the gear (Settings) and links to each group of Settings. In Play it also has **To the workshop**. The page under it is dimmed; a tap there, ESC or the X closes it.
 
 ![The machine workspace on a phone, the Graphics workspace](shots/business-phone.png)
 
@@ -363,7 +414,7 @@ NAMEPLATE.H saved as v2.
 NAMEPLATE.H is unchanged (v2).
 ```
 
-The Programs page on the server shows every program with its versions. There you can open an older version, restore it and share a program by a link.
+The Programs page on the server shows every program with its versions. A program has the tabs Check, Versions, Share and Details: under **Versions** you open and restore an older version, under **Share** you make a link. The pages you are signed in to follow the language chosen in the simulator's settings; messages from the server and the interpreter stay in English. **Sign out** is on the Account page.
 
 ## AI programs and the AI key
 
@@ -493,14 +544,15 @@ Press `T` or the button Tools. The tool table corresponds to `TOOL.T` on the con
 
 A program selects a tool with `TOOL CALL`, for example `TOOL CALL 4 Z S2000`. In PRG EDIT, `W` opens the dialog for `TOOL CALL`. The picture shows the tool in its holder, with labels for the tool, the holder and the blank; `L` switches the labels on and off.
 
-The vice is on from the start and can be switched off under **Effects and view**. The simulator raises an alarm if the tool or the holder runs into the vice.
+The tool holder is **not drawn** unless you ask for it, so that the cut stays in sight. Under Settings, View and effects, **Tool holder** you choose **Hidden** (default), **Shown** or **Outline** (a quiet wire drawing); the `O` key switches through the three. Only the picture changes: the crash check counts the holder in every choice, so a holder that would hit the part or the vice still stops the machine.
 
-Right under the 3D view, always in sight, are two choices:
+The vice is under Settings, Machine and tools, **Vice**: **Auto** (default; drawn and checked, unless the path runs through the jaws), **On** (always) or **Off** (the part lies on a fixture plate). The simulator raises an alarm if the tool or the holder runs into the vice.
 
-- **Tool holder**: **Shown**, **Hidden** or **Outline** (a thin outline). The choice holds all the time, whether the program runs, stands still, runs block by block or in TEST RUN. The `O` key switches through the three, and the same choice is under the gear, on the Appearance tab. Only the picture changes: the crash check still counts the holder, so a holder that would hit the part or the vice still stops the machine.
-- **Background**: **Cold Steel**, **Workshop Night** or **Black**, the same as the environment below.
+On a phone the tool table shows T, NAME, L, R and the marks without sideways scrolling.
 
-Both choices are remembered in this browser. With the keyboard: Tab to the group, the arrow keys move and choose, the choice is read out.
+### Tool change by hand
+
+The tool changer does every tool change and the run goes on. If you want to practise the change, switch on **Tool change by hand** under Settings, Machine and tools. The run then stops at every tool change and you do it yourself: open the door, lock out, take the wrench, change the tool, clamp it and close the door. **Let the tool changer do it** ends the exercise for that change. TEST never stops, and Play has its own tool change in the workshop.
 
 With the server each machine also has a tool table on the Tool tables page. In Play a tool change writes the new tool into the table, see [Changing the tool](#changing-the-tool).
 
@@ -636,7 +688,7 @@ Each machine has an oil meter that goes from 100 % to 0 %.
 
 ### Measuring the part
 
-Pick up the **caliper** and choose **Measure the part** at a machine with its door closed. The control opens with the simulator's camera on the part and with the Inspector open on the **Compare** panel. It shows the figures of the run (cycle time, feed path, rapid path, moves, lowest Z and removed volume), and with **Store run as reference A** you compare two runs, see [Running a program](#running-a-program).
+Pick up the **caliper** and choose **Measure the part** at a machine with its door closed. The control opens with the simulator's camera on the part and with the Inspector open at **Compare two runs**. It shows the figures of the run (cycle time, feed path, rapid path, moves, lowest Z and removed volume), and with **Keep this run as run A** you compare two runs, see [Running a program](#running-a-program).
 
 ![Measure the part: the control on fil15 with the camera on the part and the Inspector open](shots/play-measure.png)
 
@@ -718,13 +770,13 @@ Both looks are drawings of their own and not copies of the real controls' panels
 | **Workshop Night** | a dark workshop with warmer light |
 | **Black** | a near-black 3D view with a faint navy grid and a dark program screen with light text, the look of the film on the start page |
 
-The environment applies to the 3D scene and the frame around it; **Black** also turns the program screen dark. In Play the same choice also applies to the workshop. You can also change it right under the 3D view, under **Background** (see below).
+The environment applies to the 3D scene and the frame around it; **Black** also turns the program screen dark. In Play the same choice also applies to the workshop.
 
 ![The TNC 430 with the 430 Steel controller in the Workshop Night environment](shots/business-430-workshop-night.png)
 
 ## Settings
 
-Open the settings with the gear at the bottom left or with the key `,`. On a phone they are under Menu. The settings are stored in the browser and apply at once. They are shared between the simulator file, Business and Play when these are on the same address. If they are missing, or a value is damaged, the default is used.
+Open the settings with the gear at the bottom left or with the key `,`. On a phone they are under Menu. Every setting is in one place, here, in six groups: General, Appearance, View and effects, Machine and tools, Advanced and About. The settings are stored in the browser and apply at once. They are shared between the simulator file, Business and Play when these are on the same address. If they are missing, or a value is damaged, the default is used.
 
 ### Language
 
@@ -750,10 +802,12 @@ The choice is stored in the browser and shared between the simulator file, Busin
 |---|---|---|
 | Language | Svenska | Svenska, English or Srpski, see [Language](#language). |
 | Decimal character (MP 7280) | Follow language | Follow language, Comma or Point. For the screen only: input takes both a comma and a point, and the stored program always keeps the point. See [Polar blocks](#polar-blocks-lp-with-pr-and-pa). |
-| Motion | System | System follows the computer's setting for reduced motion. Reduced removes camera shake and animated transitions. |
+| Motion | System | System follows the computer's setting for reduced motion. Reduced removes camera shake and animated transitions; the coolant is off at the start and nothing glides along the path. |
 | Sound | On | Signals for crashes and warnings. |
-| Shortcut hints | On | Shows the key on soft keys, buttons and in tooltips. |
+| Shortcut hints | On | Shows the key on soft keys, buttons and in tooltips. Only where there is a keyboard. |
+| Shortcuts of one character | On | Off: letters, digits and signs do nothing as keys, and TAB only moves the focus. ENTER, ESC, SPACE, the arrows, F1 to F4 and the CTRL shortcuts stay. For speech input or an unsteady hand. |
 | Profile | | Opens the profile: name, programs, tool table, export and import. |
+| Plan | | Shows Free or Full simulator. **I have a code** takes a personal code that gives the full simulator in this browser; **Turn off** forgets it. |
 
 ### Appearance
 
@@ -763,17 +817,43 @@ The choice is stored in the browser and shared between the simulator file, Busin
 | Environment | Cold Steel | See [Appearance](#appearance). |
 | Graphics | High | Low, Medium or High. Lower is faster on weak graphics cards. |
 
-### Help, Advanced and About
+### View and effects
+
+None of these changes how a program runs.
+
+| Setting | Key | Default | Meaning |
+|---|---|---|---|
+| Tool holder | `O` | Hidden | Hidden, Shown or Outline, see [Tools and the tool table](#tools-and-the-tool-table). |
+| Path drawing | `J` | Auto | Auto, Shown or Hidden, see [Path drawing and flow view](#path-drawing-and-flow-view). |
+| Labels | `L` | On | Names the tool, the holder, the swivel head and the blank. |
+| Axis vectors | | On | The X, Y and Z values at the tool, each on a line along its axis; on the TNC 430 also A and B. |
+| Click to pick | | On | A click or a tap on the part shows where that point is; ESC removes the mark. |
+| Chips and sparks | `P` | On (off with reduced motion) | From the cut. On a small screen only a few are drawn. |
+| Coolant | `K` | On (off with reduced motion) | The coolant while `M8` is on. |
+| Smoke and fire | `B` | Off | Smoke and flames at the cutter while it cuts. For show only. |
+
+### Machine and tools
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Machine | TNC 426 | TNC 426 (three axes) or TNC 430 (swivel head A and B). Each has its own programs and tool table. |
+| Vice | Auto | Auto, On or Off, see [Tools and the tool table](#tools-and-the-tool-table). |
+| Tool change by hand | Off | See [Tool change by hand](#tool-change-by-hand). |
+| Tool table | | Opens the tool table. |
+| Stock material | Aluminium 6061 | Aluminium 6061, Titanium Ti-6Al-4V, Mild steel, Stainless 304, Brass, Cast iron and four looks. It sets the colour, the chips and the cutting forces, not the feed or the spindle speed. The free plan has aluminium and mild steel. |
+| Coolant at M8 | Flood | What comes out at `M8`: Flood (fluid over the cut), Through the tool, Oil mist, Air or Dry. The cutting check uses it. |
+| Cut | Auto (from the cut) | Auto, Rough or Finish; the right coolant depends on it. |
+| Thin walls | Off | The part has walls that heat can bend, so the coolant rule asks for fluid. |
+| Your machine and tool data | empty | Spindle power and torque, the tool's breaking load and the tool maker's vc and fz. Used for the cutting forces and kept in this browser. |
+
+### Advanced and About
 
 | Setting | Meaning |
 |---|---|
-| Help and lessons | Opens the help drawer. |
-| Shortcuts | Shows every key. |
-| Introduction | Shows the introduction card again: language, controller, motion and graphics, first program. |
+| Developer log | Feature log and version history, newest first, for whoever develops the simulator. |
 | Reset help | Shows the introduction again and clears which lessons are finished. |
-| Developer log | Feature log and version history, for whoever develops the simulator. |
 | Diagnostics | Facts about the edition, the machine and the browser that you can copy into a bug report. |
-| About | The licence and the notice that the simulator is not affiliated with HEIDENHAIN. |
+| About | The licence, a link to GitHub and the notice that the simulator is not affiliated with HEIDENHAIN. |
 
 Play has the same choices for language, graphics, motion, environment and sound in the workshop computer, plus Captions and the two characters, see [The workshop computer](#the-workshop-computer).
 
@@ -789,14 +869,19 @@ The shortcuts apply in the machine workspace while no text box has the focus. In
 | ENTER | runs one block; in PRG EDIT it edits the block |
 | `S` | runs one block |
 | `R` | stops and goes to the start |
-| ESC | holds; closes an alarm, a dialog or a panel |
-| `←` `→` | moves back and forth in the run; with SHIFT five times as far |
-| `5` to `9` | speed 1×, 4×, 16×, 50×, MAX (paid; free: 1×) |
+| ESC | holds (NC STOP); when nothing runs it closes an alarm, a dialog or a panel |
+| `←` `→` | moves back and forth in the run (paid plan); with SHIFT five times as far |
+| `5` to `9` | speed 1×, 4×, 16×, 50×, MAX (4× and faster: paid plan) |
 | `+` `-` | feed override up and down in steps of 10 % |
 | `G` | changes the view: 3D, top, front, side |
-| `V` | shows the program as a flowchart |
+| `V` | flow view |
+| `J` | path drawing: on and off |
+| `/` | block skip: on and off |
 | `P` `K` `B` | chips, coolant, smoke |
 | `L` | labels in the 3D view |
+| `O` | tool holder: shown, hidden, outline |
+
+The keys that work while the 3-D view has the focus are under [The 3-D view](#the-3-d-view).
 
 ### Modes and panels
 
@@ -841,12 +926,14 @@ The keys inside a question are under [Guided block entry](#guided-block-entry). 
 
 ### Keyboard only
 
-Everything in the machine workspace can be reached without a mouse.
+Everything in the machine workspace can be reached without a mouse. A screen reader hears the picture in words (program, block, tool, position), the block the arrow keys reach and, in SINGLE-BLOCK, the block that just ran.
 
 - TAB and SHIFT+TAB move the focus between buttons, tabs and fields. Whatever has the focus shows a visible ring.
-- The first TAB on the page gives the link **Skip to the program**, which jumps past the top bar.
+- The first TAB on an untouched page gives the link **Skip to the program**, which jumps past the top bar.
 - ENTER or SPACE presses the button that has the focus. The shortcuts never take those keys from a focused button, nor letters that you type in a field.
 - In a row of tabs (operating modes, the Inspector, Help, Settings) the arrow keys change tab.
+- The 3-D view is a stop of TAB, see [The 3-D view](#the-3-d-view).
+- If single-character keys get in the way, switch them off under Settings, General, **Shortcuts of one character**.
 - A dialog keeps the focus until you close it. ESC closes it and the focus goes back to the button that opened it.
 - On the AI tab the arrow keys pick a model, and the focus goes to **Cancel** when a job starts and to **Load** when it is done.
 
@@ -996,13 +1083,14 @@ Probing cycles: 400, 403, 408–413, 415, 417 and 419 move. The tool-measuring c
 - `M128` and `M114`.
 - Radius compensation in a tilted working plane on the TNC 430 is approximate.
 - The cycle time leaves out dwell, tool changes and acceleration, so it is shorter than on a real machine.
-- The coolant is a picture. `M8` and `M9` switch the spray on and off, but there is no fluid model.
+- The coolant is a picture. `M8` and `M9` switch the spray on and off; there is no fluid model. What you choose under **Coolant at M8** is also used by the cutting check.
 - The workshop in Play is a game. Oil, power, door and tool change only affect whether the program may start and what is in the tool table. The machines `fil15`, `dmc125` and PORTAL 9 are made up.
 
 ### The simulator's own choices
 
 - Where the control's manual does not show the tool path (parts of the SL cycles 21–24, thread milling and probing), the path is the simulator's own choice. The open points are marked "placeholder" in the engine's source (`server/crates/tnc-core/src`).
 - The screen form of a block, with `F MAX` and the decimal comma, has not been compared with a real control.
+- The Q line above the 3-D view and the path drawing are aids of the simulator, not screens of the control.
 - The Swedish and Serbian texts of the interface are the simulator's own and are not the control's official dialog texts.
 - The vice's dimensions are a common standard size, not a measured vice.
 - No real control and no programming station has checked the simulator.
@@ -1016,7 +1104,10 @@ Everything below is in the browser, for the address the page has.
 | What | Where |
 |---|---|
 | Programs, projects and the tool table (the profile) | the browser's database for the page |
-| Language, decimal character, controller, environment, graphics, motion, sound | `tnc.settings.v1` |
+| The settings (language, decimal character, controller, environment, graphics, motion, sound, keys, tool holder, path drawing, vice, block skip, tool change by hand) | `tnc.settings.v1` |
+| Personal code | `tnc.unlock.v1` |
+| Coolant choices | `tnc.coolant.v1` |
+| Jobs | `tnc.jobs.v1` |
 | The picked AI model | `tnc.aigen.model` |
 | Stock material; axis vectors and click to pick | `tnc426.material`, `tnc.viz` |
 | The Inspector's state and the selected machine, per edition | `tnc.edition.business.v1`, `tnc.edition.play.v1` |

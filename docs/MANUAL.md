@@ -150,12 +150,20 @@ När servern svarar får Business en liten menyknapp (☰) i kanten med Program,
 
 ### Skärmen
 
-- **Översta raden** har de fyra driftlägena, knapparna Kör, Paus och Stopp, knappen Program, knappen Nytt program, väljaren 426 | 430, och knapparna för Inspektören, Hjälp och Profil.
-- **Programmet** visas till vänster (på styrsystemet 430 Steel till höger). Det markerade blocket är det som körs eller redigeras. Ovanför listan finns knapparna Verktyg och Spara .H.
+Huvudskärmen har bara det som kör och läser programmet. Allt du ställer in en gång finns i [Inställningar](#inställningar).
+
+- **Översta raden** har de fyra driftlägena, knapparna Kör, Paus och Stopp, knappen Program, knappen Nytt program, knappen med maskinens namn (**TNC 426** eller **TNC 430**, den öppnar Inställningar, Maskin och verktyg), och knapparna för Inspektören, Hjälp och Profil.
+- **Programmet** visas till vänster (på styrsystemet 430 Steel till höger). Det markerade blocket är det som körs eller redigeras. Ovanför listan finns knapparna Verktyg och Spara .H, och två små knappar för banritningen och flödesvyn, se [Banritning och flödesvy](#banritning-och-flödesvy).
 - **Blockraden** under programmet är där du skriver ett block eller svarar på en fråga.
 - **Funktionstangenterna** ligger underst. Varje tangent visar också sin tangent på tangentbordet med liten text.
-- **Testgrafiken** visar ämnet, verktyget och verktygsbanan. Dra för att vrida och rulla för att zooma. Streckad linje är snabbtransport, heldragen är matning. Positionen (X, Y, Z, varvtal, matning och verktyg) står i en ruta ovanpå bilden. Under reglaget finns **Effekter och vy**, se [Effekter och vy](#effekter-och-vy).
-- **Nedersta raden** har kugghjulet för inställningar, körtillståndet och antalet fel från kontrollerna.
+- **Testgrafiken** visar ämnet, verktyget och verktygsbanan, med [Q-raden](#q-parametrar-och-upprepningar) ovanför. Streckad linje är snabbtransport, heldragen är matning. Positionen (X, Y, Z, varvtal, matning och verktyg) står i en ruta ovanpå bilden. Under bilden finns bara tidsreglaget och de fem hastigheterna, se [3D-vyn](#3d-vyn).
+- **Nedersta raden** har kugghjulet för Inställningar, körtillståndet, antalet fel från kontrollerna och läget för Hoppa över block.
+
+### Förklaringar bakom "?"
+
+En inställning eller lista har ett kort namn. Vad det betyder finns bakom den lilla knappen **?** bredvid. Med mus eller tangentbord visas texten medan du pekar på knappen eller när den får fokus; ett klick eller ENTER håller den kvar. På telefon trycker du på knappen. ESC eller ett tryck någon annanstans stänger den. Varningar står kvar på skärmen.
+
+Tangentledtrådar, till exempel ESC på en stängknapp, visas bara där det finns tangentbord eller mus. På en pekskärm stänger du ett fönster med dess X.
 
 ### Driftlägen
 
@@ -172,34 +180,60 @@ Om du trycker Kör i PRG REDIGERA svarar simulatorn `PROGRAMLÄGE — NC-START F
 
 1. Tryck `2` för TEST eller `4` för HELKÖRNING.
 2. Tryck MELLANSLAG eller Kör. Tryck igen för att pausa.
-3. Välj hastighet med `5` till `9`: 1×, 4×, 16×, 50× och MAX (betald plan; gratis kör i 1×, realtid, och du byter verktyg för hand).
-4. Dra i reglaget under grafiken, eller tryck `←` och `→`, för att gå fram och tillbaka i körningen. Går du bakåt byggs ämnet upp igen.
-5. Tryck `R` eller Stopp för att börja om från början.
+3. Välj hastighet med knapparna under bilden eller med `5` till `9`: 1×, 4×, 16×, 50× och MAX. 4× och snabbare hör till betald plan; gratisplanen kör i 1×, realtid.
+4. I betald plan kan du dra i reglaget under bilden, eller trycka `←` och `→`, för att gå fram och tillbaka i körningen. Går du bakåt byggs ämnet upp igen.
+5. Tryck `R`, Stopp eller funktionstangenten ÅTERSTÄLL för att gå till början.
 
-Fel visas med sitt block. Öppna Inspektören med `F` för att se körtid, matningsväg, snabbväg, lägsta Z och bortfräst volym, och listan över kontroller.
+Verktyget byts av sig självt, i båda planerna. Vill du öva på bytet, se [Verktygsbyte för hand](#verktygsbyte-för-hand).
+
+**Återställning** fungerar från vilket läge som helst: tiden går till 0, ämnet är helt igen, verktyget och positionsvisningen står vid starten, larmen är borta och block 0 är markerat.
+
+**ENKELBLOCK.** Varje NC-START (MELLANSLAG) kör exakt det markerade blocket, också i upprepningar, hopp och underprogram, och efter ett krasch-stopp. Sedan markeras nästa block. Väljer du ENKELBLOCK medan ett program går stannar körningen i slutet av det aktuella blocket.
+
+**Hoppa över block.** Funktionstangenten HOPPA ÖVER BLOCK eller `/`, i TEST, ENKELBLOCK och HELKÖRNING, hoppar över block märkta med `/`. De är överstrukna i listan, och läget visas i nedersta raden och i bilden. Valet sparas. I PRG REDIGERA svarar simulatorn `PROGRAMLÄGE — HOPPA ÖVER BLOCK FUNGERAR I 2 TEST, 3 ENKELBLOCK, 4 HELKÖRNING`.
+
+### Q-parametrar och upprepningar
+
+I TEST, ENKELBLOCK och HELKÖRNING visar en rad ovanför 3D-vyn varje Q-parameter som programmet använder, med värdet där körningen står. Verktygets egna kommer först: radien `Q108`, axeln `Q109` och längden `Q114`. `--` betyder att inget har tilldelats ännu i den här körningen. Det som det aktuella blocket tilldelade är markerat. Får inte allt plats går raden att rulla. Raden är simulatorns eget hjälpmedel; styrsystemet visar en Q-parameter i taget.
+
+I listan räknar `CALL LBL n REP x/y` ner medan det körs: talet efter snedstrecket är antalet upprepningar som är kvar. Återställning tar tillbaka den programmerade texten.
+
+### Inspektören
+
+Fel visas med sitt block. Öppna Inspektören med `F`. Den är stängd tills du gör det. Den har tre flikar:
+
+- **Diagnostik**: körningens mätvärden (tid, matningsväg, snabbväg, lägsta Z, bortfräst volym med mera), **Skärkrafter** (belastningsstaplarna; siffrorna och zonkartan ingår i betald plan), listan **Kontroller** och, hopfälld sist, **Jämför två körningar**.
+- **Referens**: Cykler, Verktyg och Maskin. Handboken och tangenterna finns i Hjälp; två knappar här öppnar dem.
+- **Mina program** (med profilens namn om du har gett ett): dina program och projekt.
 
 ![Inspektören med mätvärden, kontroller och jämförelse](shots/business-inspector.png)
 
-För att jämföra två versioner av ett program: kör färdigt, välj **Spara körning som referens A** i Inspektören, ändra programmet och kör igen. Tabellen Jämförelse visar skillnaden i cykeltid, matningsväg, snabbväg, antal rörelser, lägsta Z och bortfräst volym.
+För att jämföra två versioner av ett program: kör färdigt, öppna **Jämför två körningar** och tryck **Behåll körningen som körning A**, ändra programmet och kör igen. Tabellen visar skillnaden i cykeltid, matningsväg, snabbväg, antal rörelser, lägsta Z och bortfräst volym. **Öppna programmet från körning A** tar tillbaka den första versionen.
 
-### Effekter och vy
+### 3D-vyn
 
-Under reglaget i testgrafiken finns raden **Effekter och vy**. Tryck på den för att fälla ut knapparna. Ingen av dem ändrar hur programmet körs, utom Skruvstycke, som också slår av och på kontrollen mot skruvstycket.
+Dra för att vrida vyn och rulla för att zooma. På en smal skärm finns två knappar över vyn som zoomar, så att du slipper nypa.
 
-![Effekter och vy utfälld under testgrafiken, med materialväljaren underst](shots/business-effects.png)
+Med tangentbord är vyn ett TAB-stopp. Medan den har fokus:
 
-| Knapp | Tangent | Vad den gör |
-|---|---|---|
-| Flödesvy | `V` | visar programmet som flödesschema i stället för som lista |
-| Spån | `P` | spån och gnistor vid verktyget |
-| Kylvätska | `K` | kylvätskestrålen, som syns när programmet har slagit på `M8` |
-| Rök | `B` | rök och eld vid en krasch; avstängt från början |
-| Etiketter | `L` | etiketterna för verktyg, hållare och ämne |
-| Skruvstycke | | ritar skruvstycket och kontrollerar verktyget mot det |
-| Axelvektorer | | linjer i X, Y och Z från programmets nollpunkt till verktygsspetsen, med värden; på TNC 430 också A och B |
-| Klicka för punkt | | ett klick i bilden (inte ett drag) sätter en grön markering och visar punktens koordinater; ESC tar bort den |
+| Tangent | Vad den gör |
+|---|---|
+| piltangenterna | vrider och lutar vyn |
+| SKIFT + piltangenterna | flyttar bilden |
+| `+` `-`, PAGE UP, PAGE DOWN | zoomar |
+| HOME | passar in bilden |
 
-**Materialväljaren** längst till höger i raden byter ämnets material: Aluminium 6061, Titanium Ti-6Al-4V, Mild steel, Stainless 304, Brass och Cast iron, och fyra utseenden (Turbine, Aerospace, Ground finish och Cast). Materialet ändrar hur ämnet, spånen och gnistorna ser ut. Det ändrar inte matning, varvtal eller någon kontroll. Valet sparas i webbläsaren.
+Efter ett klick på vyn betyder tangenterna det vanliga. `G` växlar mellan 3D, uppifrån, framifrån och från sidan.
+
+Vad bilden visar ställer du in under Inställningar, **Vy och effekter**, se [Inställningar](#inställningar).
+
+![Testgrafiken med sina reglage och materialväljaren](shots/business-effects.png)
+
+### Banritning och flödesvy
+
+**Banritningen** är en liten ritning av vad det aktuella blocket gör, sett uppifrån, ovanför listan, med blocket, dess längd och tid. För ett block som inte rör något visar den hela programmets bana. Tryck `J` eller knappen ovanför listan, vid "Program", för att visa eller dölja den. Den visas från början där skärmen är minst 700 bildpunkter hög; Inställningar, Vy och effekter, **Banritning** har Auto, Synlig och Dold.
+
+**Flödesvyn** visar programmet som flödesschema i stället för som lista. Tryck `V` eller knappen bredvid.
 
 ### Guidad inmatning av block
 
@@ -272,17 +306,34 @@ Ställ markören på blocket och tryck `E`.
 
 ### Redigera som råtext
 
-Tryck TAB när inget reglage eller knapp har fokus. Då visas hela programmet som en textruta där du kan skriva, klistra in och flytta rader fritt. Tryck TAB igen för att gå tillbaka; programmet kontrolleras då på nytt. Om en knapp har fokus flyttar TAB i stället fokus till nästa knapp, som i andra program.
+Tryck TAB när inget reglage eller knapp har fokus, eller använd funktionstangenten för råtext i PRG REDIGERA. Då visas hela programmet som en textruta där du kan skriva, klistra in och flytta rader fritt. Tryck TAB igen för att gå tillbaka; programmet kontrolleras då på nytt. Om en knapp har fokus flyttar TAB i stället fokus till nästa knapp, som i andra program. På en sida du inte har rört går första TAB till länken **Till programmet**.
 
 ### Hjälp och lektioner
 
-Tryck `H`. Lådan har fem flikar: Lektioner (varje lektion laddar sitt eget program och kör maskinen åt dig), Krascha (kända sätt att köra sönder en maskin, här utan risk), Handbok, Kortkommandon och AI-inställning. Dina egna program rörs inte av lektionerna.
+Tryck `H`. Lådan har sex flikar:
+
+| Flik | Vad som finns där |
+|---|---|
+| Lektioner | varje lektion laddar sitt eget program och kör maskinen åt dig |
+| Krascha | kända sätt att köra sönder en maskin, här utan risk |
+| Jobb | en order vid en maskin: hitta felen i programmet, kör det och få räkningen. Gratisplanen har jobb 1 och 2, betald plan alla 20 |
+| Handbok | simulatorns korta handbok |
+| Kortkommandon | listan över tangenter |
+| AI-inställning | vad AI kräver och en knapp till Nytt program, AI |
+
+Dina egna program rörs inte av lektionerna. **Visa introduktionen igen** finns längst ner i lådan.
 
 ![Hjälplådan med fliken Kortkommandon](shots/business-help-shortcuts.png)
 
 ### På telefon
 
-På en skärm smalare än 900 bildpunkter delas maskinvyn i tre arbetsytor: Program, Grafik och Status. Byt med flikarna eller genom att svepa i sidled. Funktionstangenterna ligger kvar längst ner, åtta åt gången. Nytt program, maskinväljaren, Hjälp, Profil och inställningarna finns under Meny.
+På en skärm smalare än 900 bildpunkter delas maskinvyn i tre arbetsytor: Program, Grafik och Status. Byt med flikarna eller genom att svepa i sidled. Status är Inspektören.
+
+- Överst står programnamnet och körtillståndet, antalet fel eller varningar (det öppnar kontrollerna), Kör, Paus, Stopp och **Meny**, och under dem de fyra driftlägena.
+- Knapparna Program, Verktyg, Spara .H, banritning och flödesvy sitter ovanför listan.
+- Zoomknapparna sitter på 3D-vyn.
+- Funktionstangenterna ligger kvar längst ner, upp till åtta åt gången; ◀ ▶ byter rad.
+- **Meny** är ett blad uppifrån med Nytt program, maskinen, Hjälp, Profil, kugghjulet (Inställningar) och länkar till varje grupp i Inställningar. I Play finns också **Till verkstaden**. Sidan under tonas ner; ett tryck där, ESC eller X stänger bladet.
 
 ![Maskinvyn på en telefon, arbetsytan Grafik](shots/business-phone.png)
 
@@ -361,7 +412,7 @@ NAMEPLATE.H sparad som v2.
 NAMEPLATE.H är oförändrad (v2).
 ```
 
-Sidan Program på servern visar alla program med versioner. Där kan du öppna en äldre version, återställa den och dela ett program med en länk.
+Sidan Program på servern visar alla program med versioner. Ett program har flikarna Kontroll, Versioner, Dela och Uppgifter: under **Versioner** öppnar och återställer du en äldre version, under **Dela** skapar du en länk. Sidorna du är inloggad på följer språket som valts i simulatorns inställningar; meddelanden från servern och tolken är på engelska. **Logga ut** finns på sidan Konto.
 
 ## AI-program och AI-nyckeln
 
@@ -491,14 +542,15 @@ Tryck `T` eller knappen Verktyg. Verktygstabellen motsvarar `TOOL.T` på styrsys
 
 Ett program väljer verktyg med `TOOL CALL`, till exempel `TOOL CALL 4 Z S2000`. I PRG REDIGERA öppnar `W` dialogen för `TOOL CALL`. Bilden visar verktyget i sin hållare, med etiketter för verktyg, hållare och ämne; etiketterna slås av och på med `L`.
 
-Skruvstycket är på från början och kan slås av under **Effekter och vy**. Simulatorn larmar om verktyget eller hållaren går in i skruvstycket.
+Verktygshållaren **ritas inte** om du inte ber om det, så att skäret syns. Under Inställningar, Vy och effekter, **Verktygshållare** väljer du **Dold** (förvalt), **Synlig** eller **Kontur** (en lugn trådritning); tangenten `O` växlar mellan de tre. Bara bilden ändras: kollisionskontrollen räknar med hållaren vid varje val, så en hållare som skulle träffa detaljen eller skruvstycket stoppar fortfarande maskinen.
 
-Direkt under 3D-vyn, alltid synliga, finns två val:
+Skruvstycket ställs in under Inställningar, Maskin och verktyg, **Skruvstycke**: **Auto** (förvalt; ritas och kontrolleras, om banan inte går genom backarna), **På** (alltid) eller **Av** (detaljen ligger på en fixturplatta). Simulatorn larmar om verktyget eller hållaren går in i skruvstycket.
 
-- **Verktygshållare**: **Synlig**, **Dold** eller **Kontur** (en tunn kontur). Valet gäller hela tiden, när programmet körs, står still, körs block för block eller i TEST RUN. Tangenten `O` växlar mellan de tre, och samma val finns under kugghjulet, på fliken Utseende. Bara bilden ändras: kollisionskontrollen räknar fortfarande med hållaren, så en hållare som skulle träffa detaljen eller skruvstycket stoppar fortfarande maskinen.
-- **Bakgrund**: **Cold Steel**, **Workshop Night** eller **Svart**, samma som miljön nedan.
+På telefon visar verktygstabellen T, NAMN, L, R och markeringarna utan att du behöver rulla i sidled.
 
-Båda valen sparas i den här webbläsaren. Med tangentbordet: Tab till gruppen, piltangenterna flyttar och väljer, valet läses upp.
+### Verktygsbyte för hand
+
+Verktygsväxlaren gör varje verktygsbyte och körningen fortsätter. Vill du öva på bytet slår du på **Verktygsbyte för hand** under Inställningar, Maskin och verktyg. Då stannar körningen vid varje verktygsbyte och du gör det själv: öppna luckan, lås maskinen, ta nyckeln, byt verktyg, spänn och stäng luckan. **Låt verktygsväxlaren göra det** avslutar övningen för det bytet. TEST stannar aldrig, och Play har sitt eget verktygsbyte i verkstaden.
 
 Med servern har varje maskin också en verktygstabell på sidan Verktygstabeller. I Play skriver ett verktygsbyte in det nya verktyget i tabellen, se [Byta verktyg](#byta-verktyg).
 
@@ -634,7 +686,7 @@ Varje maskin har en oljemätare som går från 100 % till 0 %.
 
 ### Mäta detaljen
 
-Ta upp **skjutmåttet** och välj **Mät detaljen** vid en maskin med stängd lucka. Styrningen öppnas med simulatorns kamera på detaljen och med Inspektören öppen på panelen **Jämförelse**. Där står körningens mått (cykeltid, matningsväg, snabbväg, rörelser, lägsta Z och bortfräst volym), och med **Spara körning som referens A** jämför du två körningar, se [Köra ett program](#köra-ett-program).
+Ta upp **skjutmåttet** och välj **Mät detaljen** vid en maskin med stängd lucka. Styrningen öppnas med simulatorns kamera på detaljen och med Inspektören öppen vid **Jämför två körningar**. Där står körningens mått (cykeltid, matningsväg, snabbväg, rörelser, lägsta Z och bortfräst volym), och med **Behåll körningen som körning A** jämför du två körningar, se [Köra ett program](#köra-ett-program).
 
 ![Mät detaljen: styrningen på fil15 med kameran på detaljen och Inspektören öppen](shots/play-measure.png)
 
@@ -716,13 +768,13 @@ De två utseendena är egna ritningar och inga kopior av de riktiga styrsystemen
 | **Workshop Night** | mörk verkstad med varmare ljus |
 | **Svart** | nästan svart 3D-vy med ett svagt marinblått rutnät och en mörk programskärm med ljus text, utseendet i filmen på startsidan |
 
-Miljön gäller 3D-scenen och ramen runt den; **Svart** gör också programskärmen mörk. I Play gäller samma val också verkstaden. Du kan också byta den direkt under 3D-vyn, under **Bakgrund** (se nedan).
+Miljön gäller 3D-scenen och ramen runt den; **Svart** gör också programskärmen mörk. I Play gäller samma val också verkstaden.
 
 ![TNC 430 med styrsystemet 430 Steel i miljön Workshop Night](shots/business-430-workshop-night.png)
 
 ## Inställningar
 
-Öppna inställningarna med kugghjulet nere till vänster eller med tangenten `,`. På telefon ligger de under Meny. Inställningarna sparas i webbläsaren och gäller direkt. De delas mellan simulatorfilen, Business och Play när de ligger på samma adress. Saknas de, eller är ett värde trasigt, används det förvalda värdet.
+Öppna inställningarna med kugghjulet nere till vänster eller med tangenten `,`. På telefon ligger de under Meny. Varje inställning finns på ett ställe, här, i sex grupper: Allmänt, Utseende, Vy och effekter, Maskin och verktyg, Avancerat och Om. Inställningarna sparas i webbläsaren och gäller direkt. De delas mellan simulatorfilen, Business och Play när de ligger på samma adress. Saknas de, eller är ett värde trasigt, används det förvalda värdet.
 
 ### Språk
 
@@ -748,10 +800,12 @@ Valet sparas i webbläsaren och delas mellan simulatorfilen, Business och Play n
 |---|---|---|
 | Språk | Svenska | Svenska, English eller Srpski, se [Språk](#språk). |
 | Decimaltecken (MP 7280) | Följ språk | Följ språk, Komma eller Punkt. Gäller bara skärmen: inmatning tar både komma och punkt, och det sparade programmet behåller alltid punkten. Se [Polära block](#polära-block-lp-med-pr-och-pa). |
-| Rörelse | System | System följer datorns inställning för minskad rörelse. Reducerad tar bort kameraskakning och animerade övergångar. |
+| Rörelse | System | System följer datorns inställning för minskad rörelse. Reducerad tar bort kameraskakning och animerade övergångar; kylvätskan är av från början och inget glider längs banan. |
 | Ljud | På | Ljudsignaler vid krasch och varning. |
-| Kortkommandotips | På | Visar tangenten på funktionstangenter, knappar och i tips. |
+| Kortkommandotips | På | Visar tangenten på funktionstangenter, knappar och i tips. Bara där det finns tangentbord. |
+| Kortkommandon med ett tecken | På | Av: bokstäver, siffror och tecken gör inget som tangenter, och TAB flyttar bara fokus. ENTER, ESC, MELLANSLAG, pilarna, F1 till F4 och CTRL-kommandon finns kvar. För röststyrning eller en ostadig hand. |
 | Profil | | Öppnar profilen: namn, program, verktygstabell, export och import. |
+| Plan | | Visar Gratis eller Hela simulatorn. **Jag har en kod** tar en personlig kod som ger hela simulatorn i den här webbläsaren; **Stäng av** glömmer den. |
 
 ### Utseende
 
@@ -761,17 +815,43 @@ Valet sparas i webbläsaren och delas mellan simulatorfilen, Business och Play n
 | Miljö | Cold Steel | Se [Utseende](#utseende). |
 | Grafik | Hög | Låg, Medel eller Hög. Lägre går fortare på svaga grafikkort. |
 
-### Hjälp, Avancerat och Om
+### Vy och effekter
+
+Inget av det här ändrar hur ett program körs.
+
+| Inställning | Tangent | Förvalt | Betyder |
+|---|---|---|---|
+| Verktygshållare | `O` | Dold | Dold, Synlig eller Kontur, se [Verktyg och verktygstabellen](#verktyg-och-verktygstabellen). |
+| Banritning | `J` | Auto | Auto, Synlig eller Dold, se [Banritning och flödesvy](#banritning-och-flödesvy). |
+| Etiketter | `L` | På | Namnger verktyget, hållaren, svänghuvudet och ämnet. |
+| Axelvektorer | | På | X-, Y- och Z-värdena vid verktyget, vart och ett på en linje längs sin axel; på TNC 430 också A och B. |
+| Klicka för punkt | | På | Ett klick eller tryck på detaljen visar var punkten ligger; ESC tar bort markeringen. |
+| Spån och gnistor | `P` | På (av vid reducerad rörelse) | Från skäret. På en liten skärm ritas bara några få. |
+| Kylvätska | `K` | På (av vid reducerad rörelse) | Kylvätskan medan `M8` är på. |
+| Rök och eld | `B` | Av | Rök och lågor vid fräsen medan den skär. Bara för syns skull. |
+
+### Maskin och verktyg
+
+| Inställning | Förvalt | Betyder |
+|---|---|---|
+| Maskin | TNC 426 | TNC 426 (tre axlar) eller TNC 430 (svänghuvud A och B). Var och en har egna program och egen verktygstabell. |
+| Skruvstycke | Auto | Auto, På eller Av, se [Verktyg och verktygstabellen](#verktyg-och-verktygstabellen). |
+| Verktygsbyte för hand | Av | Se [Verktygsbyte för hand](#verktygsbyte-för-hand). |
+| Verktygstabell | | Öppnar verktygstabellen. |
+| Ämnesmaterial | Aluminium 6061 | Aluminium 6061, Titanium Ti-6Al-4V, Mild steel, Stainless 304, Brass, Cast iron och fyra utseenden. Det styr färgen, spånen och skärkrafterna, inte matning eller varvtal. Gratisplanen har aluminium och mild steel. |
+| Kylning vid M8 | Flödning | Vad som kommer ut vid `M8`: Flödning (vätska över skäret), Genom verktyget, Oljedimma, Luft eller Torrt. Skärkontrollen använder det. |
+| Skär | Auto (från skäret) | Auto, Grov eller Fin; rätt kylning beror på det. |
+| Tunna väggar | Av | Detaljen har väggar som värme kan böja, så kylregeln kräver vätska. |
+| Din maskin- och verktygsdata | tomt | Spindelns effekt och moment, verktygets brottlast och verktygstillverkarens vc och fz. Används för skärkrafterna och sparas i den här webbläsaren. |
+
+### Avancerat och Om
 
 | Inställning | Betyder |
 |---|---|
-| Hjälp och lektioner | Öppnar hjälplådan. |
-| Kortkommandon | Visar alla tangenter. |
-| Introduktion | Visar introduktionsrutan igen: språk, styrsystem, rörelse och grafik, första program. |
+| Utvecklarlogg | Funktionslogg och versionshistorik, nyast först, för den som utvecklar simulatorn. |
 | Återställ hjälp | Visar introduktionen igen och nollställer vilka lektioner som är klara. |
-| Utvecklarlogg | Funktionslogg och versionshistorik, för den som utvecklar simulatorn. |
 | Diagnostik | Uppgifter om utgåva, maskin och webbläsare som du kan kopiera in i en felrapport. |
-| Om | Licens och meddelandet om att simulatorn inte är knuten till HEIDENHAIN. |
+| Om | Licens, en länk till GitHub och meddelandet om att simulatorn inte är knuten till HEIDENHAIN. |
 
 Play har samma val för språk, grafik, rörelse, miljö och ljud i verkstadsdatorn, och dessutom Textning och de två figurerna, se [Verkstadsdatorn](#verkstadsdatorn).
 
@@ -787,14 +867,19 @@ Kortkommandona gäller i maskinvyn när ingen textruta har fokus. I Play gäller
 | ENTER | kör ett block; i PRG REDIGERA redigerar den blocket |
 | `S` | kör ett block |
 | `R` | stoppar och går till början |
-| ESC | pausar; stänger ett larm, en dialog eller en panel |
-| `←` `→` | går bakåt och framåt i körningen; med SKIFT fem gånger så långt |
-| `5` till `9` | hastighet 1×, 4×, 16×, 50×, MAX (betald; gratis: 1×) |
+| ESC | pausar (NC-STOPP); när inget körs stänger den ett larm, en dialog eller en panel |
+| `←` `→` | går bakåt och framåt i körningen (betald plan); med SKIFT fem gånger så långt |
+| `5` till `9` | hastighet 1×, 4×, 16×, 50×, MAX (4× och snabbare: betald plan) |
 | `+` `-` | matningsoverride upp och ner i steg om 10 % |
 | `G` | byter vy: 3D, uppifrån, framifrån, från sidan |
-| `V` | visar programmet som flödesschema |
+| `V` | flödesvy |
+| `J` | banritning: av och på |
+| `/` | hoppa över block: av och på |
 | `P` `K` `B` | spån, kylvätska, rök |
 | `L` | etiketter i 3D-vyn |
+| `O` | verktygshållare: synlig, dold, kontur |
+
+Tangenterna som gäller när 3D-vyn har fokus står under [3D-vyn](#3d-vyn).
 
 ### Lägen och paneler
 
@@ -839,12 +924,14 @@ Tangenterna i en fråga står under [Guidad inmatning av block](#guidad-inmatnin
 
 ### Bara tangentbord
 
-Allt i maskinvyn går att nå utan mus.
+Allt i maskinvyn går att nå utan mus. En skärmläsare får bilden i ord (program, block, verktyg, position), blocket som piltangenterna når och, i ENKELBLOCK, blocket som just körts.
 
 - TAB och SKIFT+TAB flyttar fokus mellan knappar, flikar och fält. Det som har fokus har en synlig ram.
-- Första TAB på sidan ger länken **Till programmet**, som hoppar över översta raden.
+- Första TAB på en orörd sida ger länken **Till programmet**, som hoppar över översta raden.
 - ENTER eller MELLANSLAG trycker på knappen som har fokus. Kortkommandona tar aldrig de tangenterna från en knapp med fokus, och inte heller bokstäver som du skriver i ett fält.
 - I en rad med flikar (driftlägen, Inspektören, Hjälp, Inställningar) byter piltangenterna flik.
+- 3D-vyn är ett TAB-stopp, se [3D-vyn](#3d-vyn).
+- Är tangenter med ett tecken i vägen stänger du av dem under Inställningar, Allmänt, **Kortkommandon med ett tecken**.
 - En dialog håller kvar fokus tills du stänger den. ESC stänger den och fokus går tillbaka till knappen som öppnade den.
 - På fliken AI väljer piltangenterna modell, och fokus går till **Avbryt** när ett jobb startar och till **Ladda** när det är klart.
 
@@ -994,7 +1081,7 @@ Mätcykler: 400, 403, 408–413, 415, 417 och 419 rör sig. Verktygsmätcyklerna
 - `M128` och `M114`.
 - Radiekompensering i ett lutat bearbetningsplan på TNC 430 är ungefärlig.
 - Cykeltiden räknar inte med väntetider, verktygsbyten eller acceleration, så den blir kortare än på en riktig maskin.
-- Kylvätskan är en bild. `M8` och `M9` slår av och på sprutet, men det finns ingen vätskemodell.
+- Kylvätskan är en bild. `M8` och `M9` slår av och på sprutet; det finns ingen vätskemodell. Det du väljer under **Kylning vid M8** används också av skärkontrollen.
 - Verkstaden i Play är ett spel. Olja, ström, lucka och verktygsbyte påverkar bara om programmet får starta och vad som står i verktygstabellen. Maskinerna `fil15`, `dmc125` och PORTAL 9 är påhittade.
 
 ### Simulatorns egna val
@@ -1002,6 +1089,7 @@ Mätcykler: 400, 403, 408–413, 415, 417 och 419 rör sig. Verktygsmätcyklerna
 - Där styrsystemets handbok inte visar verktygsbanan (delar av SL-cyklerna 21–24, gängfräsning och mätning) är banan simulatorns eget val. De öppna punkterna är märkta "placeholder" i motorns källkod (`server/crates/tnc-core/src`).
 - Skärmformen för ett block, med `F MAX` och decimalkomma, är inte jämförd med ett riktigt styrsystem.
 - De svenska och serbiska texterna i gränssnittet är simulatorns egna och är inte styrsystemets officiella svenska dialogtexter.
+- Q-raden ovanför 3D-vyn och banritningen är simulatorns hjälpmedel, inte bilder från styrsystemet.
 - Skruvstyckets mått är ett vanligt standardmått, inte ett uppmätt skruvstycke.
 - Inget riktigt styrsystem och ingen programmeringsstation har kontrollerat simulatorn.
 
@@ -1014,7 +1102,10 @@ Allt nedan ligger i webbläsaren, för den adress sidan har.
 | Vad | Var |
 |---|---|
 | Program, projekt och verktygstabell (profilen) | webbläsarens databas för sidan |
-| Språk, decimaltecken, styrsystem, miljö, grafik, rörelse, ljud | `tnc.settings.v1` |
+| Inställningarna (språk, decimaltecken, styrsystem, miljö, grafik, rörelse, ljud, tangenter, verktygshållare, banritning, skruvstycke, hoppa över block, verktygsbyte för hand) | `tnc.settings.v1` |
+| Personlig kod | `tnc.unlock.v1` |
+| Kylvätskevalen | `tnc.coolant.v1` |
+| Jobb | `tnc.jobs.v1` |
 | Vald AI-modell | `tnc.aigen.model` |
 | Ämnesmaterial; axelvektorer och klicka för punkt | `tnc426.material`, `tnc.viz` |
 | Inspektörens läge och vald maskin, per utgåva | `tnc.edition.business.v1`, `tnc.edition.play.v1` |
