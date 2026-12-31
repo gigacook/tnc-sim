@@ -1492,7 +1492,7 @@ function lessonDone(kind,idx,L){ const o=lessonsDone(); o[lessonKey(kind,idx,L)]
 let openModalEl=null;
 let modalReturn=null, lastReturn=null;
 function openModal(id){ const ev=window.event, by=ev?.type==='click'&&ev.target.closest?.('button');   // Safari gives a clicked button no focus: the event names the opener
-  const inside=by&&by.closest('.modal'), back=openModalEl||inside?modalReturn||lastReturn:by||document.activeElement; closeModal(true);   // from one dialog into the next: the way back stays the first one's closeDrawer(true); tipHide(); TNC_PARTS.close();
+  const inside=by&&by.closest('.modal'), back=openModalEl||inside?modalReturn||lastReturn:by||document.activeElement; closeModal(true); closeDrawer(true); tipHide(); TNC_PARTS.close();   // from one dialog into the next: the way back stays the first one's
   const m=$(id); m.hidden=false; openModalEl=m; modalReturn=back; S.running=false; setInert(true);
   const f=m.querySelector('[data-close]'); f&&f.focus(); }
 function closeModal(keep){ if(!openModalEl) return; openModalEl.hidden=true; openModalEl=null; setInert(false);
