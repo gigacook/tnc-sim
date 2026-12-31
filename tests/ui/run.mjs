@@ -593,6 +593,8 @@ async function serverChecks(browser, tag) {
     // every soft-key row of the simulator inside /work is fully on screen (page viewport and iframe)
     let sf = null;   // the iframe starts at about:blank: wait until it is on the simulator page
     for (let i = 0; i < 150 && !sf; i++) { sf = p2.frames().find((f) => /\/sim\//.test(f.url())) || null; if (!sf) await p2.waitForTimeout(100); }
+    // the first visit shows the setup in place of the soft keys: skipped, as an operator does
+    if (sf) { await sf.waitForSelector('#setup:not([hidden])', { timeout: 5000 }).catch(() => {}); await sf.evaluate(() => { if (!document.getElementById('setup').hidden) document.getElementById('setup-skip').click(); }); }
     if (sf) await sf.waitForFunction(() => [...document.querySelectorAll('.sk:not([hidden])')].some((e) => e.offsetParent !== null), null, { timeout: 15000 }).catch(() => {});
     // retake the shot now that the simulator has loaded (the loop above shoots 400 ms after navigation)
     await p2.screenshot({ path: join(SHOTS, `${tag}-web-360_work.png`) });
