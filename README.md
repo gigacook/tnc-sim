@@ -2,7 +2,7 @@
 
 **Svenska** · [English](#english) · Srpski: priručnik je u [docs/MANUAL.sr.md](docs/MANUAL.sr.md)
 
-**Kör ditt Klartext-program i webbläsaren och se varje snitt innan maskinen gör det.**
+**Kör Klartext-program i webbläsaren och se varje snitt.**
 En simulator för HEIDENHAIN TNC 426 och TNC 430, för CNC-programmerare och elever som vill öva utan maskin.
 
 **[Öppna simulatorn](https://gigacook.github.io/tnc-sim/sim/)** · [Gå in i verkstaden](https://gigacook.github.io/tnc-sim/shop/) · [Nytt i senaste versionen](https://gigacook.github.io/tnc-sim/news/)
@@ -20,7 +20,7 @@ En simulator för HEIDENHAIN TNC 426 och TNC 430, för CNC-programmerare och ele
 | **Visar vägen** | Snabbmatning streckad, matning heldragen, blocket du står på ritat för sig. Q-parametrar och `REP` räknas på skärmen medan programmet går. |
 | **För alla** | Svenska, engelska och serbiska. Mus, pekskärm eller bara tangentbord; tillgänglighetstesten hittar inga fel i simulatorn. |
 
-Siffrorna är uppmätta på en PC med RTX 3080 den 30 och 31 december 2026. De 22 övriga programmen ger felmeddelanden.
+Siffrorna är uppmätta på en PC med RTX 3080 den 30 och 31 december 2026. Att ett program körs utan fel betyder att varje block förstås, inte att varje rörelse är jämförd med en riktig styrning.
 
 ## Skicka in ditt program eller din maskin
 
@@ -44,16 +44,9 @@ Båda utgåvorna kör samma program på samma sätt. Play lägger bara till verk
 
 Utan installation: öppna filen `index.html` i en webbläsare. Den fungerar utan internet och utan server.
 
-Windows-appen: hämta `tnc-sim_<version>_x64-setup.exe` från [senaste utgåvan](https://github.com/gigacook/tnc-sim/releases/latest) och kör den.
-Första sidan frågar vilken utgåva du vill ha:
-**Full** (programbiblioteket med versioner, verktyg, delning och AI), **Business** eller **Play**.
-Bara den valda installeras; kör installationen igen för att byta.
-Installationsfilen är inte signerad, så Windows SmartScreen varnar.
-Samma sak med winget, när paketet är godkänt där (winget installerar Full):
-
-```sh
-winget install gigacook.TNC426Simulator
-```
+Windows-appen är byggd och testad men inte publicerad än. Den bygger du själv så länge: `npx tauri build` i `desktop/`.
+Installationsprogrammets första sida frågar vilken utgåva du vill ha: **Full** (programbiblioteket med versioner, verktyg, delning och AI), **Business** eller **Play**.
+Filen är inte signerad, så Windows SmartScreen varnar.
 
 Med utgåvorna från källkoden (kräver Node.js):
 
@@ -105,7 +98,7 @@ Koden har MIT-licens, se [LICENSE](LICENSE). Varumärke, design, texter (handbö
 
 ## English
 
-**Run your Klartext program in the browser and see every cut before the machine makes it.**
+**Run Klartext programs in the browser and see every cut.**
 A simulator for the HEIDENHAIN TNC 426 and TNC 430, for CNC programmers and students who want to practise without a machine.
 
 **[Open the simulator](https://gigacook.github.io/tnc-sim/sim/)** · [Walk into the workshop](https://gigacook.github.io/tnc-sim/shop/) · [What is new](https://gigacook.github.io/tnc-sim/en/news/)
@@ -121,7 +114,7 @@ A simulator for the HEIDENHAIN TNC 426 and TNC 430, for CNC programmers and stud
 | **Shows the path** | Rapid dashed, feed solid, the block you stand on drawn on its own. Q parameters and `REP` count on screen while the program runs. |
 | **For everyone** | Swedish, English and Serbian. Mouse, touch or keyboard alone; the accessibility tests find no faults in the simulator. |
 
-The figures were measured on a PC with an RTX 3080 on 30 and 31 December 2026. The other 22 programs give error messages.
+The figures were measured on a PC with an RTX 3080 on 30 and 31 December 2026. That a program runs without errors means that every block is understood, not that every move has been compared with a real control.
 
 ### Send in your program or your machine
 
@@ -143,16 +136,9 @@ The screenshots above show the Swedish interface; the language is changed in the
 
 No install: open the file `index.html` in a browser. It works without internet and without a server.
 
-The Windows app: download `tnc-sim_<version>_x64-setup.exe` from the [latest release](https://github.com/gigacook/tnc-sim/releases/latest) and run it.
-Its first page asks which edition you want:
-**Full** (the program library with versions, tools, sharing and AI), **Business** or **Play**.
-Only the chosen one is installed; run the installer again to change.
-The installer is unsigned, so Windows SmartScreen warns.
-The same with winget, once the package is accepted there (winget installs Full):
-
-```sh
-winget install gigacook.TNC426Simulator
-```
+The Windows app is built and tested but not published yet. Until then you build it yourself: `npx tauri build` in `desktop/`.
+The first page of the installer asks which edition you want: **Full** (the program library with versions, tools, sharing and AI), **Business** or **Play**.
+The file is unsigned, so Windows SmartScreen warns.
 
 The edition page plays a machine sound, uses a machine font and blinks.
 The tick box on the page turns that off, so does `setup.exe /FX=off`;

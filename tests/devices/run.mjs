@@ -26,7 +26,8 @@ let browser = null;
 if (where === 'ios') {
   const list = JSON.parse(run('xcrun', 'simctl', 'list', 'devices', 'available', '-j')).devices;
   const d = Object.entries(list).filter(([k]) => /iOS/.test(k)).sort(([a], [b]) => b.localeCompare(a, 'en', { numeric: true })).flatMap(([k, v]) => v.map((x) => ({ ...x, os: k.split('.').pop() }))).find((x) => /^iPhone/.test(x.name));
-  console.log(`${d.name}, ${d.os}`); soft('xcrun', 'simctl', 'boot', d.udid); run('xcrun', 'simctl', 'bootstatus', d.udid, '-b'); run('xcrun', 'simctl', 'openurl', d.udid, url);
+  console.log(`${d.name}, ${d.os}`); soft('xcrun', 'simctl', 'boot', d.udid); run('xcrun', 'simctl', 'bootstatus', d.udid, '-b'); // a simulator that has just started answers late: ask until it takes the address
+  for (let i = 0; i < 8; i++) { const r = soft('xcrun', 'simctl', 'openurl', d.udid, url); if (r.status === 0) break; console.log('  not awake yet, try ' + (i + 2)); await new Promise((w) => setTimeout(w, 10000)); }
 } else if (where === 'android') {
   console.log(run('adb', 'shell', 'getprop', 'ro.build.version.release'), run('adb', 'shell', 'dumpsys package com.android.chrome | grep versionName | head -1'));
   run('adb', 'reverse', `tcp:${port}`, `tcp:${port}`);

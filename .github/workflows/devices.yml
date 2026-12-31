@@ -37,9 +37,9 @@ jobs:
           IMG="system-images;android-35;google_apis_playstore;x86_64"
           yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_7
-          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
-          adb wait-for-device
-          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          df -h / | tail -1; emulator -accel-check || true
+          (setsid nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 < /dev/null &)
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done' || { tail -40 emulator.log; adb devices; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - run: node tests/devices/run.mjs android
       - uses: actions/upload-artifact@v4

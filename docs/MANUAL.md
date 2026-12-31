@@ -127,7 +127,7 @@ Skrivbordsappen är en utgåva i ett eget fönster. Den startar sin egen server 
 | bygga Business som app | `npm run desktop:business` | TNC 426-430 Business |
 | bygga Play som app | `npm run desktop:play` | TNC 5511 Play |
 
-Installationsprogrammet för Windows (`npx tauri build` i `desktop`, eller utgåvan på GitHub) innehåller alla tre. Första sidan frågar vilken som ska installeras: Full (programbiblioteket), Business eller Play. Bara den installeras; kör installationen igen för att byta. Sidan spelar ett maskinljud och blinkar; kryssrutan på sidan eller `setup.exe /FX=off` stänger av det, och `setup.exe /S /EDITION=play` installerar utan sidan.
+Installationsprogrammet för Windows (`npx tauri build` i `desktop`, utgåvan på GitHub är inte publicerad än) innehåller alla tre. Första sidan frågar vilken som ska installeras: Full (programbiblioteket), Business eller Play. Bara den installeras; kör installationen igen för att byta. Sidan spelar ett maskinljud och blinkar; kryssrutan på sidan eller `setup.exe /FX=off` stänger av det, och `setup.exe /S /EDITION=play` installerar utan sidan.
 
 Installationsprogrammen är inte signerade, så Windows och macOS varnar första gången du öppnar dem.
 

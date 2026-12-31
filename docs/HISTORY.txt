@@ -689,9 +689,6 @@ WHAT SHIPPED:
     Now:    a dark hall with white light on the machines.
     Why:    three choices should give three looks.
   - The README leads with what the simulator does today.
-HOW IT IS TESTED NOW:
-  - The page also runs in Safari in Apple's iOS Simulator and in Chrome in
-    Google's Android emulator, on GitHub, at every new version.
 NOT CHECKED:
   - A phone in the hand, a real screen reader, a slow laptop.
 

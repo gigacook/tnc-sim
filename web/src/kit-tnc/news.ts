@@ -37,10 +37,6 @@ export const NEWS: Entry[] = [
             sv: '<b>Svart är ett eget tema.</b> Före: likadant som Workshop Night i verkstaden. Nu: en mörk hall med vitt ljus på maskinerna.',
             en: '<b>Black is a theme of its own.</b> Before: the same as Workshop Night in the workshop. Now: a dark hall with white light on the machines.',
           },
-          {
-            sv: '<b>Provad i telefonernas egna webbläsare.</b> Varje ny version körs i Safari i Apples iOS-simulator och i Chrome i Googles Android-emulator.',
-            en: '<b>Tried in the phones\' own browsers.</b> Every new version runs in Safari in Apple\'s iOS Simulator and in Chrome in Google\'s Android emulator.',
-          },
         ],
       },
       {

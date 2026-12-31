@@ -129,7 +129,7 @@ Desktop aplikacija je izdanje u sopstvenom prozoru. Ona pokreće sopstveni serve
 | da izgradite Business kao aplikaciju | `npm run desktop:business` | TNC 426-430 Business |
 | da izgradite Play kao aplikaciju | `npm run desktop:play` | TNC 5511 Play |
 
-Instalacioni program za Windows (`npx tauri build` u `desktop`, ili izdanje na GitHub-u) sadrži sva tri. Prva strana pita koje da instalira: Full (biblioteka programa), Business ili Play. Instalira se samo to; pokrenite instalaciju ponovo da promenite. Strana pušta zvuk mašine i trepće; polje za potvrdu na strani ili `setup.exe /FX=off` to isključuje, a `setup.exe /S /EDITION=play` instalira bez strane.
+Instalacioni program za Windows (`npx tauri build` u `desktop`, izdanje na GitHub-u još nije objavljeno) sadrži sva tri. Prva strana pita koje da instalira: Full (biblioteka programa), Business ili Play. Instalira se samo to; pokrenite instalaciju ponovo da promenite. Strana pušta zvuk mašine i trepće; polje za potvrdu na strani ili `setup.exe /FX=off` to isključuje, a `setup.exe /S /EDITION=play` instalira bez strane.
 
 Instalacioni programi nisu potpisani, pa Windows i macOS upozoravaju kada ih prvi put otvorite.
 
