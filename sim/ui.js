@@ -296,6 +296,7 @@ const UIAPI={ THREE, scene, camera, renderer, controls, lights:{key:keyL,fill:fi
   machines:()=>Object.keys(MACHINES),                    // zones.js: tool limits are kept per machine
   inspect:panel=>inspPanel(panel),
   runState:()=>runState(), get lang(){ return LANG(); },
+  get picture(){ return made; },                          // 0 nothing yet, 1 asked for, 2 the first picture is shown, 3 everything is prepared (tests wait for it before they time the run)
   /* the cutting-force zones (zones.js): the 3-axis height field is there to measure the cut on (5-axis profiles keep their
      own material model), and a stall or a snapped tool stops the machine with the plain reason */
   hasHeightField:()=>!!HM,

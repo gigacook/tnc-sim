@@ -134,6 +134,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     /* tnc:exec with the simulator's own run controls; the state follows; at most 10 a second */
     await frame.evaluate(() => { document.querySelector('.mode[data-m="test"]').click(); document.querySelector('#spd [data-s="1"]').click(); });
     n = await mark(page);
+    // the timing below is of the run, not of a first visit that is still preparing its graphics programs (slow without a graphics card)
+    await frame.waitForFunction(() => window.TNC_UI && TNC_UI.picture >= 3, null, { timeout: 90000 }).catch(() => {});
+    n = await mark(page);
     const tStart = Date.now();
     await send(page, { type: 'tnc:exec', cmd: 'start' });
     const run = await waitMsg(page, n, 'tnc:state', (d) => d.running === true, 3000);

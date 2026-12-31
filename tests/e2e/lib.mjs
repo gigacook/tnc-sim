@@ -137,7 +137,7 @@ export async function offlineSim(name) {
       page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
       page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) requests.push(r.url()); });
       await page.goto(pathToFileURL(file).href + query);
-      await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 30000 });
+      await page.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 90000 });   // a CI runner without a graphics card is slow to start a fifth page
       return { ctx, page, errors, requests };
     },
     shot: async (page, png) => { if (shots) await page.screenshot({ path: join(shots, png) }); },
