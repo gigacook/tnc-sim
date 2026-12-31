@@ -12,14 +12,14 @@ const run = (c, ...a) => execFileSync(c, a, { encoding: 'utf8', stdio: ['ignore'
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8')
   .replace(/<head[^>]*>/i, (m) => m + "<script>window.__errors=[];addEventListener('error',function(e){__errors.push(e.message)});addEventListener('unhandledrejection',function(e){__errors.push(String(e.reason))});</script>")
   .replace(/<\/body>(?![\s\S]*<\/body>)/i, () => `<script>${readFileSync(join(HERE, 'selftest.js'), 'utf8')}</script></body>`);
-let page = null, end; const done = new Promise((r) => { end = r; });
+const taken = new Set(); let page = null, end; const done = new Promise((r) => { end = r; });
 const shot = async (name) => { const f = join(OUT, `${where}-${name}.png`);
   if (where === 'ios') soft('xcrun', 'simctl', 'io', 'booted', 'screenshot', f);
   else if (where === 'android') { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }); if (r.stdout?.length) writeFileSync(f, r.stdout); }
   else await page?.screenshot({ path: f }).catch(() => {}); console.log('  picture ' + f); };
 const server = createServer((q, s) => {
-  if (q.method === 'POST') { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { const j = JSON.parse(b); if (q.url.endsWith('shot')) await shot(j.name); s.end('ok'); if (!q.url.endsWith('shot')) end(j); }); return; }
-  if (q.url === '/') { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(html); } else { s.statusCode = 404; s.end(); }
+  if (q.method === 'POST') { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { const j = JSON.parse(b); s.end('ok'); if (q.url.endsWith('shot')) { await shot(j.name); taken.add(j.name); } else end(j); }); return; }
+  if (q.url.startsWith('/taken?')) { s.setHeader('cache-control', 'no-store'); s.end(taken.has(q.url.slice(7)) ? 'yes' : 'no'); } else if (q.url === '/') { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(html); } else { s.statusCode = 404; s.end(); }
 });
 await new Promise((r) => server.listen(Number(process.env.PORT) || 0, '127.0.0.1', r)); const port = server.address().port, url = `http://127.0.0.1:${port}/`;
 let browser = null;
@@ -34,7 +34,7 @@ if (where === 'ios') {
   soft('adb', 'shell', "echo 'chrome --disable-fre --no-default-browser-check --no-first-run --ignore-gpu-blocklist --enable-unsafe-swiftshader' > /data/local/tmp/chrome-command-line"); soft('adb', 'shell', 'am', 'set-debug-app', '--persistent', 'com.android.chrome');
   run('adb', 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', url, 'com.android.chrome');
 } else { const { launch } = await import('../e2e/lib.mjs'); ({ browser } = await launch()); page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); await page.goto(url); }
-const limit = setTimeout(async () => { await shot('timeout'); end(null); }, 8 * 60000), r = await done; clearTimeout(limit);
+const limit = setTimeout(async () => { await shot('timeout'); end(null); }, 18 * 60000), r = await done; clearTimeout(limit);
 if (r) { console.log(`\n${r.ua}\n${r.size}`); for (const x of r.out) console.log((x.ok ? '  ok    ' : '  FAIL  ') + x.what + (x.d ? '  (' + x.d + ')' : '')); }
 else console.log('  FAIL  the page never reported back (see the timeout picture)');
 await browser?.close(); server.closeAllConnections(); server.close(); process.exit(r && r.out.every((x) => x.ok) ? 0 : 1);
