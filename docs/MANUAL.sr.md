@@ -208,7 +208,7 @@ Greške se prikazuju uz svoj blok. Inspektor otvarate tasterom `F`. Zatvoren je 
 - **Referenca**: Ciklusi, Alat i Mašina. Priručnik i tasteri su u Pomoći; dva dugmeta ovde ih otvaraju.
 - **Moji programi** (sa imenom profila ako ste ga zadali): vaši programi i projekti.
 
-![Inspektor sa merenjima, proverama i poređenjem (švedski interfejs)](shots/business-inspector.png)
+![Inspektor sa merenjima iz izvršavanja, silama rezanja i proverama (švedski interfejs)](shots/business-inspector.png)
 
 Da uporedite dve verzije programa: završite izvršavanje, otvorite **Uporedi dva rada** i pritisnite **Sačuvaj ovaj rad kao rad A**, promenite program i pokrenite ga ponovo. Tabela prikazuje razliku u vremenu ciklusa, putu u pomaku, putu u brzom hodu, broju kretanja, najnižem Z i skinutoj zapremini. **Otvori program rada A** vraća prvu verziju.
 
@@ -229,7 +229,7 @@ Posle klika na prikaz tasteri znače ono što i inače. `G` menja 3D, odozgo, sp
 
 Šta slika prikazuje podešava se pod Podešavanja, **Prikaz i efekti**, vidite [Podešavanja](#podešavanja).
 
-![Test grafika sa svojim prekidačima i izborom materijala (švedski interfejs)](shots/business-effects.png)
+![Podešavanja, Prikaz i efekti: držač alata, crtež putanje i prekidači za oznake i efekte (švedski interfejs)](shots/business-effects.png)
 
 ### Crtež putanje i dijagram toka
 
@@ -596,7 +596,7 @@ Strelice su dovoljne da se krećete bez miša. Na okvir na dnu može i da se kli
 
 **Na telefonu i tabletu.** Na ekranu osetljivom na dodir, dok hodate sami, dole levo se vidi okrugla ploča za hodanje. Gurnite dugme u smeru u kome želite da idete; što dalje, to brže. Osvrćete se prevlačenjem drugim prstom bilo gde po podu. Ploča nestaje dok je otvorena neka tabla. Sve što ona radi može i iz liste Stanice.
 
-![Play na telefonu: ploča za hodanje dole levo, dugmad za jezik SV, EN i SR ispod reda (švedski interfejs)](shots/play-phone-pad.jpg)
+![Play na telefonu: ploča za hodanje dole levo, red sa dugmadima gore (švedski interfejs)](shots/play-phone-pad.jpg)
 
 **Samo tastatura.** Ceo put radi bez miša: ENTER na START, TAB do Stanice, ENTER na **Otvori upravljanje**, TAB do **U radionicu**, TAB do Računar i nekog podešavanja tamo, ESC za zatvaranje. Ono što ima fokus ima vidljiv okvir.
 

@@ -206,7 +206,7 @@ Fel visas med sitt block. Öppna Inspektören med `F`. Den är stängd tills du 
 - **Referens**: Cykler, Verktyg och Maskin. Handboken och tangenterna finns i Hjälp; två knappar här öppnar dem.
 - **Mina program** (med profilens namn om du har gett ett): dina program och projekt.
 
-![Inspektören med mätvärden, kontroller och jämförelse](shots/business-inspector.png)
+![Inspektören med körningens mätvärden, skärkrafterna och kontrollerna](shots/business-inspector.png)
 
 För att jämföra två versioner av ett program: kör färdigt, öppna **Jämför två körningar** och tryck **Behåll körningen som körning A**, ändra programmet och kör igen. Tabellen visar skillnaden i cykeltid, matningsväg, snabbväg, antal rörelser, lägsta Z och bortfräst volym. **Öppna programmet från körning A** tar tillbaka den första versionen.
 
@@ -227,7 +227,7 @@ Efter ett klick på vyn betyder tangenterna det vanliga. `G` växlar mellan 3D, 
 
 Vad bilden visar ställer du in under Inställningar, **Vy och effekter**, se [Inställningar](#inställningar).
 
-![Testgrafiken med sina reglage och materialväljaren](shots/business-effects.png)
+![Inställningar, Vy och effekter: verktygshållaren, banritningen och reglagen för etiketter och effekter](shots/business-effects.png)
 
 ### Banritning och flödesvy
 
@@ -594,7 +594,7 @@ Piltangenterna räcker för att ta sig runt utan mus. Rutan längst ner går ock
 
 **På telefon och surfplatta.** På en pekskärm visas en rund styrplatta nere till vänster medan du går själv. Skjut knoppen åt det håll du vill gå; ju längre ut, desto fortare. Titta runt genom att dra med ett annat finger var som helst på golvet. Styrplattan försvinner när en panel är öppen. Allt den gör går också att göra från listan Stationer.
 
-![Play på en telefon: styrplattan nere till vänster, språkknapparna SV, EN och SR under raden](shots/play-phone-pad.jpg)
+![Play på en telefon: styrplattan nere till vänster, raden med knappar överst](shots/play-phone-pad.jpg)
 
 **Bara tangentbord.** Hela vägen går utan mus: ENTER på START, TAB till Stationer, ENTER på **Öppna styrningen**, TAB till **Till verkstaden**, TAB till Dator och en inställning där, ESC för att stänga. Det som har fokus har en synlig ram.
 

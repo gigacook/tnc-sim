@@ -208,7 +208,7 @@ Errors are shown with their block. Open the Inspector with `F`. It is closed unt
 - **Reference**: Cycles, Tools and Machine. The manual and the keys are in Help; two buttons here open them.
 - **My programs** (with your profile's name if you gave one): your programs and projects.
 
-![The Inspector with the figures, the checks and the comparison](shots/business-inspector.png)
+![The Inspector with the figures of the run, the cutting forces and the checks](shots/business-inspector.png)
 
 To compare two versions of a program: finish a run, open **Compare two runs** and press **Keep this run as run A**, change the program and run again. The table shows the difference in cycle time, feed path, rapid path, number of moves, lowest Z and removed volume. **Open the program of run A** brings the first version back.
 
@@ -229,7 +229,7 @@ After a click on the view the keys keep their usual meaning. `G` changes between
 
 What the picture shows is set under Settings, **View and effects**, see [Settings](#settings).
 
-![The test graphics with their switches and the material picker](shots/business-effects.png)
+![Settings, View and effects: the tool holder, the path drawing and the switches for labels and effects](shots/business-effects.png)
 
 ### Path drawing and flow view
 
@@ -596,7 +596,7 @@ The arrow keys are enough to get around without a mouse. The box at the bottom c
 
 **On a phone or tablet.** On a touch screen a round walk pad is shown at the bottom left while you walk. Push the knob the way you want to go; the further out, the faster. Look around by dragging with another finger anywhere on the floor. The pad goes away while a panel is open. Everything it does can also be done from the Stations list.
 
-![Play on a phone: the walk pad at the bottom left, the language buttons SV, EN and SR under the row](shots/play-phone-pad.jpg)
+![Play on a phone: the walk pad at the bottom left, the row of buttons at the top](shots/play-phone-pad.jpg)
 
 **Keyboard only.** The whole way works without a mouse: ENTER on START, TAB to Stations, ENTER on **Open the control**, TAB to **To the workshop**, TAB to Computer and a setting there, ESC to close. Whatever has the focus shows a visible ring.
 
