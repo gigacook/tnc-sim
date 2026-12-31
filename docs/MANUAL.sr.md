@@ -152,12 +152,20 @@ Kada server odgovara, Business dobija malo dugme menija (☰) na ivici sa stavka
 
 ### Ekran
 
-- **Gornja traka** ima četiri režima rada, dugmad Pokreni, Pauza i Zaustavi, dugme Programi, dugme Novi program, prekidač 426 | 430 i dugmad Inspektor, Pomoć i Profil.
-- **Program** je levo (sa upravljanjem 430 Steel desno). Označeni blok je onaj koji se izvršava ili uređuje. Iznad liste su dugmad Alat i Sačuvaj .H.
+Glavni ekran ima samo ono što pokreće i čita program. Sve što se podešava jednom nalazi se u [Podešavanjima](#podešavanja).
+
+- **Gornja traka** ima četiri režima rada, dugmad Pokreni, Pauza i Zaustavi, dugme Programi, dugme Novi program, dugme sa imenom mašine (**TNC 426** ili **TNC 430**, otvara Podešavanja, Mašina i alat) i dugmad Inspektor, Pomoć i Profil.
+- **Program** je levo (sa upravljanjem 430 Steel desno). Označeni blok je onaj koji se izvršava ili uređuje. Iznad liste su dugmad Alat i Sačuvaj .H i dva mala dugmeta za crtež putanje i dijagram toka, vidite [Crtež putanje i dijagram toka](#crtež-putanje-i-dijagram-toka).
 - **Red bloka** ispod programa je mesto gde kucate blok ili odgovarate na pitanje.
 - **Funkcijski tasteri** su na dnu. Svaki taster sitnim slovima prikazuje i svoj taster na tastaturi.
-- **Test grafika** prikazuje pripremak, alat i putanju alata. Prevucite da rotirate, točkićem zumirajte. Isprekidana linija je brzi hod, puna linija je pomak. Pozicija (X, Y, Z, broj obrtaja, pomak i alat) nalazi se u okviru preko slike. Ispod klizača je **Efekti i prikaz**, vidite [Efekti i prikaz](#efekti-i-prikaz).
-- **Donja traka** ima zupčanik za podešavanja, stanje izvršavanja i broj grešaka iz provera.
+- **Test grafika** prikazuje pripremak, alat i putanju alata, sa [Q redom](#q-parametri-i-ponavljanja) iznad. Isprekidana linija je brzi hod, puna linija je pomak. Pozicija (X, Y, Z, broj obrtaja, pomak i alat) nalazi se u okviru preko slike. Ispod slike su samo klizač vremena i pet brzina, vidite [3D prikaz](#3d-prikaz).
+- **Donja traka** ima zupčanik za Podešavanja, stanje izvršavanja, broj grešaka iz provera i stanje preskakanja blokova.
+
+### Objašnjenja iza "?"
+
+Podešavanje ili lista ima kratak naziv. Šta znači piše iza malog dugmeta **?** pored njega. Mišem ili tastaturom tekst se vidi dok pokazujete na dugme ili kada ono dobije fokus; klik ili ENTER ga zadržava. Na telefonu dodirnete dugme. ESC ili dodir na drugom mestu ga zatvara. Upozorenja ostaju na ekranu.
+
+Napomene o tasterima, na primer ESC na dugmetu za zatvaranje, vide se samo gde postoji tastatura ili miš. Na ekranu na dodir prozor se zatvara njegovim X.
 
 ### Režimi rada
 
@@ -174,34 +182,60 @@ Ako pritisnete Pokreni u režimu PRG IZMENA, simulator odgovara `REŽIM PROGRAMI
 
 1. Pritisnite `2` za TEST ili `4` za CEO PROGRAM.
 2. Pritisnite RAZMAK ili Pokreni. Pritisnite ponovo za pauzu.
-3. Izaberite brzinu tasterima `5` do `9`: 1×, 4×, 16×, 50× i MAX (plaćeni plan; besplatno radi u 1×, realno vreme, a alat menjate ručno).
-4. Povucite klizač ispod grafike, ili pritisnite `←` i `→`, da se krećete napred i nazad kroz izvršavanje. Kada idete unazad, pripremak se ponovo izgrađuje.
-5. Pritisnite `R` ili Zaustavi da krenete od početka.
+3. Brzinu birate dugmadima ispod slike ili tasterima `5` do `9`: 1×, 4×, 16×, 50× i MAX. 4× i brže pripadaju plaćenom planu; besplatni plan radi u 1×, realno vreme.
+4. U plaćenom planu povucite klizač ispod slike, ili pritisnite `←` i `→`, da se krećete napred i nazad kroz izvršavanje. Kada idete unazad, pripremak se ponovo izgrađuje.
+5. Pritisnite `R`, Zaustavi ili funkcijski taster RESET da se vratite na početak.
 
-Greške se prikazuju uz svoj blok. Otvorite Inspektor tasterom `F` da vidite vreme izvršavanja, put u pomaku, put u brzom hodu, najniži Z i skinutu zapreminu, kao i listu provera.
+Alat se menja sam, u oba plana. Ako želite da vežbate zamenu, vidite [Ručna zamena alata](#ručna-zamena-alata).
+
+**RESET** radi iz svakog stanja: vreme ide na 0, pripremak je ponovo ceo, alat i prikaz pozicije su na početku, alarmi nestaju i označen je blok 0.
+
+**BLOK PO BLOK.** Svaki NC START (RAZMAK) izvršava tačno označeni blok, i u ponavljanjima, skokovima i potprogramima, i posle zaustavljanja zbog sudara. Zatim se označava sledeći blok. Ako BLOK PO BLOK izaberete dok program radi, rad staje na kraju tekućeg bloka.
+
+**Preskakanje blokova.** Funkcijski taster PRESKAKANJE BLOKOVA ili `/`, u režimima TEST, BLOK PO BLOK i CEO PROGRAM, preskače blokove označene sa `/`. U listi su precrtani, a stanje se vidi u donjoj traci i na slici. Izbor se pamti. U režimu PRG IZMENA simulator odgovara `REŽIM PROGRAMIRANJA — PRESKAKANJE BLOKOVA RADI U 2 TEST, 3 BLOK PO BLOK, 4 CEO PROGRAM`.
+
+### Q parametri i ponavljanja
+
+U režimima TEST, BLOK PO BLOK i CEO PROGRAM red iznad 3D prikaza pokazuje svaki Q parametar koji program koristi, sa vrednošću na mestu do koga je rad stigao. Prvo su parametri samog alata: radijus `Q108`, osa `Q109` i dužina `Q114`. `--` znači da u ovom izvršavanju još ništa nije dodeljeno. Ono što je tekući blok dodelio je označeno. Ako sve ne staje, red se pomera. Taj red je pomagalo simulatora; upravljanje prikazuje jedan Q parametar odjednom.
+
+U listi `CALL LBL n REP x/y` odbrojava dok se izvršava: broj iza kose crte je broj preostalih ponavljanja. RESET vraća programirani tekst.
+
+### Inspektor
+
+Greške se prikazuju uz svoj blok. Inspektor otvarate tasterom `F`. Zatvoren je dok to ne uradite. Ima tri kartice:
+
+- **Dijagnostika**: merenja iz izvršavanja (vreme, put u pomaku, put u brzom hodu, najniži Z, skinuta zapremina i drugo), **Sile rezanja** (trake opterećenja; brojevi i mapa zona su u plaćenom planu), lista **Provere** i, sklopljeno na kraju, **Uporedi dva rada**.
+- **Referenca**: Ciklusi, Alat i Mašina. Priručnik i tasteri su u Pomoći; dva dugmeta ovde ih otvaraju.
+- **Moji programi** (sa imenom profila ako ste ga zadali): vaši programi i projekti.
 
 ![Inspektor sa merenjima, proverama i poređenjem (švedski interfejs)](shots/business-inspector.png)
 
-Da uporedite dve verzije programa: završite izvršavanje, izaberite **Sačuvaj rad kao referencu A** u Inspektoru, promenite program i pokrenite ga ponovo. Tabela Poređenje prikazuje razliku u vremenu ciklusa, putu u pomaku, putu u brzom hodu, broju kretanja, najnižem Z i skinutoj zapremini.
+Da uporedite dve verzije programa: završite izvršavanje, otvorite **Uporedi dva rada** i pritisnite **Sačuvaj ovaj rad kao rad A**, promenite program i pokrenite ga ponovo. Tabela prikazuje razliku u vremenu ciklusa, putu u pomaku, putu u brzom hodu, broju kretanja, najnižem Z i skinutoj zapremini. **Otvori program rada A** vraća prvu verziju.
 
-### Efekti i prikaz
+### 3D prikaz
 
-Ispod klizača u test grafici je red **Efekti i prikaz**. Pritisnite ga da razvijete dugmad. Nijedno od njih ne menja način na koji se program izvršava, osim dugmeta Stega, koje uključuje i isključuje i proveru prema stegi.
+Prevucite da okrenete prikaz, a točkićem zumirajte. Na uskom ekranu dva dugmeta preko prikaza zumiraju, pa ne morate da razvlačite prstima.
 
-![Efekti i prikaz razvijeni ispod test grafike, sa izborom materijala na dnu (švedski interfejs)](shots/business-effects.png)
+Sa tastaturom je prikaz jedno TAB mesto. Dok ima fokus:
 
-| Dugme | Taster | Šta radi |
-|---|---|---|
-| Dijagram toka | `V` | prikazuje program kao dijagram toka umesto kao listu |
-| Strugotina | `P` | strugotina i varnice kod alata |
-| Emulzija | `K` | mlaz emulzije, koji se vidi kada program uključi `M8` |
-| Dim | `B` | dim i vatra pri sudaru; isključeno na početku |
-| Oznake | `L` | oznake za alat, držač i pripremak |
-| Stega | | crta stegu i proverava alat prema njoj |
-| Vektori osa | | linije u X, Y i Z od nulte tačke programa do vrha alata, sa vrednostima; na TNC 430 i A i B |
-| Klik za tačku | | klik na sliku (ne prevlačenje) postavlja zelenu oznaku i prikazuje koordinate te tačke; ESC je uklanja |
+| Taster | Šta radi |
+|---|---|
+| strelice | okreću i naginju prikaz |
+| SHIFT + strelice | pomeraju sliku |
+| `+` `-`, PAGE UP, PAGE DOWN | zumiraju |
+| HOME | uklapa sliku |
 
-**Izbor materijala** na kraju reda menja materijal pripremka: Aluminium 6061, Titanium Ti-6Al-4V, Mild steel, Stainless 304, Brass i Cast iron, i četiri izgleda (Turbine, Aerospace, Ground finish i Cast). Materijal menja izgled pripremka, strugotine i varnica. Ne menja pomak, broj obrtaja ni bilo koju proveru. Izbor se čuva u pregledaču.
+Posle klika na prikaz tasteri znače ono što i inače. `G` menja 3D, odozgo, spreda i sa strane.
+
+Šta slika prikazuje podešava se pod Podešavanja, **Prikaz i efekti**, vidite [Podešavanja](#podešavanja).
+
+![Test grafika sa svojim prekidačima i izborom materijala (švedski interfejs)](shots/business-effects.png)
+
+### Crtež putanje i dijagram toka
+
+**Crtež putanje** je mali crtež onoga što tekući blok radi, gledano odozgo, iznad liste, sa blokom, njegovom dužinom i vremenom. Za blok koji ništa ne pomera prikazuje putanju celog programa. Pritisnite `J` ili dugme iznad liste, kod "Program", da ga prikažete ili sakrijete. Vidi se od početka gde je ekran visok 700 piksela ili više; Podešavanja, Prikaz i efekti, **Crtež putanje** ima Auto, Vidljiv i Skriven.
+
+**Dijagram toka** prikazuje program kao dijagram toka umesto kao listu. Pritisnite `V` ili dugme pored.
 
 ### Vođeni unos bloka
 
@@ -274,17 +308,34 @@ Postavite kursor na blok i pritisnite `E`.
 
 ### Uređivanje sirovog teksta
 
-Pritisnite TAB dok nijedno dugme ni klizač nema fokus. Ceo program se tada prikazuje kao polje za tekst u kome slobodno kucate, lepite i pomerate redove. Pritisnite TAB ponovo da se vratite; program se tada ponovo proverava. Ako neko dugme ima fokus, TAB umesto toga pomera fokus na sledeće dugme, kao u drugim programima.
+Pritisnite TAB dok nijedno dugme ni klizač nema fokus, ili upotrebite funkcijski taster za sirovi tekst u režimu PRG IZMENA. Ceo program se tada prikazuje kao polje za tekst u kome slobodno kucate, lepite i pomerate redove. Pritisnite TAB ponovo da se vratite; program se tada ponovo proverava. Ako neko dugme ima fokus, TAB umesto toga pomera fokus na sledeće dugme, kao u drugim programima. Na strani koju još niste dirali prvi TAB ide na link **Na program**.
 
 ### Pomoć i lekcije
 
-Pritisnite `H`. Fioka ima pet kartica: Lekcije (svaka lekcija učitava sopstveni program i pokreće mašinu umesto vas), Sudar (poznati načini da se mašina slupa, ovde bez rizika), Priručnik, Prečice i AI podešavanje. Lekcije ne diraju vaše programe.
+Pritisnite `H`. Fioka ima šest kartica:
+
+| Kartica | Šta je tu |
+|---|---|
+| Lekcije | svaka lekcija učitava sopstveni program i pokreće mašinu umesto vas |
+| Sudar | poznati načini da se mašina slupa, ovde bez rizika |
+| Poslovi | porudžbina na jednoj mašini: nađite greške u programu, pokrenite ga i dobijte račun. Besplatni plan ima poslove 1 i 2, plaćeni svih 20 |
+| Priručnik | kratki priručnik simulatora |
+| Prečice | lista tastera |
+| AI podešavanje | šta AI traži i dugme do Novi program, AI |
+
+Lekcije ne diraju vaše programe. **Prikaži uvod ponovo** je na dnu fioke.
 
 ![Fioka pomoći sa karticom prečica (švedski interfejs)](shots/business-help-shortcuts.png)
 
 ### Na telefonu
 
-Na ekranu užem od 900 piksela radni prostor mašine deli se na tri radne površine: Program, Grafika i Status. Menjajte ih karticama ili prevlačenjem u stranu. Funkcijski tasteri ostaju na dnu, po osam odjednom. Novi program, prekidač mašine, Pomoć, Profil i podešavanja nalaze se pod Meni.
+Na ekranu užem od 900 piksela radni prostor mašine deli se na tri radne površine: Program, Grafika i Status. Menjajte ih karticama ili prevlačenjem u stranu. Status je Inspektor.
+
+- Na vrhu su ime programa i stanje izvršavanja, broj grešaka ili upozorenja (otvara provere), Pokreni, Pauza, Zaustavi i **Meni**, a ispod njih četiri režima rada.
+- Dugmad Programi, Alat, Sačuvaj .H, crtež putanje i dijagram toka su iznad liste.
+- Dugmad za zumiranje su na 3D prikazu.
+- Funkcijski tasteri ostaju na dnu, do osam odjednom; ◀ ▶ menjaju red.
+- **Meni** je list koji se spušta odozgo, sa stavkama Novi program, mašina, Pomoć, Profil, zupčanik (Podešavanja) i linkovima ka svakoj grupi Podešavanja. U izdanju Play tu je i **U radionicu**. Strana ispod se zatamni; dodir na njoj, ESC ili X zatvara list.
 
 ![Radni prostor mašine na telefonu, radna površina sa grafikom (švedski interfejs)](shots/business-phone.png)
 
@@ -363,7 +414,7 @@ NAMEPLATE.H sačuvan kao v2.
 NAMEPLATE.H je nepromenjen (v2).
 ```
 
-Strana Programi na serveru prikazuje sve programe sa verzijama. Tu možete da otvorite stariju verziju, da je vratite i da podelite program linkom.
+Strana Programi na serveru prikazuje sve programe sa verzijama. Program ima kartice Provera, Verzije, Podeli i Podaci: pod **Verzije** otvarate i vraćate stariju verziju, pod **Podeli** pravite link. Strane na koje ste prijavljeni prate jezik izabran u podešavanjima simulatora; poruke servera i interpretera ostaju na engleskom. **Odjava** je na strani Nalog.
 
 ## AI programi i AI ključ
 
@@ -493,14 +544,15 @@ Pritisnite `T` ili dugme Alat. Tabela alata odgovara datoteci `TOOL.T` na upravl
 
 Program bira alat sa `TOOL CALL`, na primer `TOOL CALL 4 Z S2000`. U režimu PRG IZMENA taster `W` otvara dijalog za `TOOL CALL`. Slika prikazuje alat u držaču, sa oznakama za alat, držač i pripremak; oznake se uključuju i isključuju tasterom `L`.
 
-Stega je uključena od početka i može se isključiti pod **Efekti i prikaz**. Simulator javlja alarm ako alat ili držač uđe u stegu.
+Držač alata **se ne crta** dok to ne zatražite, da bi rez ostao vidljiv. Pod Podešavanja, Prikaz i efekti, **Držač alata** birate **Skriven** (podrazumevano), **Vidljiv** ili **Kontura** (miran žičani crtež); taster `O` menja između ta tri. Menja se samo slika: provera sudara računa držač kod svakog izbora, pa držač koji bi udario u obradak ili stegu i dalje zaustavlja mašinu.
 
-Odmah ispod 3D prikaza, uvek vidljiva, su dva izbora:
+Stega se podešava pod Podešavanja, Mašina i alat, **Stega**: **Auto** (podrazumevano; crta se i proverava, osim ako putanja prolazi kroz čeljusti), **Uključena** (uvek) ili **Isključena** (komad leži na steznoj ploči). Simulator javlja alarm ako alat ili držač uđe u stegu.
 
-- **Držač alata**: **Vidljiv**, **Skriven** ili **Kontura** (tanka kontura). Izbor važi sve vreme, dok program radi, kad stoji, kad ide blok po blok ili u TEST RUN. Taster `O` menja između ta tri, a isti izbor je i pod zupčanikom, na kartici Izgled. Menja se samo slika: provera sudara i dalje računa držač, pa držač koji bi udario u obradak ili stegu i dalje zaustavlja mašinu.
-- **Pozadina**: **Cold Steel**, **Workshop Night** ili **Crna**, isto kao okruženje niže.
+Na telefonu tabela alata prikazuje T, IME, L, R i oznake bez pomeranja u stranu.
 
-Oba izbora se pamte u ovom pregledaču. Tastaturom: Tab do grupe, strelice pomeraju i biraju, izbor se izgovara.
+### Ručna zamena alata
+
+Izmenjivač alata obavlja svaku zamenu i rad ide dalje. Ako želite da vežbate zamenu, uključite **Ručna zamena alata** pod Podešavanja, Mašina i alat. Tada rad staje kod svake zamene alata i obavljate je sami: otvorite vrata, zaključajte mašinu, uzmite ključ, promenite alat, stegnite ga i zatvorite vrata. **Neka to uradi izmenjivač alata** završava vežbu za tu zamenu. TEST nikada ne staje, a Play ima sopstvenu zamenu alata u radionici.
 
 Sa serverom svaka mašina ima i tabelu alata na strani Tabele alata. U izdanju Play zamena alata upisuje novi alat u tabelu, vidite [Zamena alata](#zamena-alata).
 
@@ -636,7 +688,7 @@ Svaka mašina ima merač ulja koji ide od 100 % do 0 %.
 
 ### Merenje obratka
 
-Uzmite **Šubler** i izaberite **Izmeri komad** kod mašine sa zatvorenim vratima. Upravljanje se otvara sa kamerom simulatora na komadu i sa Inspektorom otvorenim na tabli **Poređenje**. Tu su mere iz rada (vreme ciklusa, put u pomaku, put u brzom hodu, kretanja, najniži Z i skinuta zapremina), a sa **Sačuvaj rad kao referencu A** poredite dva rada, vidite [Pokretanje programa](#pokretanje-programa).
+Uzmite **Šubler** i izaberite **Izmeri komad** kod mašine sa zatvorenim vratima. Upravljanje se otvara sa kamerom simulatora na komadu i sa Inspektorom otvorenim na **Uporedi dva rada**. Tu su mere iz rada (vreme ciklusa, put u pomaku, put u brzom hodu, kretanja, najniži Z i skinuta zapremina), a sa **Sačuvaj ovaj rad kao rad A** poredite dva rada, vidite [Pokretanje programa](#pokretanje-programa).
 
 ![Izmeri komad: upravljanje na mašini fil15 sa kamerom na komadu i otvorenim Inspektorom (švedski interfejs)](shots/play-measure.png)
 
@@ -718,13 +770,13 @@ Oba izgleda su sopstveni crteži, a ne kopije panela pravih upravljanja.
 | **Workshop Night** | mračna radionica sa toplijim svetlom |
 | **Crna** | skoro crn 3D prikaz sa bledom teget mrežom i tamnim ekranom programa sa svetlim tekstom, izgled iz filma na početnoj strani |
 
-Okruženje se odnosi na 3D scenu i okvir oko nje; **Crna** zatamni i ekran programa. U izdanju Play isti izbor važi i za radionicu. Možete ga promeniti i odmah ispod 3D prikaza, pod **Pozadina** (vidite niže).
+Okruženje se odnosi na 3D scenu i okvir oko nje; **Crna** zatamni i ekran programa. U izdanju Play isti izbor važi i za radionicu.
 
 ![TNC 430 sa upravljanjem 430 Steel u okruženju Workshop Night (švedski interfejs)](shots/business-430-workshop-night.png)
 
 ## Podešavanja
 
-Podešavanja otvarate zupčanikom dole levo ili tasterom `,`. Na telefonu su pod Meni. Podešavanja se čuvaju u pregledaču i važe odmah. Dele ih datoteka simulatora, Business i Play kada su na istoj adresi. Ako nedostaju, ili je neka vrednost oštećena, koristi se podrazumevana vrednost.
+Podešavanja otvarate zupčanikom dole levo ili tasterom `,`. Na telefonu su pod Meni. Svako podešavanje je na jednom mestu, ovde, u šest grupa: Opšte, Izgled, Prikaz i efekti, Mašina i alat, Napredno i O programu. Podešavanja se čuvaju u pregledaču i važe odmah. Dele ih datoteka simulatora, Business i Play kada su na istoj adresi. Ako nedostaju, ili je neka vrednost oštećena, koristi se podrazumevana vrednost.
 
 ### Jezik
 
@@ -749,11 +801,13 @@ Izbor se čuva u pregledaču i dele ga datoteka simulatora, Business i Play kada
 | Podešavanje | Podrazumevano | Značenje |
 |---|---|---|
 | Jezik | Svenska | Svenska, English ili Srpski, vidite [Jezik](#jezik). |
-| Decimalni znak (MP 7280) | Prati jezik | Prati jezik, Zarez ili Tačka. Važi samo za ekran: unos prima i zarez i tačku, a sačuvani program uvek zadržava tačku. Vidite [Polarni blokovi](#polarni-blokovi-lp-sa-pr-i-pa). |
-| Pokret | Sistem | Sistem prati podešavanje računara za smanjeno kretanje. Smanjen uklanja trešenje kamere i animirane prelaze. |
-| Zvuk | Uklj. | Zvučni signali pri sudaru i upozorenju. |
-| Prečice | Uklj. | Prikazuje taster na funkcijskim tasterima, dugmadima i u opisima. |
+| Decimalni znak (MP 7280) | Prati jezik | Prati jezik, Zarez ili Tačka. Samo za ekran: unos prima i zarez i tačku, a sačuvani program uvek zadržava tačku. Vidite [Polarni blokovi](#polarni-blokovi-lp-sa-pr-i-pa). |
+| Pokret | Sistem | Sistem prati podešavanje računara za smanjeno kretanje. Smanjen uklanja trešenje kamere i animirane prelaze; emulzija je na početku isključena i ništa ne klizi po putanji. |
+| Zvuk | Uključen | Signali pri sudaru i upozorenju. |
+| Prečice | Uključeno | Prikazuje taster na funkcijskim tasterima, dugmadima i u opisima. Samo gde postoji tastatura. |
+| Prečice od jednog znaka | Uključeno | Isključeno: slova, cifre i znakovi ne rade kao tasteri, a TAB samo pomera fokus. ENTER, ESC, RAZMAK, strelice, F1 do F4 i CTRL prečice ostaju. Za glasovni unos ili nesigurnu ruku. |
 | Profil | | Otvara profil: ime, programi, tabela alata, izvoz i uvoz. |
+| Plan | | Prikazuje Besplatno ili Ceo simulator. **Imam kod** prima lični kod koji daje ceo simulator u ovom pregledaču; **Isključi** ga zaboravlja. |
 
 ### Izgled
 
@@ -761,19 +815,45 @@ Izbor se čuva u pregledaču i dele ga datoteka simulatora, Business i Play kada
 |---|---|---|
 | Upravljanje | Prati mašinu | Vidite [Izgled](#izgled). |
 | Okruženje | Cold Steel | Vidite [Izgled](#izgled). |
-| Grafika | Visoka | Niska, Srednja ili Visoka. Niža vrednost radi brže na slabim grafičkim karticama. |
+| Grafika | Visoka | Niska, Srednja ili Visoka. Niža radi brže na slabim grafičkim karticama. |
 
-### Pomoć, Napredno i O programu
+### Prikaz i efekti
+
+Ništa od ovoga ne menja način na koji se program izvršava.
+
+| Podešavanje | Taster | Podrazumevano | Značenje |
+|---|---|---|---|
+| Držač alata | `O` | Skriven | Skriven, Vidljiv ili Kontura, vidite [Alati i tabela alata](#alati-i-tabela-alata). |
+| Crtež putanje | `J` | Auto | Auto, Vidljiv ili Skriven, vidite [Crtež putanje i dijagram toka](#crtež-putanje-i-dijagram-toka). |
+| Oznake | `L` | Uključeno | Imenuje alat, držač, zakretnu glavu i pripremak. |
+| Vektori osa | | Uključeno | Vrednosti X, Y i Z kod alata, svaka na liniji duž svoje ose; na TNC 430 i A i B. |
+| Klik za tačku | | Uključeno | Klik ili dodir na komad pokazuje gde je ta tačka; ESC uklanja oznaku. |
+| Strugotina i varnice | `P` | Uključeno (isključeno uz smanjen pokret) | Iz reza. Na malom ekranu crta se samo nekoliko. |
+| Emulzija | `K` | Uključeno (isključeno uz smanjen pokret) | Emulzija dok je `M8` uključen. |
+| Dim i vatra | `B` | Isključeno | Dim i plamen kod glodala dok seče. Samo radi izgleda. |
+
+### Mašina i alat
+
+| Podešavanje | Podrazumevano | Značenje |
+|---|---|---|
+| Mašina | TNC 426 | TNC 426 (tri ose) ili TNC 430 (zakretna glava A i B). Svaka ima svoje programe i svoju tabelu alata. |
+| Stega | Auto | Auto, Uključena ili Isključena, vidite [Alati i tabela alata](#alati-i-tabela-alata). |
+| Ručna zamena alata | Isključeno | Vidite [Ručna zamena alata](#ručna-zamena-alata). |
+| Tabela alata | | Otvara tabelu alata. |
+| Materijal pripremka | Aluminium 6061 | Aluminium 6061, Titanium Ti-6Al-4V, Mild steel, Stainless 304, Brass, Cast iron i četiri izgleda. Određuje boju, strugotinu i sile rezanja, ne pomak ni broj obrtaja. Besplatni plan ima aluminium i mild steel. |
+| Hlađenje na M8 | Obilno hlađenje | Šta izlazi na `M8`: Obilno hlađenje (tečnost preko reza), Kroz alat, Uljna magla, Vazduh ili Suvo. Provera rezanja to koristi. |
+| Rez | Auto (iz reza) | Auto, Grubo ili Fino; od toga zavisi pravo hlađenje. |
+| Tanki zidovi | Isključeno | Komad ima zidove koje toplota može da savije, pa pravilo hlađenja traži tečnost. |
+| Podaci vaše mašine i alata | prazno | Snaga i moment vretena, sila loma alata i vc i fz proizvođača alata. Koriste se za sile rezanja i čuvaju se u ovom pregledaču. |
+
+### Napredno i O programu
 
 | Podešavanje | Značenje |
 |---|---|
-| Pomoć i lekcije | Otvara fioku pomoći. |
-| Prečice | Prikazuje sve tastere. |
-| Uvod | Ponovo prikazuje uvodnu karticu: jezik, upravljanje, pokret i grafika, prvi program. |
+| Razvojni dnevnik | Dnevnik funkcija i istorija verzija, najnovije prvo, za one koji razvijaju simulator. |
 | Vrati pomoć | Ponovo prikazuje uvod i briše evidenciju završenih lekcija. |
-| Razvojni dnevnik | Dnevnik funkcija i istorija verzija, za one koji razvijaju simulator. |
 | Dijagnostika | Podaci o izdanju, mašini i pregledaču koje možete da kopirate u prijavu greške. |
-| O programu | Licenca i napomena da simulator nije povezan sa kompanijom HEIDENHAIN. |
+| O programu | Licenca, link ka GitHub-u i napomena da simulator nije povezan sa kompanijom HEIDENHAIN. |
 
 Play ima iste izbore za jezik, grafiku, kretanje, okruženje i zvuk u radioničkom računaru, a uz to Titlovi i dva lika, vidite [Radionički računar](#radionički-računar).
 
@@ -789,14 +869,19 @@ Prečice važe u radnom prostoru mašine dok nijedno polje za tekst nema fokus. 
 | ENTER | izvršava jedan blok; u režimu PRG IZMENA uređuje blok |
 | `S` | izvršava jedan blok |
 | `R` | zaustavlja i vraća na početak |
-| ESC | pauzira; zatvara alarm, dijalog ili tablu |
-| `←` `→` | kreće se nazad i napred kroz izvršavanje; sa SHIFT pet puta dalje |
-| `5` do `9` | brzina 1×, 4×, 16×, 50×, MAX (plaćeno; besplatno: 1×) |
+| ESC | pauzira (NC STOP); kada ništa ne radi, zatvara alarm, dijalog ili tablu |
+| `←` `→` | kreće se nazad i napred kroz izvršavanje (plaćeni plan); sa SHIFT pet puta dalje |
+| `5` do `9` | brzina 1×, 4×, 16×, 50×, MAX (4× i brže: plaćeni plan) |
 | `+` `-` | korekcija pomaka naviše i naniže u koracima od 10 % |
 | `G` | menja prikaz: 3D, odozgo, spreda, sa strane |
-| `V` | prikazuje program kao dijagram toka |
+| `V` | dijagram toka |
+| `J` | crtež putanje: uključi i isključi |
+| `/` | preskakanje blokova: uključi i isključi |
 | `P` `K` `B` | strugotina, emulzija, dim |
 | `L` | oznake u 3D prikazu |
+| `O` | držač alata: vidljiv, skriven, kontura |
+
+Tasteri koji važe dok 3D prikaz ima fokus navedeni su pod [3D prikaz](#3d-prikaz).
 
 ### Režimi i table
 
@@ -841,12 +926,14 @@ Tasteri unutar pitanja navedeni su pod [Vođeni unos bloka](#vođeni-unos-bloka)
 
 ### Samo tastatura
 
-Do svega u radnom prostoru mašine može da se dođe bez miša.
+Do svega u radnom prostoru mašine može da se dođe bez miša. Čitač ekrana dobija sliku rečima (program, blok, alat, pozicija), blok do koga dovedu strelice i, u režimu BLOK PO BLOK, blok koji je upravo izvršen.
 
 - TAB i SHIFT+TAB pomeraju fokus između dugmadi, kartica i polja. Ono što ima fokus ima vidljiv okvir.
-- Prvi TAB na strani daje link **Na program**, koji preskače gornju traku.
+- Prvi TAB na strani koju niste dirali daje link **Na program**, koji preskače gornju traku.
 - ENTER ili RAZMAK pritiska dugme koje ima fokus. Prečice nikada ne uzimaju te tastere dugmetu sa fokusom, niti slova koja kucate u polje.
 - U redu sa karticama (režimi rada, Inspektor, Pomoć, Podešavanja) strelice menjaju karticu.
+- 3D prikaz je jedno TAB mesto, vidite [3D prikaz](#3d-prikaz).
+- Ako vam smetaju tasteri od jednog znaka, isključite ih pod Podešavanja, Opšte, **Prečice od jednog znaka**.
 - Dijalog zadržava fokus dok ga ne zatvorite. ESC ga zatvara, a fokus se vraća na dugme koje ga je otvorilo.
 - Na kartici AI strelice biraju model, a fokus prelazi na **Otkaži** kada posao krene i na **Učitaj** kada se završi.
 
@@ -1004,6 +1091,7 @@ Merni ciklusi: 400, 403, 408–413, 415, 417 i 419 se kreću. Ciklusi za merenje
 - Tamo gde priručnik upravljanja ne prikazuje putanju alata (delovi SL ciklusa 21–24, glodanje navoja i merenje), putanja je sopstveni izbor simulatora. Otvorene tačke su označene sa "placeholder" u izvornom kodu motora (`server/crates/tnc-core/src`).
 - Oblik bloka na ekranu, sa `F MAX` i decimalnim zarezom, nije upoređen sa pravim upravljanjem.
 - Švedski i srpski tekstovi interfejsa su sopstveni tekstovi simulatora i nisu zvanični dijaloški tekstovi upravljanja.
+- Q red iznad 3D prikaza i crtež putanje su pomagala simulatora, a ne ekrani upravljanja.
 - Mere stege su uobičajena standardna veličina, a ne izmerena stega.
 - Nijedno pravo upravljanje i nijedna programerska stanica nisu proverili simulator.
 
@@ -1016,7 +1104,10 @@ Sve navedeno nalazi se u pregledaču, za adresu koju strana ima.
 | Šta | Gde |
 |---|---|
 | Programi, projekti i tabela alata (profil) | baza podataka pregledača za stranu |
-| Jezik, decimalni znak, upravljanje, okruženje, grafika, pokret, zvuk | `tnc.settings.v1` |
+| Podešavanja (jezik, decimalni znak, upravljanje, okruženje, grafika, pokret, zvuk, tasteri, držač alata, crtež putanje, stega, preskakanje blokova, ručna zamena alata) | `tnc.settings.v1` |
+| Lični kod | `tnc.unlock.v1` |
+| Izbori hlađenja | `tnc.coolant.v1` |
+| Poslovi | `tnc.jobs.v1` |
 | Izabrani AI model | `tnc.aigen.model` |
 | Materijal pripremka; vektori osa i klik za tačku | `tnc426.material`, `tnc.viz` |
 | Stanje Inspektora i izabrana mašina, po izdanju | `tnc.edition.business.v1`, `tnc.edition.play.v1` |
