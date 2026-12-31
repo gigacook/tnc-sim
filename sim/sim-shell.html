@@ -773,7 +773,7 @@ html[data-skin="426"] .sk:is(.on,.go):focus-visible{outline-color:var(--scr-ink)
   .blk{white-space:pre-wrap;overflow-wrap:anywhere;grid-template-columns:36px 1fr;gap:6px;padding:1px 8px}   /* phones: long blocks wrap, no sideways reading */
   .blk{scroll-margin-top:calc(var(--tabs-h,48px) + 8px);scroll-margin-bottom:calc(var(--dock-h,120px) + 8px)}
   textarea#raw{flex:none;margin-top:0;border-radius:0;height:60vh;height:max(260px,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 70px))}
-  .gfx{flex:none;height:56vh;height:max(240px,min(62svh,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 150px - var(--q-h,0px))))}   /* the Q line above it takes its height from the view: the position display stays above the soft keys */
+  .gfx{flex:none;height:56vh;height:max(240px,min(62svh,calc(100svh - var(--dock-h,120px) - var(--tabs-h,48px) - 154px - var(--q-h,0px))))}   /* the Q line above it takes its height from the view: the position display stays above the soft keys */
   .qbar{padding:2px 6px} .qbar .vl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* every entry says Q */
   .stabs{top:var(--tabs-h,48px)}
   .stabs~.spane{scroll-margin-top:calc(var(--tabs-h,48px) + 48px)}
@@ -828,7 +828,7 @@ html[data-skin="426"] .sk:is(.on,.go):focus-visible{outline-color:var(--scr-ink)
   /* the first-run card: the bottom of the screen, always the same place and size; the view ends where it begins and the soft keys wait */
   .setup{right:0;left:0;width:auto;bottom:0;border-radius:var(--gc-radius-xl-xl-0-0);padding-bottom:env(safe-area-inset-bottom,0px)}
   body.setup-on .dock,body.setup-on .tp,body.setup-on .qbar{display:none}
-  body.setup-on .gfx{height:max(150px,calc(100svh - var(--setup-h,310px) - var(--tabs-h,48px) - var(--bar-h2,106px) - 40px))}
+  body.setup-on .gfx{height:max(150px,calc(100svh - var(--setup-h,310px) - var(--tabs-h,48px) - var(--bar-h2,106px) - 49px))}
   /* the 3-D view's text stays small so the blank and tool keep most of the view; nothing is dropped */
   .col-gfx .ovl{font-size:12px;line-height:1.45}
   .ovl-tl{top:5px;left:6px}.ovl-tr{top:5px;right:6px}

@@ -107,7 +107,7 @@ async function run(phone, lang) {
       const s = await page.evaluate(() => { const h = document.getElementById('hmore'), r = h.getBoundingClientRect(), last = Math.max(...[...h.querySelectorAll('button')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect().bottom)), under = innerHeight - r.bottom;
         return { top: r.top, w: r.width === innerWidth, empty: Math.round(r.bottom - last), fits: r.bottom <= innerHeight + 1, scroll: h.scrollHeight > h.clientHeight + 1, under: Math.round(under), dim: under < 8 || document.elementFromPoint(innerWidth / 2, innerHeight - 4).id === 'scrim' }; });
       if (s.top || !s.w || !s.fits || !s.dim || (!s.scroll && s.empty > 30)) sheet.push({ width, height, ...s });
-      if (s.under > 20) { await page.touchscreen.tap(width / 2, height - 8); await page.waitForTimeout(60); if (await page.evaluate(() => document.getElementById('hmore').classList.contains('open'))) sheet.push({ width, height, tap: 'does not close it' }); } else await click(page, '#hmore-x');
+      if (s.under > 20) { await page.touchscreen.tap(width / 2, height - 8); if (!(await page.waitForFunction(() => !document.getElementById('hmore').classList.contains('open'), null, { timeout: 3000 }).then(() => true, () => false))) { sheet.push({ width, height, tap: 'does not close it' }); await click(page, '#hmore-x'); } } else await click(page, '#hmore-x');
     }
     await page.setViewportSize(was); await page.waitForTimeout(200); await page.tap('#b-menu'); await page.waitForTimeout(350); await page.tap('#dlinks [data-set-tab=mach]');
     t.ok(!sheet.length, tag + 'rule 2: the menu is as tall as its rows, the page under it is dimmed, a tap there closes it (320, 390, 430 px wide, 568 to 932 high)', sheet);
