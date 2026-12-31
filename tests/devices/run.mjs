@@ -18,7 +18,7 @@ const shot = async (name) => { const f = join(OUT, `${where}-${name}.png`);
   else if (where === 'android') { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }); if (r.stdout?.length) writeFileSync(f, r.stdout); }
   else await page?.screenshot({ path: f }).catch(() => {}); console.log('  picture ' + f); };
 const server = createServer((q, s) => {
-  if (q.method === 'POST') { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { s.end('ok'); const j = JSON.parse(b); if (q.url.endsWith('shot')) await shot(j.name); else end(j); }); return; }
+  if (q.method === 'POST') { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { const j = JSON.parse(b); if (q.url.endsWith('shot')) await shot(j.name); s.end('ok'); if (!q.url.endsWith('shot')) end(j); }); return; }
   if (q.url === '/') { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(html); } else { s.statusCode = 404; s.end(); }
 });
 await new Promise((r) => server.listen(Number(process.env.PORT) || 0, '127.0.0.1', r)); const port = server.address().port, url = `http://127.0.0.1:${port}/`;
