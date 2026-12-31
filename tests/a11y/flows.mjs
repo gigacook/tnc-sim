@@ -87,7 +87,7 @@ const camera = {
     for (let i = 0; i < 4; i++) { await press(page, 'g'); await settle(page, 500); presets.add(await cam()); }
     if (presets.size < 4) rows.push(bad('view-presets', '2.1.1', 'serious', '#gl', `key G reaches ${presets.size} different views`));
     const focusable = await page.evaluate(() => { const g = document.getElementById('gl'); return g.tabIndex >= 0; });
-    let moved = false; if (focusable) { await page.focus('#gl'); for (const k of ['ArrowLeft', '+', 'PageUp']) { const b = await cam(); await press(page, k); await settle(page, 300); if (await cam() !== b) moved = true; } }
+    let moved = focusable; if (focusable) { await page.focus('#gl'); for (const k of ['ArrowLeft', 'ArrowUp', '+', 'PageDown', 'Shift+ArrowRight', 'Home']) { const b = await cam(); await press(page, k); await settle(page, 300); if (await cam() === b) { moved = false; rows.push(bad('view-key-dead', '2.1.1', 'serious', '#gl', `${k} does nothing on the focused 3-D view`)); } } }
     const buttons = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => window.__a11y.vis(b) && /\b(zoom|rotate|orbit|turn the)\b/i.test(window.__a11y.name(b))).length);
     if (!moved && !buttons) rows.push(bad('no-zoom-orbit-keys', '2.1.1 / 2.5.7 / 2.5.1', 'serious', '#gl', 'zoom, turn and pan in the 3-D view need a wheel, a drag or a pinch: no key and no button does it (only the four fixed views are reachable)'));
     return rows;
@@ -188,7 +188,7 @@ const shortcuts = {
     // on a focused button a letter still works as a shortcut: allowed only when it can be turned off or changed
     await up(page); await page.focus('#b-gear'); const a = await at(page); await press(page, 'm'); const fires = (await at(page)).mgt !== a.mgt; await press(page, 'Escape');
     await page.click('#b-gear'); let sw = 0; for (const t of ['general', 'look', 'view', 'mach', 'adv']) { await page.click('#set-t-' + t); sw += await page.evaluate(() => [...document.querySelectorAll('#set-body [data-set],#set-body label,#set-body button')].filter((e) => /shortcut|single[- ]key|keyboard/i.test(e.textContent + ' ' + (e.getAttribute('aria-label') || '')) && /off|disable|turn|on\b/i.test(e.textContent)).length); }
-    const tips = await page.evaluate(async () => { TNC_SETTINGS.set({ tips: false }); return true; }); await press(page, 'Escape'); await page.evaluate(() => document.activeElement?.blur()); await settle(page, 150); const c = await at(page); await press(page, 'm'); const still = tips && (await at(page)).mgt !== c.mgt;
+    const tips = await page.evaluate(async () => { TNC_SETTINGS.set({ keys: false }); return !!document.querySelector('#set-body [data-switch="keys"]'); }); await press(page, 'Escape'); await page.evaluate(() => document.activeElement?.blur()); await settle(page, 150); const c = await at(page); await press(page, 'm'); const still = !tips || (await at(page)).mgt !== c.mgt;   // the switch of Settings, General ("Shortcuts of one character"); before it there was only the one for the hints (tips)
     if (fires && still) rows.push(bad('single-key-no-switch', '2.1.4', 'serious', 'document (ui.js keydown)', `one-letter shortcuts (M, T, N, H, R, S, E, D, C …) work anywhere on the page and cannot be switched off or changed: ${sw ? 'Settings only hides their hints' : 'Settings has no switch for them'}. Speech input that says a word fires a row of them, D deletes a block`));
     return rows;
   },
@@ -248,7 +248,8 @@ const colour = {
   id: 'flow.colour-only', app: 'sim', title: 'never by colour alone: rapid and feed lines, faults in the listing, the forces card',
   async run(page, x) {
     await start(page, x); const rows = []; await openText(page, 'FAULTY', PROGRAMS.error); await settle(page, 300);
-    const l = await page.evaluate(() => { let one = null; TNC_UI.scene.traverse((o) => { if (o.isLineSegments && o.material.vertexColors && !o.material.isLineDashedMaterial && o.geometry.attributes.position?.count > 4) one ??= o; }); return !!one; });
+    // the rapid moves are a set of their own, drawn dashed; what else is solid (the feed moves, the grid) has the lines to itself
+    const l = !(await page.evaluate(() => { let dashed = false; TNC_UI.scene.traverse((o) => { if (o.isLineSegments && o.material.isLineDashedMaterial && o.geometry.attributes.lineDistance && o.geometry.attributes.position?.count > 1) dashed = true; }); return dashed; }));
     const legend = await page.evaluate(() => { const e = document.querySelector('.lgd'); return e && window.__a11y.vis(e) ? getComputedStyle(e.querySelector('i,span')).borderTopStyle + '|' + e.innerText.replace(/\s+/g, ' ') : ''; });
     if (l) rows.push(bad('path-by-colour', '1.4.1', 'moderate', '#gl', `rapid and feed moves are solid lines in one set that differ only in colour${legend ? ` (the legend reads "${legend.split('|')[1].slice(0, 50)}")` : ''}`));
     await openText(page, 'FORCES', PROGRAMS.good); if (!(await page.locator('#ws-side').isVisible())) await page.click('#b-insp'); await page.click('#st-diag'); await page.evaluate(() => document.activeElement.blur()); await press(page, '4', '6', ' '); await page.waitForFunction(() => /\w/.test(document.getElementById('z-tag')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});

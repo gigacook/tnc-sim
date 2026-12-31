@@ -94,7 +94,8 @@ for (const [W, H] of [[1440, 900], [390, 844]]) {
   // 4. zoomed far out: still inside the far plane
   const far = await page.evaluate(async () => { const U = TNC_UI, c = U.camera, tg = U.controls.target;
     c.position.sub(tg).multiplyScalar(4).add(tg); c.updateMatrixWorld();
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // the camera is moved behind the page's back, with no wheel or key that wakes it: a page at rest sees it on its next slow beat
+    for (const t = performance.now(), f = c.far; c.far === f && performance.now() - t < 2000;) await new Promise((r) => { requestAnimationFrame(r); });
     const st = U.state.res.stock; let worst = 0;
     for (const x of [st.x0, st.x1]) for (const y of [st.y0, st.y1]) for (const z of [st.z0, st.z1]) worst = Math.max(worst, c.position.distanceTo(new U.THREE.Vector3(x, y, z)));
     return { far: c.far, worst }; });

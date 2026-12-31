@@ -221,7 +221,7 @@
 
   /* ---------- what is written on the screen (to compare languages) ---------- */
   A.texts = () => {
-    const out = [], root = A.dialog() || document.body, mark = (e) => { const l = e.closest('[lang]'); return l && l !== document.documentElement ? l.lang : ''; };
+    const out = [], root = A.dialog() || document.body, mark = (e) => { const l = e.closest('[lang]'); return l && l !== document.documentElement ? l.getAttribute('lang') : ''; };
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { const e = n.parentElement, s = n.data.replace(/\s+/g, ' ').trim(); if (s && !e.closest('script,style,textarea,code') && e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert]')) out.push({ s, t: A.sel(e), h: A.snip(e), lang: mark(e), via: 'text' }); }
     for (const e of root.querySelectorAll('[aria-label],[title],[placeholder],[data-tip],[alt]')) if (e.checkVisibility() && !e.closest('[inert]')) for (const a of ['aria-label', 'title', 'placeholder', 'data-tip', 'alt']) { const s = (e.getAttribute(a) || '').replace(/\s+/g, ' ').trim(); if (s) out.push({ s, t: A.sel(e), h: A.snip(e), lang: mark(e), via: a }); }
@@ -246,7 +246,8 @@
         .filter((r) => !floats.some((f) => !f.e.contains(e) && r.left < f.r.right && r.left + r.width > f.r.left && r.top < f.r.bottom && r.top + r.height > f.r.top))
         // a row of the listing on its way under the bar below it lies in the bar's shadow: it is read one row further up
         .filter((r) => !e.closest('.blk,.mrow') || e.closest('.crt,.mgt').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height + 44)))
-        .map((r) => [Math.floor(r.left), Math.floor(r.top), Math.ceil(r.width), Math.ceil(r.height)]);
+        // the outer rows of a line hold no ink, and at the edge of a scrolling box they already show what is beside the box: the letters are measured, not the edge
+        .map((r) => { const e = r.height > 12 ? 2 : 0; return [Math.floor(r.left), Math.ceil(r.top) + e, Math.ceil(r.width), Math.floor(r.height) - 2 * e]; });
       if (!rects.length) continue;
       out.push({ target: A.sel(e), html: A.snip(e), text: e.textContent.trim().slice(0, 40), col, rects, large: px >= 24 || (px >= 18.66 && bold), dead: !!e.closest(':disabled,[aria-disabled=true]') });
     }

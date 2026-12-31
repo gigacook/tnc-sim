@@ -177,7 +177,9 @@ async function places(page, c, tag) {
 
   // TAB is the raw text only where no control has the focus: the page itself and the listing the mouse just clicked
   const rawBy = async (go) => { await page.evaluate(() => T.base()); await go(); await page.keyboard.press('Tab'); const open = await page.evaluate(() => TNC_UI.state.raw && document.activeElement.id === 'raw'); await page.keyboard.press('Tab'); return open && !(await page.evaluate(() => TNC_UI.state.raw)); };
-  c.ok(await rawBy(async () => {}), `${tag} TAB opens the raw text on a fresh page and TAB closes it`);
+  c.ok(await rawBy(async () => {}), `${tag} TAB opens the raw text while no control has the focus and TAB closes it`);
+  { const p = await page.context().newPage(); await p.goto(page.url()); await p.waitForFunction(() => document.querySelectorAll('#plist .blk').length > 5, null, { timeout: 90000 }); await p.keyboard.press('Tab');   // nothing done on the page yet: the first control, as the manual says
+    const f = await p.evaluate(() => ({ raw: TNC_UI.state.raw, at: document.activeElement.className || document.activeElement.id })); c.ok(!f.raw && f.at !== '', `${tag} the first TAB on a new page goes to the first control and opens nothing`, JSON.stringify(f)); await p.close(); }
   c.ok(await rawBy(() => click('#plist .blk:nth-child(8)')), `${tag} TAB opens the raw text after a click on a listing row and TAB closes it`);
   const next = async () => { await page.keyboard.press('Tab'); return page.evaluate(() => TNC_UI.state.raw || document.activeElement.id === 'crt' || document.activeElement === document.body); };
   c.ok(!(await next()), `${tag} the next TAB goes on from the listing to the next control (no keyboard trap)`);
@@ -258,7 +260,7 @@ async function advertised(page, c, tag) {
   await js(() => T.base()); await page.keyboard.press('h'); await js(() => document.querySelector('#help-tabs [data-tab=keys]').click());
   const rows = await js(() => [...document.querySelectorAll('#help-body .klist kbd')].map((k) => k.textContent));
   const tested = new Set(LIST.map(([k]) => k.toLowerCase())), NAMES = { '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight', HOME: 'Home', END: 'End', PGUP: 'PageUp', PGDN: 'PageDown', 'CTRL+Z': 'Control+z', 'CTRL+S': 'Control+s', 'CTRL+O': 'Control+o' };
-  const ELSEWHERE = /^(TAB|N \(.*\)|PRG EDIT|COORDINATES \?)$/;   // TAB and the lesson in part 1, the two dialogs in the soft keys above
+  const ELSEWHERE = /^(TAB|N \(.*\)|3-D VIEW|PRG EDIT|COORDINATES \?)$/;   // TAB and the lesson in part 1, the 3-D view in part 4, the two dialogs in the soft keys above
   const missing = [];
   for (const row of rows.filter((r) => !ELSEWHERE.test(r))) {
     const range = /^(F?)(\d) – \1(\d)$/.exec(row);
@@ -387,6 +389,25 @@ async function keeps(page, c, tag) {
   }
   await base(); await page.focus('#modes [data-m=test]'); await page.keyboard.press('ArrowRight'); b = await snap(page); await page.keyboard.press('s'); a = await snap(page);
   c.ok(b.mode === 'single' && a.cursor === b.cursor + 1, `${tag} mode tabs reached with the keyboard: the arrow chooses the mode, S steps`, `${b.mode} ${b.cursor} ${a.cursor}`);
+
+  // the 3-D view: its keys act while TAB has put the focus on it, and never after a click on it
+  const cam = () => js(() => [...TNC_UI.camera.position.toArray(), ...TNC_UI.controls.target.toArray()].map((v) => v.toFixed(2)).join()), VIEW = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Shift+ArrowLeft', 'Shift+ArrowUp', '+', '-', 'PageUp', 'PageDown', 'Home'];
+  if (c.ok(await tabTo('gl'), `${tag} TAB reaches the 3-D view`)) {
+    b = await snap(page); const dead = [];
+    for (const k of VIEW) { const v = await cam(); await page.keyboard.press(k); if (await cam() === v) dead.push(k); }
+    a = await snap(page); c.ok(!dead.length && !same(a, b) && a.t === b.t, `${tag} arrows, SHIFT + arrows, + - PAGE UP / DOWN and HOME move the picture and nothing else`, `${dead.join(' ')} · ${same(a, b)}`);
+    await page.keyboard.press('s'); c.ok((await snap(page)).cursor === b.cursor + 1, `${tag} S steps while the 3-D view has the focus`);
+    await page.keyboard.press('Tab'); c.ok(await js(() => document.activeElement.id !== 'gl'), `${tag} TAB leaves the 3-D view`);
+  }
+  await base(); await js(() => document.activeElement?.blur()); await page.locator('#gl').click({ position: { x: 300, y: 300 } }); { const v = await cam(); b = await snap(page); await page.keyboard.press('ArrowDown'); await page.keyboard.press('+'); a = await snap(page);
+    c.ok(await cam() === v && a.cursor === b.cursor + 1 && a.ovr > b.ovr, `${tag} after a click on the 3-D view ↓ moves the block cursor and + is the override`, `${b.cursor} ${a.cursor} ${b.ovr} ${a.ovr}`); }
+  // shortcuts of one character switched off (Settings, General)
+  await base(); await js(() => { TNC_SETTINGS.set('keys', false); document.activeElement?.blur(); }); b = await snap(page);
+  for (const k of ['s', 'm', 'd', '3', '+', ',', '/']) await page.keyboard.press(k);
+  a = await snap(page); const caps = await js(() => [...document.querySelectorAll('#sks .kh')].map((e) => e.textContent).filter((x) => x.length === 1).length + document.querySelectorAll('[aria-keyshortcuts="M"]').length);
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('F3'); const on = await snap(page); await js(() => { TNC_SETTINGS.set('keys', true); }); await page.keyboard.press('m');
+  c.ok(!same(a, b) && !caps && on.cursor === b.cursor + 1 && on.mode === 'single' && (await snap(page)).mgt, `${tag} shortcuts of one character off: letters, digits and signs do nothing and are not shown, ↓ and F3 act; on again: M acts`, `${same(a, b)} ${caps} ${on.mode}`);
+  await page.keyboard.press('Escape');
 
   // the keys of a view act on what is on screen
   await base(); await js(() => document.getElementById('b-tools').click()); b = await snap(page);

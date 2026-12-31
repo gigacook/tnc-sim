@@ -131,6 +131,9 @@ var TNC_JOBS_UI = (function () {
   function $(id) { return document.getElementById(id); }
   /* the job's text; the open job's with its seed (the exam: each attempt's debriefs say what it planted) */
   function TX(j) { return JOBS.text(j, lang(), j === job ? seedOf() : undefined); }
+  /* a job written in Swedish and English only shows its English text to others, and says so to a voice that reads it */
+  function own(j) { return j.text && j.text[lang()] ? '' : ' lang="en"'; }
+  function inOwn(el, j) { if (own(j)) el.lang = 'en'; else el.removeAttribute('lang'); }
   function seedOf() { return st && st.seed != null ? st.seed : undefined; }
   function newSeed(j) { return typeof j.vary === 'function' ? Math.floor(Math.random() * 1e9) : undefined; }
 
@@ -209,8 +212,8 @@ var TNC_JOBS_UI = (function () {
     body.innerHTML = '<div class="lgrid">' + JOBS.list.map(function (j) {
       let t = TX(j), s = all[j.id], open_ = JOBS.allowed(j, p);
       let tag = s && s.done ? '✓ ' + esc(S('done')) : j.free ? esc(S('free')) : open_ ? (j.exam ? esc(S('exam')) : '') : esc(S('paidOnly'));
-      return '<button type="button" class="lcard learn" data-job="' + esc(j.id) + '"' + (open_ ? '' : ' aria-disabled="true" title="' + esc(TT('tier.jobs')) + '"') + '><span class="n">' + esc(S('job')) + ' ' + j.n + '</span><span class="t">' + esc(t.title) + '</span>' +
-        '<span class="dn">' + tag + '</span><span class="b">' + esc(t.blurb) + '</span></button>';
+      return '<button type="button" class="lcard learn" data-job="' + esc(j.id) + '"' + (open_ ? '' : ' aria-disabled="true" title="' + esc(TT('tier.jobs')) + '"') + '><span class="n">' + esc(S('job')) + ' ' + j.n + '</span><span class="t"' + own(j) + '>' + esc(t.title) + '</span>' +
+        '<span class="dn">' + tag + '</span><span class="b"' + own(j) + '>' + esc(t.blurb) + '</span></button>';
     }).join('') + '</div>';
     body.onclick = function (e) { let c = e.target.closest('[data-job]'); if (c) open(c.dataset.job); };
   };
@@ -257,7 +260,7 @@ var TNC_JOBS_UI = (function () {
     sides.right.forEach(function (d, i) { lines += dimY(B.x + 6 + 5 * i, d.nominal, n(d.nominal)); });
     sides.left.forEach(function (d, i) { lines += dimY(-6 - 5 * i, d.nominal, n(d.nominal), true); });
     let top = 7 + 5 * sides.top.length, bot = B.y + 10 + 5 * sides.bottom.length, lft = -18 - 5 * sides.left.length, rgt = B.x + 18 + 5 * sides.right.length;
-    let svg = '<svg class="jb-draw" viewBox="' + lft + ' ' + (-top) + ' ' + (rgt - lft) + ' ' + (bot + top + 6) + '" role="img" aria-label="' + esc(TX(j).drawingAlt || S('drawingAlt')) + '" font-family="var(--gc-font-mono)">' +
+    let svg = '<svg class="jb-draw" viewBox="' + lft + ' ' + (-top) + ' ' + (rgt - lft) + ' ' + (bot + top + 6) + '" role="img"' + (TX(j).drawingAlt ? own(j) : '') + ' aria-label="' + esc(TX(j).drawingAlt || S('drawingAlt')) + '" font-family="var(--gc-font-mono)">' +
       '<rect x="0" y="0" width="' + B.x + '" height="' + B.y + '" fill="none" stroke="currentColor" stroke-width=".7"/>' + paths + lines +
       '<text x="0" y="' + (bot + 4) + '" font-size="4.2" fill="currentColor" fill-opacity=".8">' + B.x + ' × ' + B.y + ' × ' + B.z + '</text></svg>';
     drawCache[key] = svg;
@@ -296,10 +299,10 @@ var TNC_JOBS_UI = (function () {
     if (res.seconds != null && !res.faults.some(function (f) { return f.code === 'TIME'; }))
       h += '<p>' + esc(res.maxCycle != null ? S('cycleMax', { s: Math.ceil(res.seconds), max: res.maxCycle }) : S('cycle', { s: Math.ceil(res.seconds) })) + '</p>';
     if (res.pass) {
-      h += '<p>' + md(ut.debrief) + '</p>';
-      if (u.layer === 2) h += '<p>' + esc(TX(job).whyFault) + '</p>';     // the unit where the job's own fault is found
+      h += '<p' + own(job) + '>' + md(ut.debrief) + '</p>';
+      if (u.layer === 2) h += '<p' + own(job) + '>' + esc(TX(job).whyFault) + '</p>';     // the unit where the job's own fault is found
       let L = u.lesson && window.TNC_LESSONS && TNC_LESSONS.breakit.filter(function (x) { return x.id === u.lesson; })[0];
-      if (L) h += '<p class="jb-k">' + esc(S('lesson')) + ' «' + esc(L.title) + '»</p><p lang="en">' + md(L.why) + '</p><p lang="en"><strong>' + md(L.rule) + '</strong></p>' + (lang() === 'en' ? '' : '<p class="jb-note">' + esc(S('lessonLang')) + '</p>');
+      if (L) h += '<p class="jb-k">' + esc(S('lesson')) + ' «<span lang="en">' + esc(L.title) + '</span>»</p><p lang="en">' + md(L.why) + '</p><p lang="en"><strong>' + md(L.rule) + '</strong></p>' + (lang() === 'en' ? '' : '<p class="jb-note">' + esc(S('lessonLang')) + '</p>');
     }
     h += '</div>';
     if (res.rows.length) {
@@ -325,23 +328,24 @@ var TNC_JOBS_UI = (function () {
   function renderSheet() {
     if (!job) return;
     let t = TX(job), u = job.units[st.unit], ut = t.units[u.id], res = st.last && st.last.unit === u.id ? st.last : null;
-    $('m-job-t').textContent = S('job') + ' ' + job.n + ' · ' + t.title;
+    let tl = own(job);
+    $('m-job-t').innerHTML = esc(S('job') + ' ' + job.n) + ' · <span' + tl + '>' + esc(t.title) + '</span>';
     $('jb-close').textContent = S('close');
     let h = '<ol class="jb-steps" aria-label="' + esc(S('units')) + '">' + job.units.map(function (x, i) {
       let open_ = JOBS.canOpen(st, i), passed = i < st.reached || st.done;
-      return '<li><button type="button" data-unit="' + i + '"' + (i === st.unit ? ' aria-current="step"' : '') + (open_ ? '' : ' disabled title="' + esc(S('locked')) + '"') + '>' + (passed ? '✓ ' : '') + (i + 1) + ' · ' + esc(t.units[x.id].title) + '</button></li>';
+      return '<li><button type="button" data-unit="' + i + '"' + (i === st.unit ? ' aria-current="step"' : '') + (open_ ? '' : ' disabled title="' + esc(S('locked')) + '"') + '>' + (passed ? '✓ ' : '') + (i + 1) + ' · <span' + tl + '>' + esc(t.units[x.id].title) + '</span></button></li>';
     }).join('') + '</ol>';
     if (!(job.text && job.text[lang()])) h += '<p class="jb-note">' + esc(S('jobLang')) + '</p>';
     /* the exam: each attempt is its own seed (a new one on "Start the job over"); the note says no certificate */
-    if (job.exam || t.examNote) h += '<p class="jb-note" id="jb-exam"><strong>' + esc(S('oExam')) + (seedOf() != null ? ' · ' + esc(S('attempt', { seed: seedOf() })) : '') + '.</strong> ' + esc(t.examNote || '') + '</p>';
-    h += '<div class="jb-card"><h4>' + esc(ut.title) + '</h4><p class="who">' + esc(ut.speaker) + '</p>' + ut.text.map(function (p) { return '<p>' + md(p) + '</p>'; }).join('') +
-      '<p class="jb-k" style="margin-top:10px">' + esc(S('task')) + '</p><p><strong>' + md(ut.task) + '</strong></p></div>';
+    if (job.exam || t.examNote) h += '<p class="jb-note" id="jb-exam"><strong>' + esc(S('oExam')) + (seedOf() != null ? ' · ' + esc(S('attempt', { seed: seedOf() })) : '') + '.</strong> <span' + tl + '>' + esc(t.examNote || '') + '</span></p>';
+    h += '<div class="jb-card"><h4' + tl + '>' + esc(ut.title) + '</h4><p class="who"' + tl + '>' + esc(ut.speaker) + '</p>' + ut.text.map(function (p) { return '<p' + tl + '>' + md(p) + '</p>'; }).join('') +
+      '<p class="jb-k" style="margin-top:10px">' + esc(S('task')) + '</p><p' + tl + '><strong>' + md(ut.task) + '</strong></p></div>';
     h += resultHtml(res, u, ut);
     if (u.layer === 5 && res) h += billHtml(res);
     else if (st.runs.length) h += '<p class="jb-note">' + esc(S('spent', { runs: st.runs.length, s: Math.ceil(st.runs.reduce(function (a, r) { return a + r.seconds; }, 0)) })) + '</p>';
     if (st.done && u.layer === 5) h += '<p><strong>' + esc(S('jobDone', { n: job.n })) + '</strong></p>';
-    h += '<details' + (st.unit === 0 && !res ? ' open' : '') + '><summary>' + esc(S('order')) + '</summary><p class="jb-note">' + esc(t.role) + '</p>' + drawing(job) + '<dl>' +
-      [['oCustomer', t.customer], ['oMaterial', t.material], ['oDrawing', t.drawing], ['oTools', t.tools], ['oLimits', t.limits], ['oDue', t.due], ['oCosts', t.costs], ['oBudget', t.budget]].filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(S(r[0])) + (r[0] === 'oBudget' ? q(S('oBudget'), t.storyNumbers) : '') + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') +
+    h += '<details' + (st.unit === 0 && !res ? ' open' : '') + '><summary>' + esc(S('order')) + '</summary><p class="jb-note"' + tl + '>' + esc(t.role) + '</p>' + drawing(job) + '<dl>' +
+      [['oCustomer', t.customer], ['oMaterial', t.material], ['oDrawing', t.drawing], ['oTools', t.tools], ['oLimits', t.limits], ['oDue', t.due], ['oCosts', t.costs], ['oBudget', t.budget]].filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(S(r[0])) + (r[0] === 'oBudget' ? q(S('oBudget'), t.storyNumbers) : '') + '</dt><dd' + tl + '>' + esc(r[1]) + '</dd>'; }).join('') +
       '</dl><p class="jb-k">' + esc(S('oDims')) + '</p>' + dimsTable(job) + '</details>';
     let body = $('jb-body'); body.innerHTML = h; body.scrollTop = 0;
     $('jb-run').textContent = S('run'); $('jb-restart').textContent = S('restart'); $('jb-leave').textContent = S('leave');
@@ -353,9 +357,9 @@ var TNC_JOBS_UI = (function () {
     let t = TX(job), u = job.units[st.unit], ut = t.units[u.id];
     bar.hidden = false;
     $('jbb-k').textContent = S('job') + ' ' + job.n + ' · ' + S('unit') + ' ' + (st.unit + 1) + '/' + job.units.length;
-    $('jbb-t').textContent = ut.title;
+    $('jbb-t').textContent = ut.title; inOwn($('jbb-t'), job);
     $('jbb-x').setAttribute('aria-label', S('leave'));
-    $('jbb-task').textContent = waiting ? S('running') : ut.task;
+    $('jbb-task').textContent = waiting ? S('running') : ut.task; if (waiting) $('jbb-task').removeAttribute('lang'); else inOwn($('jbb-task'), job);
     $('jbb-sheet').textContent = S('sheet');
     $('jbb-run').textContent = waiting ? S('skip') : S('run');
     /* free tier (P3 part 2): no skipping the run, it plays at real time; the button stays in view with the plain line */

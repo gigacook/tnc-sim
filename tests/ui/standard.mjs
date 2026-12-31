@@ -84,7 +84,7 @@ async function run(phone, lang) {
   /* rule 2: each setting exactly once, and in Settings */
   const homes = await page.evaluate(() => {
     const S = document.getElementById('m-set'), want = ['lang', 'decimal', 'motion', 'skin', 'env', 'quality', 'holder', 'path', 'vice'].map((k) => `[data-set="${k}"]`)
-      .concat(['sound', 'tips', 'hand'].map((k) => `[data-switch="${k}"]`), ['#mach-seg', '#b-labels', '#b-vec', '#b-pick', '#b-fx', '#b-cool', '#b-fire', '#mat-sel', '#c-kind', '#c-op', '#c-thin', '#z-kw', '#z-n', '#unlock-have', '#set-prof', '#set-dev']);
+      .concat(['sound', 'tips', 'keys', 'hand'].map((k) => `[data-switch="${k}"]`), ['#mach-seg', '#b-labels', '#b-vec', '#b-pick', '#b-fx', '#b-cool', '#b-fire', '#mat-sel', '#c-kind', '#c-op', '#c-thin', '#z-kw', '#z-n', '#unlock-have', '#set-prof', '#set-dev']);
     document.getElementById('b-gear').click();
     const bad = want.filter((q) => { const n = [...document.querySelectorAll(q)].filter((e) => !e.closest('#setup')); return q === '#set-dev' ? n.length > 1 : n.length !== 1 || !S.contains(n[0]); });      // #set-dev: that page is drawn when it is opened
     const seen = new Set(); for (const b of document.querySelectorAll('#set-tabs [role=tab]')) { b.click(); for (const q of want) if (document.querySelector(q)?.checkVisibility()) seen.add(q); }
@@ -92,13 +92,27 @@ async function run(phone, lang) {
     return { bad, unseen: want.filter((q) => !seen.has(q)) };
   });
   t.ok(!homes.bad.length, tag + 'rule 2: every setting is in Settings, once', homes.bad);
-  t.ok(phone ? homes.unseen.join() === '[data-switch="tips"]' : !homes.unseen.length, tag + 'rule 2: and it can be seen on one of its pages' + (phone ? ' (the key hints: only with a keyboard)' : ''), homes.unseen);
+  t.ok(phone ? homes.unseen.join() === '[data-switch="tips"],[data-switch="keys"]' : !homes.unseen.length, tag + 'rule 2: and it can be seen on one of its pages' + (phone ? ' (the two about keys: only with a keyboard)' : ''), homes.unseen);
   if (phone) {
     await tap(page, '#b-menu', true); await page.waitForTimeout(350);
     const m = await page.evaluate(() => { const r = document.getElementById('hmore').getBoundingClientRect(); return { w: r.width, W: innerWidth, h: r.height, H: innerHeight, ctl: document.querySelectorAll('#hmore :is([role=radio],[role=switch],select,input)').length }; });
-    t.ok(Math.abs(m.w - m.W) < 1 && m.h >= m.H - 1 && !m.ctl, tag + 'rule 2: the menu is a full-width sheet of links, no copies of settings', m);
+    t.ok(Math.abs(m.w - m.W) < 1 && !m.ctl, tag + 'rule 2: the menu is a full-width sheet of links, no copies of settings', m);
     await page.tap('#dlinks [data-set-tab=mach]');
     t.ok(await page.evaluate(() => document.getElementById('set-t-mach').getAttribute('aria-selected') === 'true' && document.getElementById('mach-seg').checkVisibility()), tag + 'rule 2: a link of the menu opens its page of Settings');
+    await close(page);
+    /* pictures 14 and 17: the sheet ends where its last row ends, whatever the screen; the page under it is dimmed and a tap there closes it */
+    const sheet = [], was = page.viewportSize();
+    for (const width of [320, 390, 430]) for (const height of [568, 667, 844, 932]) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(120); await page.tap('#b-menu'); await page.waitForTimeout(80);
+      await page.evaluate(() => Promise.all(document.getElementById('hmore').getAnimations().map((a) => a.finished)));   // measured when it has come to rest
+      const s = await page.evaluate(() => { const h = document.getElementById('hmore'), r = h.getBoundingClientRect(), last = Math.max(...[...h.querySelectorAll('button')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect().bottom)), under = innerHeight - r.bottom;
+        return { top: r.top, w: r.width === innerWidth, empty: Math.round(r.bottom - last), fits: r.bottom <= innerHeight + 1, scroll: h.scrollHeight > h.clientHeight + 1, under: Math.round(under), dim: under < 8 || document.elementFromPoint(innerWidth / 2, innerHeight - 4).id === 'scrim' }; });
+      if (s.top || !s.w || !s.fits || !s.dim || (!s.scroll && s.empty > 30)) sheet.push({ width, height, ...s });
+      if (s.under > 20) { await page.touchscreen.tap(width / 2, height - 8); if (!(await page.waitForFunction(() => !document.getElementById('hmore').classList.contains('open'), null, { timeout: 3000 }).then(() => true, () => false))) { sheet.push({ width, height, tap: 'does not close it' }); await click(page, '#hmore-x'); } } else await click(page, '#hmore-x');
+      await page.evaluate(() => Promise.all(document.getElementById('hmore').getAnimations().map((a) => a.finished)));
+    }
+    await page.setViewportSize(was); await page.waitForTimeout(200); await page.tap('#b-menu'); await page.waitForTimeout(350); await page.tap('#dlinks [data-set-tab=mach]');
+    t.ok(!sheet.length, tag + 'rule 2: the menu is as tall as its rows, the page under it is dimmed, a tap there closes it (320, 390, 430 px wide, 568 to 932 high)', sheet);
   } else { await page.click('#b-mach'); t.ok(await page.evaluate(() => document.getElementById('mach-seg').checkVisibility()), tag + 'rule 2: the machine button opens Settings, Machine and tools'); }
 
   /* rule 3: the "?" */
@@ -119,7 +133,7 @@ async function run(phone, lang) {
     await page.keyboard.press('Enter'); t.ok((await isOpen()).open, tag + 'rule 3: ENTER opens it again'); await page.keyboard.press('Escape');
   }
   await close(page);
-  const lone = await page.evaluate(() => { const has = (e) => !!e?.querySelector('.q'); return ['set.ckind', 'set.cut', 'set.thin', 'set.mat'].filter((k) => !has(document.querySelector(`#m-set [data-i18n="${k}"]`)?.closest('.srow'))).concat(has(document.querySelector('#zcard h3')) ? [] : ['forces']); });
+  const lone = await page.evaluate(() => { const has = (e) => !!e?.querySelector('.q'); return ['set.ckind', 'set.cut', 'set.thin', 'set.mat'].filter((k) => !has(document.querySelector(`#m-set [data-i18n="${k}"]`)?.closest('.srow'))).concat(has(document.querySelector('#zcard h2')) ? [] : ['forces']); });
   t.ok(!lone.length, tag + 'rule 3: Cutting forces, Coolant at M8, Cut and Thin walls each have their "?"', lone);
 
   /* rule 4: one choice component with one mark */
@@ -149,6 +163,12 @@ async function run(phone, lang) {
   /* rule 7 */
   const one = await page.evaluate(() => { TNC_UI.inspect('ref'); const r = document.getElementById('sp-ref').textContent, c = document.getElementById('cmp-box'), d = document.getElementById('sp-diag'); return { refs: [...document.querySelectorAll('#ref-pick .tile')].map((b) => b.dataset.ref), long: r.length, closed: !c.open, last: d.lastElementChild === c || d.contains(c), sys: /HEIDENHAIN/.test(d.textContent), about: /HEIDENHAIN/.test(document.querySelector('#set-body [data-page=about]').textContent) }; });
   t.ok(one.refs.join() === 'cycles,tools,machine', tag + 'rule 7: the reference holds cycles, tools and machine, no copy of the manual or the keys', one.refs);
+  /* the list of keys: Help › Shortcuts and nowhere else. A copy is a screen with three or more of its lines, shown or folded */
+  const list = await (async () => { const back = await SCREENS['help-keys'](page), r = await page.evaluate(() => ({ lists: document.querySelectorAll('.klist').length, lines: [...document.querySelectorAll('.klist span')].map((e) => e.textContent.trim()).filter((x) => x.length > 12) })); await back(); return r; })();
+  const copies = await sweep(page, phone, async (name) => (name === 'help-keys' ? [] : page.evaluate((L) => { const text = document.body.innerText + ' ' + [...document.querySelectorAll('.modal:not([hidden]),.spane:not([hidden]),#mgt')].map((e) => e.textContent).join(' '), n = L.filter((x) => text.includes(x)); return document.querySelector('.modal:not([hidden]) .klist') || n.length > 2 ? n.slice(0, 3).concat('a second list') : []; }, list.lines)));
+  t.ok(list.lists === 1 && list.lines.length > 15 && !copies.length, tag + 'rule 7: the list of keys exists exactly once, in Help › Shortcuts', { lists: list.lists, lines: list.lines.length, copies });
+  await click(page, '#b-help'); await click(page, '#help-tabs [data-tab=manual]'); await click(page, '#help-body [data-keys-go]');
+  t.ok(await page.evaluate(() => document.querySelector('#help-tabs [data-tab=keys]').getAttribute('aria-selected') === 'true' && !!document.querySelector('#help-body .klist')), tag + 'rule 7: the manual links to it'); await close(page);
   t.ok(!one.sys && one.about, tag + 'rule 7: the trademark line is in Settings, About and not in Diagnostics', one);
 
   /* rule 8 */
@@ -200,6 +220,12 @@ async function run(phone, lang) {
   const got = [];
   for (const s of [{ v: 1, holder: 'show' }, { v: 1, holder: 'outline' }, { v: 2, holder: 'show' }]) { const p = await open(false, 'en', { set: s }); got.push(await p.evaluate(() => TNC_SETTINGS.get('holder'))); await p.context().close(); }
   t.ok(got.join() === 'hide,outline,show', 'rule 9: a stored choice of the holder is kept, the old default is not one', got);
+  /* the change happens once: who picks Shown after it keeps it, however often the page is loaded */
+  const p = await open(false, 'en', { set: { v: 1, holder: 'show' } }), now = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('tnc.settings.v1')); return s.v + ' ' + s.holder + ' ' + TNC_SETTINGS.get('holder'); }), seen = [await now()];
+  await p.reload(); await p.waitForFunction(() => window.TNC_SETTINGS && document.querySelector('#dro .drow')); seen.push(await now());
+  await click(p, '#b-gear'); await click(p, '#set-t-view'); await p.click('#set-body [data-set=holder] [data-v=show]'); seen.push(await now());
+  for (let i = 0; i < 2; i++) { await p.reload(); await p.waitForFunction(() => window.TNC_SETTINGS && document.querySelector('#dro .drow')); seen.push(await now()); }
+  t.ok(seen.join() === '2 hide hide,2 hide hide,2 show show,2 show show,2 show show', 'rule 9: the old default is replaced once; Shown picked after that stays over reloads', seen); await p.context().close();
 }
 for (const [phone, lang] of [[true, 'en'], [false, 'sv'], [true, 'sv'], [false, 'en']]) if (!only.length || only.includes((phone ? 'phone-' : 'desktop-') + lang)) await run(phone, lang);
 await browser.close();
