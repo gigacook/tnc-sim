@@ -97,6 +97,17 @@ gc-footer-bar { display: block; }
 .nf-steps li+li::before{content:"→";color:var(--gc-ink-2)}
 .nf-steps li>*{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
 .nf-steps li>b{border:0;padding:0}
+.nr{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none;counter-reset:nr}
+.nr>li{counter-increment:nr;border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-3)}
+.nr h3{margin:0;font:600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans)}
+.nr h3::before{content:counter(nr) ". "}
+.nr dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:var(--gc-space-1) var(--gc-space-3)}
+.nr dt{color:var(--gc-ink-2)}
+.nr dd{margin:0}
+.nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
+.nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
+.nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}
 .nf-round{margin:0;padding-left:var(--gc-space-5);display:grid;gap:var(--gc-space-1)}
 .nf-chips{display:flex;flex-wrap:wrap;gap:var(--gc-space-2);margin:0;max-width:none}
 .nf-chips code{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
@@ -117,14 +128,17 @@ gc-footer-bar { display: block; }
 <main id="main" class="wrap">
 <nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Start</a></li><li><a href="https://gigacook.github.io/tnc-sim/news/" aria-current="page">Nytt</a></li></ol></nav>
 <h1>Nytt</h1>
-<p class="news-now">Simulatorn är nu på version <b>0.12.2</b>.</p>
+<p class="news-now">Simulatorn är nu på version <b>0.13.0</b>.</p>
 <ul class="news-list">
-<li><h2><a href="version-0-12-2/">Version 0.12.2</a></h2>
-<p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
-<p>Mer från operatörens lista: Q-parametrarna syns nu som status under körningen, och REP räknar ner i listningen. Webbappen och sidorna går att använda med tangentbord och skärmläsare.</p></li>
+<li><h2><a href="version-0-13-0/">Version 0.13.0</a></h2>
+<p class="news-meta"><time datetime="2026-12-31">2026-12-31</time></p>
+<p>Gränssnittet är omgjort efter en regel: rent framtill, tungt baktill. Elva regler gäller nu överallt, i simulatorn, webbappen, Play och sidorna. Simulatorn har också blivit mycket snabbare.</p></li>
 <li><h2><a href="speed/">Fart: mätt, rättat, mätt igen</a></h2>
 <p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
 <p>Första bilden kommer på 1,6 sekunder i stället för 5,3, och en stilla sida låter processorn vila. Diagram över vad som är vunnet och vad som är kvar.</p></li>
+<li><h2><a href="version-0-12-2/">Version 0.12.2</a></h2>
+<p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
+<p>Mer från operatörens lista: Q-parametrarna syns nu som status under körningen, och REP räknar ner i listningen. Webbappen och sidorna går att använda med tangentbord och skärmläsare.</p></li>
 <li><h2><a href="version-0-12-1/">Version 0.12.1</a></h2>
 <p class="news-meta"><time datetime="2026-12-30">2026-12-30</time></p>
 <p>Operatören som kör en riktig TNC 430 testade simulatorn med två av sina egna program och skickade en lista med fel. Den här versionen rättar felen i tolken, ritar maskinens svänghuvud och gör simulatorn snabbare. Resten av listan är på väg.</p></li>
@@ -132,6 +146,7 @@ gc-footer-bar { display: block; }
 <h2>Versionshistorik</h2>
 <p class="note">Ingen version före 1.0 är en release. Nyast står överst.</p>
 <ul class="news-hist">
+<li><p class="news-meta"><b>0.13.0</b> · <time datetime="2026-12-31">2026-12-31</time></p><p>Gränssnittet är omgjort efter en regel: rent framtill, tungt baktill. Elva regler gäller nu överallt, i simulatorn, webbappen, Play och sidorna. Simulatorn har också blivit mycket snabbare.</p></li>
 <li><p class="news-meta"><b>0.12.2</b> · <time datetime="2026-12-30">2026-12-30</time></p><p>Mer från operatörens lista: Q-parametrarna syns nu som status under körningen, och REP räknar ner i listningen. Webbappen och sidorna går att använda med tangentbord och skärmläsare.</p></li>
 <li><p class="news-meta"><b>0.12.1</b> · <time datetime="2026-12-30">2026-12-30</time></p><p>Operatören som kör en riktig TNC 430 testade simulatorn med två av sina egna program och skickade en lista med fel. Den här versionen rättar felen i tolken, ritar maskinens svänghuvud och gör simulatorn snabbare. Resten av listan är på väg.</p></li>
 <li><p class="news-meta"><b>0.12</b> · <time datetime="2026-12-21">2026-12-21</time></p><p>Webbplatsen: startsida med simulatorn och verkstaden, lärosidor och räknare. Operatörens första lista: polära block, P-softkey.</p></li>

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Version 0.13.0 · News, TNC simulator</title>
+<meta name="description" content="The interface is rebuilt on one rule: clean in front, heavy in the back. Eleven rules now hold everywhere, in the simulator, the web app, Play and the…">
+<link rel="canonical" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/">
+<link rel="alternate" hreflang="sv" href="https://gigacook.github.io/tnc-sim/news/version-0-13-0/">
+<link rel="alternate" hreflang="en" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/">
+<link rel="alternate" hreflang="x-default" href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Version 0.13.0 · News, TNC simulator">
+<meta property="og:description" content="The interface is rebuilt on one rule: clean in front, heavy in the back. Eleven rules now hold everywhere, in the simulator, the web app, Play and the…">
+<meta property="og:url" content="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/">
+<meta property="og:site_name" content="TNC 426/430">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../../../shop/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../kit/brand.css">
+<link rel="stylesheet" href="../../../kit/controls.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--gc-canvas); color: var(--gc-ink); }
+html { scroll-padding: var(--gc-space-3); } /* what Tab brings into view comes with its ring */
+body { min-height: 100dvh; display: flex; flex-direction: column; font: 400 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans); }
+a { color: var(--gc-accent); }
+:focus-visible { outline: 3px solid var(--gc-focus); outline-offset: 3px; }
+/* the kit marks a field with a 1 px edge and a faint halo, half of a 2 px ring */
+.gc-input:focus-visible, .gc-select:focus-visible, .gc-textarea:focus-visible { outline: 2px solid var(--gc-focus); outline-offset: 1px; }
+.skip { position: absolute; left: var(--gc-space-4); top: calc(-1 * var(--gc-space-9)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--gc-space-4); background: var(--gc-fill); color: var(--gc-ink); }
+.skip:focus { top: var(--gc-space-2); }
+.wrap { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 var(--gc-space-4); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--gc-space-4); min-height: 56px; }
+.bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); text-decoration: none; }
+main { display: grid; gap: var(--gc-space-5); }
+main.wrap { padding-block: var(--gc-space-5) var(--gc-space-8); }
+main > * { min-width: 0; }
+main .gc-table { display: block; max-width: 100%; overflow-x: auto; }
+.gc-sales > * { min-width: 0; }
+.gc-sales .gc-sales__roles { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+main h1 { margin: 0; font: 400 var(--gc-text-2xl)/var(--gc-leading-2xl) var(--gc-font-serif); }
+main h2 { margin: var(--gc-space-4) 0 0; font: 600 var(--gc-text-lg)/var(--gc-leading-lg) var(--gc-font-sans); }
+main p, main ul { margin: 0; max-width: 66ch; }
+main p a:not([class]) { text-decoration: underline; } /* in a sentence colour alone does not tell a link */
+@media (max-width: 40rem), (pointer: coarse) { .go a { display: inline-flex; align-items: center; min-height: 44px; } } /* a link alone on its line */
+.gc-cert-form .gc-field, .gc-cert-form input { min-width: 0; max-width: 100%; }
+nav[aria-label="Breadcrumb"] ol { display: flex; flex-wrap: wrap; gap: var(--gc-space-2); list-style: none; margin: 0; padding: 0; font-size: var(--gc-text-sm); }
+nav[aria-label="Breadcrumb"] li + li::before { content: "/"; margin-right: var(--gc-space-2); color: var(--gc-muted); }
+nav[aria-label="Breadcrumb"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--gc-ink-2); }
+.note { color: var(--gc-ink-2); }
+.gc-label { letter-spacing: 0; text-transform: none; }
+.gc-footer__bottom a { color: inherit; }
+.gc-ai-policy h1 { display: none; }
+.gc-footer { margin-top: auto; }
+@media (min-width: 42rem) { .wrap { padding: 0 var(--gc-space-6); } }
+
+gc-footer-bar { display: block; }
+.gc-footer-bar .gc-fb > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gc-muted); }
+.gc-footer-bar .gc-fb > summary:hover, .gc-footer-bar .gc-fb[open] > summary { color: var(--gc-ink); }
+.gc-footer-bar .gc-fb__form { display: grid; gap: var(--gc-space-3); max-width: 22rem; padding-block: var(--gc-space-2) var(--gc-space-3); }
+.gc-footer-bar .gc-fb__form .gc-field { display: grid; gap: var(--gc-space-1); }
+.gc-footer-bar .gc-fb__form .gc-textarea { width: 100%; min-height: 88px; }
+.gc-footer-bar .gc-fb__form .gc-btn { min-height: 44px; justify-self: start; }
+.gc-footer-bar .gc-footer__list a[aria-current] { color: var(--gc-ink); text-decoration: underline; text-underline-offset: 2px; }
+
+.news-meta{color:var(--gc-ink-2);margin:0}
+.news-meta b{color:var(--gc-ink)}
+.news li{margin:0 0 var(--gc-space-2)}
+.news li a,.nf a{text-decoration:underline}
+.news-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none}
+.news-list li{border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-2)}
+.news-list h2{margin:0}
+.news-list h2 a{display:inline-flex;align-items:center;min-height:44px}
+.news-list p{margin:0}
+.news-hist{list-style:none;margin:0;padding:0;max-width:none}
+.news-hist li{display:grid;gap:var(--gc-space-1);padding:var(--gc-space-3) 0;border-bottom:1px solid var(--gc-line)}
+.news-hist p{margin:0}
+.nf{margin:0;display:grid;gap:var(--gc-space-2);border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4)}
+.nf figcaption{font-weight:600}
+.nf-grid{display:grid;gap:var(--gc-space-4);grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr))}
+.nf-bars{display:grid;gap:var(--gc-space-2)}
+.nf-row{display:grid;grid-template-columns:4rem 1fr 5.5rem;align-items:center;gap:var(--gc-space-2)}
+.nf-orow{display:grid;gap:var(--gc-space-1);padding-bottom:var(--gc-space-2)}
+.nf-k{color:var(--gc-ink-2)}
+.nf-v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nf-orow .nf-v{white-space:normal;color:var(--gc-ink-2)}
+.nf-row .nf-v{text-align:right}
+.nf-track{display:block;height:12px;position:relative}
+.nf-bar{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0}
+.nf-before{background:var(--gc-ink-2)}
+.nf-now{background:var(--gc-chart-1)}
+.nf-goal::after{content:"";position:absolute;left:var(--goal);top:-4px;bottom:-4px;border-left:2px solid var(--gc-ink)}
+.nf-note{color:var(--gc-ink-2);font-size:var(--gc-text-sm);margin:0}
+.nf-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--gc-space-2);max-width:none}
+.nf-steps li{display:inline-flex;align-items:center;gap:var(--gc-space-2);margin:0}
+.nf-steps li+li::before{content:"→";color:var(--gc-ink-2)}
+.nf-steps li>*{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
+.nf-steps li>b{border:0;padding:0}
+.nr{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none;counter-reset:nr}
+.nr>li{counter-increment:nr;border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-3)}
+.nr h3{margin:0;font:600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans)}
+.nr h3::before{content:counter(nr) ". "}
+.nr dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:var(--gc-space-1) var(--gc-space-3)}
+.nr dt{color:var(--gc-ink-2)}
+.nr dd{margin:0}
+.nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
+.nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
+.nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}
+.nf-round{margin:0;padding-left:var(--gc-space-5);display:grid;gap:var(--gc-space-1)}
+.nf-chips{display:flex;flex-wrap:wrap;gap:var(--gc-space-2);margin:0;max-width:none}
+.nf-chips code{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
+.nd{width:100%;max-width:30rem;height:auto;color:var(--gc-ink-2)}
+.nd-l{fill:none;stroke:currentColor;stroke-width:1.5}
+.nd-a{stroke:var(--gc-chart-1);stroke-width:2.5;fill:none}
+.nd-f{fill:var(--gc-chart-1)}
+.nd-t{fill:var(--gc-ink);font:600 12px var(--gc-font-sans)}
+.nd-s{fill:var(--gc-ink-2);font-weight:400;font-size:10px}
+.nd-b{font-weight:400}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://gigacook.github.io/tnc-sim/"},{"@type":"ListItem","position":2,"name":"News","item":"https://gigacook.github.io/tnc-sim/en/news/"},{"@type":"ListItem","position":3,"name":"Version 0.13.0","item":"https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/"}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap"><a href="../../../">TNC 426/430</a></div></header>
+<main id="main" class="wrap">
+<nav aria-label="Breadcrumb"><ol><li><a href="https://gigacook.github.io/tnc-sim/">Home</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/news/">News</a></li><li><a href="https://gigacook.github.io/tnc-sim/en/news/version-0-13-0/" aria-current="page">Version 0.13.0</a></li></ol></nav>
+<h1>Version 0.13.0</h1>
+<p class="news-meta"><b><time datetime="2026-12-31">2026-12-31</time></b> · Work in progress, not a release</p>
+<p>The interface is rebuilt on one rule: clean in front, heavy in the back. Eleven rules now hold everywhere, in the simulator, the web app, Play and the pages. The simulator has also become much faster.</p>
+<h2>The eleven rules</h2>
+<p>Each rule says how it was before, how it is now and why. The pictures are from a phone.</p>
+<ol class="nr">
+<li><h3>Clean in front</h3>
+<dl><dt>Before</dt><dd>Under the 3-D view sat tool holder, background, effects, a code field and text about free and paid.</dd><dt>Now</dt><dd>Under the view are the time slider and the speeds. Nothing else.</dd><dt>Why</dt><dd>You came to run a program. Everything else is in the way, most of all on a phone.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/09-before.webp" width="390" height="844" loading="lazy" alt="Before: Under the 3-D view sat tool holder, background, effects, a code field and text about free and paid."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/09-after.webp" width="390" height="844" loading="lazy" alt="Now: Under the view are the time slider and the speeds. Nothing else."><figcaption>Now</figcaption></figure></div></li>
+<li><h3>Heavy in the back</h3>
+<dl><dt>Before</dt><dd>Settings was nearly empty, and the same choice sat in two places.</dd><dt>Now</dt><dd>Every choice exists once, in Settings: General, Appearance, View and effects, Machine and tools, Advanced, About. The menu on a phone links there and ends after its last row.</dd><dt>Why</dt><dd>One place to look.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/14-before.webp" width="390" height="844" loading="lazy" alt="Before: Settings was nearly empty, and the same choice sat in two places."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/14-after.webp" width="390" height="844" loading="lazy" alt="Now: Every choice exists once, in Settings: General, Appearance, View and effects, Machine and tools, Advanced, About. The menu on a phone links there and ends after its last row."><figcaption>Now</figcaption></figure></div></li>
+<li><h3>Explanations behind a question mark</h3>
+<dl><dt>Before</dt><dd>Long sentences stood beside the controls and broke into five lines on a phone.</dd><dt>Now</dt><dd>A control has a short label. The explanation is behind a "?": point with the mouse or tap. Warnings stay visible.</dd><dt>Why</dt><dd>The text is needed once. After that it is noise.</dd></dl></li>
+<li><h3>One kind of control for each job</h3>
+<dl><dt>Before</dt><dd>Three looks for "pick one": picture tiles, joined buttons and a list. Tabs broke into two rows.</dd><dt>Now</dt><dd>One tile to pick one of a few, one switch for on and off, tabs in one row that scrolls sideways.</dd><dt>Why</dt><dd>You learn a control once.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/05-before.webp" width="390" height="844" loading="lazy" alt="Before: Three looks for pick one: picture tiles, joined buttons and a list. Tabs broke into two rows."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/05-after.webp" width="390" height="844" loading="lazy" alt="Now: One tile to pick one of a few, one switch for on and off, tabs in one row that scrolls sideways."><figcaption>Now</figcaption></figure></div></li>
+<li><h3>It fits the screen</h3>
+<dl><dt>Before</dt><dd>Tab rows and the tool table ran off to the right, and the first-run card changed size at every step.</dd><dt>Now</dt><dd>Nothing is wider than the screen from 320 points. The card keeps its size. The tool table shows T, name, L and R on a phone.</dd><dt>Why</dt><dd>Clipped and jumping controls look broken.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/22-before.webp" width="390" height="844" loading="lazy" alt="Before: Tab rows and the tool table ran off to the right, and the first-run card changed size at every step."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/22-after.webp" width="390" height="844" loading="lazy" alt="Now: Nothing is wider than the screen from 320 points. The card keeps its size. The tool table shows T, name, L and R on a phone."><figcaption>Now</figcaption></figure></div></li>
+<li><h3>Key words only where there are keys</h3>
+<dl><dt>Before</dt><dd>"ESC", "SPACE" and whole key legends were shown on a phone.</dd><dt>Now</dt><dd>Key hints show only with a keyboard or mouse. On a touch screen Close is an X.</dd><dt>Why</dt><dd>Words about keys the device does not have are clutter.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/13-before.webp" width="390" height="844" loading="lazy" alt="Before: ESC, SPACE and whole key legends were shown on a phone."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/13-after.webp" width="390" height="844" loading="lazy" alt="Now: Key hints show only with a keyboard or mouse. On a touch screen Close is an X."><figcaption>Now</figcaption></figure></div></li>
+<li><h3>Say a thing once</h3>
+<dl><dt>Before</dt><dd>The manual and the key list sat in several places, and "reference" meant two things.</dd><dt>Now</dt><dd>Each piece of content has one home, in Help. The comparison speaks of "run A".</dd><dt>Why</dt><dd>Copies drift apart, and one word with two meanings stops the reader.</dd></dl></li>
+<li><h3>Newest first</h3>
+<dl><dt>Before</dt><dd>The version history began in September with the newest last, in fixed-width lines that broke mid-sentence.</dd><dt>Now</dt><dd>Every history, log and news list has the newest on top, and the text follows the width of the screen.</dd><dt>Why</dt><dd>You want to know what changed last.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/01-before.webp" width="390" height="844" loading="lazy" alt="Before: The version history began in September with the newest last, in fixed-width lines that broke mid-sentence."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/01-after.webp" width="390" height="844" loading="lazy" alt="Now: Every history, log and news list has the newest on top, and the text follows the width of the screen."><figcaption>Now</figcaption></figure></div></li>
+<li><h3>A quiet picture</h3>
+<dl><dt>Before</dt><dd>The tool holder hid the cut, outline lines crossed the whole view and chips covered a small part.</dd><dt>Now</dt><dd>The holder is hidden to begin with (the crash check still counts it). The part fills the view, effects are sparse on a small screen, and the position is one row.</dd><dt>Why</dt><dd>The picture is there to show the cut.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/10-before.webp" width="390" height="844" loading="lazy" alt="Before: The tool holder hid the cut, outline lines crossed the whole view and chips covered a small part."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/10-after.webp" width="390" height="844" loading="lazy" alt="Now: The holder is hidden to begin with (the crash check still counts it). The part fills the view, effects are sparse on a small screen, and the position is one row."><figcaption>Now</figcaption></figure></div></li>
+<li><h3>Good things are not hidden</h3>
+<dl><dt>Before</dt><dd>The small path drawing of a block showed only in the flow view, on the open card.</dd><dt>Now</dt><dd>The path drawing of the current block sits over the listing, one tap away, and shows from the start where there is room.</dd><dt>Why</dt><dd>It was the best explanation on the page, and nobody found it.</dd></dl></li>
+<li><h3>The simulator does the routine work</h3>
+<dl><dt>Before</dt><dd>In the free plan every tool change stopped the run with a dialog: take the wrench, seat the tool, clamp, close the door.</dd><dt>Now</dt><dd>The tool changes by itself. Changing by hand is a setting, off to begin with.</dd><dt>Why</dt><dd>It stopped every first run with a puzzle that has nothing to do with the program.</dd></dl>
+<div class="nr-pair"><figure><img src="../../../news/img/21-before.webp" width="390" height="844" loading="lazy" alt="Before: In the free plan every tool change stopped the run with a dialog: take the wrench, seat the tool, clamp, close the door."><figcaption>Before</figcaption></figure><figure><img src="../../../news/img/21-after.webp" width="390" height="844" loading="lazy" alt="Now: The tool changes by itself. Changing by hand is a setting, off to begin with."><figcaption>Now</figcaption></figure></div></li>
+</ol>
+<figure class="nf"><figcaption>Different faults the accessibility test finds in the simulator</figcaption>
+<div class="nf-bars" role="img" aria-label="Different faults the accessibility test finds in the simulator: before 94 faults, now 0 faults">
+<div class="nf-row"><span class="nf-k">Before</span><span class="nf-track"><span class="nf-bar nf-before" style="width:100.0%"></span></span><span class="nf-v">94 faults</span></div>
+<div class="nf-row"><span class="nf-k">Now</span><span class="nf-track"><span class="nf-bar nf-now" style="width:0.0%"></span></span><span class="nf-v">0 faults</span></div>
+</div></figure>
+<div class="news">
+<h2>Also new</h2>
+<ul>
+<li><b>Speed.</b> The first picture comes in 1.6 seconds instead of 5.3, a program opens in a third of the time and an idle page lets the processor rest. The figures are on <a href="../speed/">the speed page</a>.</li>
+<li><b>The simulator without a mouse and without sight.</b> The accessibility test finds no faults left in the simulator (before, 94 different ones). The 3-D view can be turned and zoomed with keys, the row you stand on in the listing is spoken, messages stay for at least five seconds, and rapid moves are dashed so they do not differ from feed by colour alone.</li>
+<li><b>The web app in three languages.</b> The signed-in pages are in Swedish, English and Serbian and follow the language chosen in the simulator.</li>
+<li><b>The news as posts</b> with charts, and speed as a post of its own.</li>
+</ul>
+<h2>Not checked</h2>
+<ul>
+<li>Everything was tried on an emulated phone and in Chrome and WebKit on a PC, not on a real phone and not with a real screen reader.</li>
+</ul>
+</div>
+</main>
+<footer class="gc-footer gc-footer-bar" data-gc-footer>
+  <div class="gc-footer__cols">
+    <nav class="gc-footer__col" aria-label="Help">
+      <h2 class="gc-footer__head">Help</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../../en/help/">Help</a></li>
+        <li><a href="../../../en/help/#contact">Contact</a></li>
+        <li><details class="gc-fb">
+          <summary>Send feedback</summary>
+          <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
+            <input type="hidden" name="title" value="Feedback: TNC 426/430">
+            <div class="gc-field">
+              <label class="gc-label" for="gc-fb-18">What should we know?</label>
+              <textarea class="gc-textarea" id="gc-fb-18" name="body" rows="3" required aria-describedby="gc-fb-18-help"></textarea>
+              <p class="gc-help" data-notice id="gc-fb-18-help">Becomes an open issue on GitHub: anyone can read it.</p>
+            </div>
+            <button type="submit" class="gc-btn gc-btn--secondary">Send</button>
+          </form>
+        </details></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Terms and data">
+      <h2 class="gc-footer__head">Terms and data</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../../en/terms/">Terms</a></li>
+        <li><a href="../../../en/privacy/">Privacy</a></li>
+        <li><a href="../../../en/ai-policy/">AI policy</a></li>
+      </ul>
+    </nav>
+    <nav class="gc-footer__col" aria-label="Language">
+      <h2 class="gc-footer__head">Language</h2>
+      <ul class="gc-footer__list">
+        <li><a href="../../../news/version-0-13-0/" hreflang="sv" lang="sv">Svenska</a></li>
+        <li><a href="../../../en/news/version-0-13-0/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="gc-footer__bottom">
+    <p><a href="../../../en/terms/#trademarks">Independent simulator, not affiliated with HEIDENHAIN</a></p>
+    <p class="gc-signature">TNC 426/430 · made by <a href="https://github.com/gigacook">gigacook</a></p>
+    <p>&copy; 2026 TNC 426/430</p>
+  </div>
+</footer>
+</body>
+</html>

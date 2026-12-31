@@ -590,4 +590,86 @@ WHAT IS IN:
 BEING WORKED ON:
   - Accessibility in the simulator itself; measured speed work.
 
+v0.13.0  2026-12-31  THE INTERFACE STANDARD, AND SPEED - WORK IN PROGRESS
+----------------------------------------------------------------
+THE STANDARD: clean in front, heavy in the back. Eleven rules, set from
+the owner's review of the live site on a phone, and held on every
+surface: the simulator on phone and desktop, the web app, Play and the
+pages. The rules are in docs/UI-STANDARD.md; a test holds each one.
+
+  1. WHAT IS ON THE MAIN SCREEN
+     Before: holder, background, effects, a code field and plan notes
+             sat under the 3-D view.
+     Now:    the time slider and the speeds. Nothing else.
+     Why:    the front is for running a program.
+  2. SETTINGS IS THE BACK ROOM
+     Before: Settings was nearly empty; the same choice sat in two places.
+     Now:    every choice once, in Settings: General, Appearance, View
+             and effects, Machine and tools, Advanced, About.
+     Why:    one place to look.
+  3. EXPLANATIONS BEHIND A "?"
+     Before: sentences beside the controls, five lines deep on a phone.
+     Now:    a short label and a "?" that opens on hover, focus or tap.
+             Warnings stay visible.
+     Why:    the text is needed once; after that it is noise.
+  4. ONE COMPONENT PER JOB
+     Before: three looks for "pick one"; tabs in two rows.
+     Now:    one tile, one switch, tabs in one row that scrolls.
+     Why:    a control is learnt once.
+  5. IT FITS THE SCREEN
+     Before: tab rows and the tool table ran off the edge; the first-run
+             card changed size at every step.
+     Now:    nothing wider than the screen from 320 px; the card keeps
+             its size; the tool table fits a phone.
+     Why:    clipped and jumping controls read as broken.
+  6. KEY WORDS ONLY WHERE THERE ARE KEYS
+     Before: ESC, SPACE and key legends on a phone.
+     Now:    key hints only with a keyboard or mouse; on touch, Close
+             is an X.
+     Why:    words about keys the device does not have are clutter.
+  7. SAY A THING ONCE
+     Before: the manual and the key list in several places; "reference"
+             meant two things.
+     Now:    one home each, in Help. Compare speaks of "run A".
+     Why:    copies drift apart.
+  8. NEWEST FIRST
+     Before: this history began in September, newest last, in fixed
+             70-column lines.
+     Now:    every history, log and news list is newest first and flows
+             to the width of the screen.
+     Why:    a reader wants to know what changed last.
+  9. THE PICTURE
+     Before: the holder hid the cut; outline lines crossed the view;
+             chips covered a small part.
+     Now:    holder hidden by default (the crash check still counts it),
+             a quiet outline, a part that fills the view, sparse effects
+             on a small screen, the position in one row.
+     Why:    the picture is there to show the cut.
+ 10. GOOD THINGS ARE NOT HIDDEN
+     Before: the path drawing of a block showed only in the flow view.
+     Now:    over the listing, one tap or key J away.
+     Why:    it was the best explanation on the page and nobody found it.
+ 11. THE SIMULATOR DOES THE ROUTINE WORK
+     Before: the free plan stopped every tool change with a dialog.
+     Now:    the tool changes by itself; by hand is a setting, off.
+     Why:    it stopped every first run with a puzzle.
+
+ALSO IN:
+  - Speed, each fix measured before and after by turns: first picture
+    5.3 s -> 1.6 s, open a program 325 -> 106 ms, a frame at 16x
+    26.1 -> 4.4 ms, 20,000 blocks 1952 -> 632 ms, an idle page uses
+    3 % of a processor core instead of 165 %. The page is 0.25 MB
+    larger for it (a ready-made reflection of the room).
+  - The simulator without a mouse and without sight: the accessibility
+    suite finds 0 faults in it (before: 94 different ones, 1264 failed
+    checks). Keys turn and zoom the 3-D view, the listing row is
+    spoken, messages stay 5 s or more, rapid lines are dashed, the
+    one-character shortcuts can be switched off.
+  - The phone menu ends after its last row. A tool-holder choice made
+    from now on stays.
+  - The signed-in web app in Swedish, English and Serbian.
+  - The news as posts with charts; speed as a post of its own.
+NOT CHECKED:
+  - A real phone, a real screen reader, a slow laptop.
+
 (c) 2026 TNC 426 Simulator contributors

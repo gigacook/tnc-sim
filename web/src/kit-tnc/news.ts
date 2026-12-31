@@ -14,6 +14,47 @@ interface Past { version: string; date: string; what: T }
 /** Newest first. A new version is a new entry on top; the entry it replaces becomes one row of HISTORY. */
 export const NEWS: Entry[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-31',
+    state: { sv: 'Pågående arbete, inte en release', en: 'Work in progress, not a release' },
+    lead: {
+      sv: 'Gränssnittet är omgjort efter en regel: rent framtill, tungt baktill. Elva regler gäller nu överallt, i simulatorn, webbappen, Play och sidorna. Simulatorn har också blivit mycket snabbare.',
+      en: 'The interface is rebuilt on one rule: clean in front, heavy in the back. Eleven rules now hold everywhere, in the simulator, the web app, Play and the pages. The simulator has also become much faster.',
+    },
+    groups: [
+      {
+        head: { sv: 'Också nytt', en: 'Also new' },
+        items: [
+          {
+            sv: '<b>Fart.</b> Första bilden kommer på 1,6 sekunder i stället för 5,3, ett program öppnas på en tredjedel av tiden och en stilla sida låter processorn vila. Siffrorna står på <a href="../speed/">sidan om fart</a>.',
+            en: '<b>Speed.</b> The first picture comes in 1.6 seconds instead of 5.3, a program opens in a third of the time and an idle page lets the processor rest. The figures are on <a href="../speed/">the speed page</a>.',
+          },
+          {
+            sv: '<b>Simulatorn utan mus och utan syn.</b> Tillgänglighetstesten hittar inga fel kvar i simulatorn (förut 94 olika). 3D-vyn går att vrida och zooma med tangenter, raden man står på i listningen läses upp, meddelanden står kvar i minst fem sekunder, och snabbgång är streckad så att den inte bara skiljs från matning med färg.',
+            en: '<b>The simulator without a mouse and without sight.</b> The accessibility test finds no faults left in the simulator (before, 94 different ones). The 3-D view can be turned and zoomed with keys, the row you stand on in the listing is spoken, messages stay for at least five seconds, and rapid moves are dashed so they do not differ from feed by colour alone.',
+          },
+          {
+            sv: '<b>Webbappen på tre språk.</b> De inloggade sidorna finns på svenska, engelska och serbiska och följer språket som är valt i simulatorn.',
+            en: '<b>The web app in three languages.</b> The signed-in pages are in Swedish, English and Serbian and follow the language chosen in the simulator.',
+          },
+          {
+            sv: '<b>Nyheterna som inlägg</b> med diagram, och farten som ett eget inlägg.',
+            en: '<b>The news as posts</b> with charts, and speed as a post of its own.',
+          },
+        ],
+      },
+      {
+        head: { sv: 'Inte kontrollerat', en: 'Not checked' },
+        items: [
+          {
+            sv: 'Allt är provat på en efterliknad telefon och i Chrome och WebKit på en dator, inte på en riktig telefon och inte med en riktig skärmläsare.',
+            en: 'Everything was tried on an emulated phone and in Chrome and WebKit on a PC, not on a real phone and not with a real screen reader.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: '0.12.2',
     date: '2026-12-30',
     state: { sv: 'Pågående arbete, inte en release', en: 'Work in progress, not a release' },
@@ -204,9 +245,75 @@ ${panel(240, 'A−90 B0', view[2].split(':')[0], `${tool} Y−`, -1, 0)}
 const chips = (caption: string, items: string[], note = '') => `<figure class="nf"><figcaption>${caption}</figcaption>
 <p class="nf-chips">${items.map((i) => `<code>${i}</code>`).join('')}</p>${note ? `<p class="nf-note">${note}</p>` : ''}</figure>`;
 
+// ---- version 0.13.0: the interface standard, rule by rule (docs/UI-STANDARD.md) ----
+
+interface Rule { name: T; before: T; now: T; why: T; img?: string }
+const RULES: Rule[] = [
+  { name: { sv: 'Rent framtill', en: 'Clean in front' }, img: '09',
+    before: { sv: 'Under 3D-vyn låg verktygshållare, bakgrund, effekter, kodfält och text om gratis och betalt.', en: 'Under the 3-D view sat tool holder, background, effects, a code field and text about free and paid.' },
+    now: { sv: 'Under vyn finns tidsreglaget och farterna. Inget annat.', en: 'Under the view are the time slider and the speeds. Nothing else.' },
+    why: { sv: 'Man kom för att köra ett program. Allt annat är i vägen, mest på en telefon.', en: 'You came to run a program. Everything else is in the way, most of all on a phone.' } },
+  { name: { sv: 'Tungt baktill', en: 'Heavy in the back' }, img: '14',
+    before: { sv: 'Inställningar var nästan tomt, och samma val fanns på två ställen.', en: 'Settings was nearly empty, and the same choice sat in two places.' },
+    now: { sv: 'Varje val finns en gång, i Inställningar: Allmänt, Utseende, Vy och effekter, Maskin och verktyg, Avancerat, Om. Menyn på en telefon länkar dit och slutar efter sin sista rad.', en: 'Every choice exists once, in Settings: General, Appearance, View and effects, Machine and tools, Advanced, About. The menu on a phone links there and ends after its last row.' },
+    why: { sv: 'Ett ställe att leta på.', en: 'One place to look.' } },
+  { name: { sv: 'Förklaringar bakom ett frågetecken', en: 'Explanations behind a question mark' },
+    before: { sv: 'Långa meningar stod bredvid reglagen och bröts på fem rader på en telefon.', en: 'Long sentences stood beside the controls and broke into five lines on a phone.' },
+    now: { sv: 'Ett reglage har en kort etikett. Förklaringen ligger bakom ett "?": peka med musen eller tryck. Varningar står kvar synliga.', en: 'A control has a short label. The explanation is behind a "?": point with the mouse or tap. Warnings stay visible.' },
+    why: { sv: 'Texten behövs en gång. Sedan är den brus.', en: 'The text is needed once. After that it is noise.' } },
+  { name: { sv: 'En sorts reglage för varje sak', en: 'One kind of control for each job' }, img: '05',
+    before: { sv: 'Tre utseenden för "välj en": bildrutor, sammanfogade knappar och en lista. Flikar bröts på två rader.', en: 'Three looks for "pick one": picture tiles, joined buttons and a list. Tabs broke into two rows.' },
+    now: { sv: 'En ruta för att välja en av några få, en strömbrytare för av och på, flikar på en rad som går att dra i sidled.', en: 'One tile to pick one of a few, one switch for on and off, tabs in one row that scrolls sideways.' },
+    why: { sv: 'Man lär sig ett reglage en gång.', en: 'You learn a control once.' } },
+  { name: { sv: 'Det får plats', en: 'It fits the screen' }, img: '22',
+    before: { sv: 'Flikrader och verktygstabellen stack ut till höger, och kortet vid första start bytte storlek för varje steg.', en: 'Tab rows and the tool table ran off to the right, and the first-run card changed size at every step.' },
+    now: { sv: 'Ingenting är bredare än skärmen från 320 punkter. Kortet håller sin storlek. Verktygstabellen visar T, namn, L och R på en telefon.', en: 'Nothing is wider than the screen from 320 points. The card keeps its size. The tool table shows T, name, L and R on a phone.' },
+    why: { sv: 'Avklippta och hoppande reglage ser trasiga ut.', en: 'Clipped and jumping controls look broken.' } },
+  { name: { sv: 'Tangenttext bara där det finns tangenter', en: 'Key words only where there are keys' }, img: '13',
+    before: { sv: '"ESC", "SPACE" och hela tangentlistor visades på en telefon.', en: '"ESC", "SPACE" and whole key legends were shown on a phone.' },
+    now: { sv: 'Tangenttips visas bara med tangentbord eller mus. På pekskärm är Stäng ett kryss.', en: 'Key hints show only with a keyboard or mouse. On a touch screen Close is an X.' },
+    why: { sv: 'Ord om tangenter som inte finns är skräp.', en: 'Words about keys the device does not have are clutter.' } },
+  { name: { sv: 'Säg en sak en gång', en: 'Say a thing once' },
+    before: { sv: 'Manualen och tangentlistan fanns på flera ställen, och "referens" betydde två saker.', en: 'The manual and the key list sat in several places, and "reference" meant two things.' },
+    now: { sv: 'Varje innehåll har ett hem, i Hjälp. Jämförelsen talar om "körning A".', en: 'Each piece of content has one home, in Help. The comparison speaks of "run A".' },
+    why: { sv: 'Kopior glider isär, och ett ord med två betydelser stoppar läsaren.', en: 'Copies drift apart, and one word with two meanings stops the reader.' } },
+  { name: { sv: 'Nyast först', en: 'Newest first' }, img: '01',
+    before: { sv: 'Versionshistoriken började i september med det nyaste sist, i fast radbredd som bröts mitt i meningar.', en: 'The version history began in September with the newest last, in fixed-width lines that broke mid-sentence.' },
+    now: { sv: 'Varje historik, logg och nyhetslista har det nyaste överst, och texten följer skärmens bredd.', en: 'Every history, log and news list has the newest on top, and the text follows the width of the screen.' },
+    why: { sv: 'Man vill veta vad som ändrades sist.', en: 'You want to know what changed last.' } },
+  { name: { sv: 'En lugn bild', en: 'A quiet picture' }, img: '10',
+    before: { sv: 'Verktygshållaren skymde snittet, konturlinjer korsade hela vyn och spånor täckte en liten detalj.', en: 'The tool holder hid the cut, outline lines crossed the whole view and chips covered a small part.' },
+    now: { sv: 'Hållaren är dold från början (krockkontrollen räknar den ändå). Detaljen fyller vyn, effekterna är glesa på liten skärm, och läget står på en rad.', en: 'The holder is hidden to begin with (the crash check still counts it). The part fills the view, effects are sparse on a small screen, and the position is one row.' },
+    why: { sv: 'Bilden finns för att visa snittet.', en: 'The picture is there to show the cut.' } },
+  { name: { sv: 'Det som är bra ska synas', en: 'Good things are not hidden' },
+    before: { sv: 'Den lilla banritningen för ett block syntes bara i flödesvyn, på det öppna kortet.', en: 'The small path drawing of a block showed only in the flow view, on the open card.' },
+    now: { sv: 'Banritningen för aktuellt block ligger över listningen, ett tryck bort, och visas från början där det finns plats.', en: 'The path drawing of the current block sits over the listing, one tap away, and shows from the start where there is room.' },
+    why: { sv: 'Det var sidans bästa förklaring, och ingen hittade den.', en: 'It was the best explanation on the page, and nobody found it.' } },
+  { name: { sv: 'Simulatorn gör rutinarbetet', en: 'The simulator does the routine work' }, img: '21',
+    before: { sv: 'I gratisläget stoppade varje verktygsbyte körningen med en dialog: ta nyckeln, sätt i verktyget, spänn, stäng dörren.', en: 'In the free plan every tool change stopped the run with a dialog: take the wrench, seat the tool, clamp, close the door.' },
+    now: { sv: 'Verktyget byts av sig självt. Byte för hand är en inställning, avstängd från början.', en: 'The tool changes by itself. Changing by hand is a setting, off to begin with.' },
+    why: { sv: 'Det stoppade varje första körning med en gåta som inte har med programmet att göra.', en: 'It stopped every first run with a puzzle that has nothing to do with the program.' } },
+];
+
+/** The standard as cards: before, now, why, and a pair of phone pictures where there is one. */
+function rulesFigure(lang: Lang): string {
+  const sv = lang === 'sv';
+  const img = sv ? '../img/' : '../../../news/img/';
+  const L = { before: BEFORE[lang], now: NOW[lang], why: sv ? 'Varför' : 'Why' };
+  return `<h2>${sv ? 'De elva reglerna' : 'The eleven rules'}</h2>
+<p>${sv ? 'Varje regel säger hur det var förut, hur det är nu och varför. Bilderna är från en telefon.' : 'Each rule says how it was before, how it is now and why. The pictures are from a phone.'}</p>
+<ol class="nr">\n${RULES.map((r) => `<li><h3>${r.name[lang]}</h3>
+<dl><dt>${L.before}</dt><dd>${r.before[lang]}</dd><dt>${L.now}</dt><dd>${r.now[lang]}</dd><dt>${L.why}</dt><dd>${r.why[lang]}</dd></dl>${r.img ? `
+<div class="nr-pair"><figure><img src="${img}${r.img}-before.webp" width="390" height="844" loading="lazy" alt="${L.before}: ${r.before[lang].replace(/"/g, '')}"><figcaption>${L.before}</figcaption></figure><figure><img src="${img}${r.img}-after.webp" width="390" height="844" loading="lazy" alt="${L.now}: ${r.now[lang].replace(/"/g, '')}"><figcaption>${L.now}</figcaption></figure></div>` : ''}</li>`).join('\n')}\n</ol>`;
+}
+
 /** The figures of one version's post, placed under its lead. */
 function figuresOf(version: string, lang: Lang): string {
   const sv = lang === 'sv';
+  if (version === '0.13.0') return [
+    rulesFigure(lang),
+    pair({ title: { sv: 'Olika fel som tillgänglighetstesten hittar i simulatorn', en: 'Different faults the accessibility test finds in the simulator' }, unit: sv ? 'fel' : 'faults', before: 94, after: 0, digits: 0 }, lang),
+  ].join('\n');
   if (version === '0.12.2') return [
     chips(sv ? 'Q-raden över 3D-vyn, medan programmet går' : 'The Q line above the 3-D view, while the program runs',
       sv ? ['Q108=6,4 verktygsradie', 'Q114=315 verktygslängd', 'Q1=12,5', 'Q3=4', 'Q7=--'] : ['Q108=6.4 tool radius', 'Q114=315 tool length', 'Q1=12.5', 'Q3=4', 'Q7=--'],
@@ -315,6 +422,17 @@ export const NEWS_CSS = `
 .nf-steps li+li::before{content:"→";color:var(--gc-ink-2)}
 .nf-steps li>*{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
 .nf-steps li>b{border:0;padding:0}
+.nr{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none;counter-reset:nr}
+.nr>li{counter-increment:nr;border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-3)}
+.nr h3{margin:0;font:600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans)}
+.nr h3::before{content:counter(nr) ". "}
+.nr dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:var(--gc-space-1) var(--gc-space-3)}
+.nr dt{color:var(--gc-ink-2)}
+.nr dd{margin:0}
+.nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
+.nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
+.nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}
 .nf-round{margin:0;padding-left:var(--gc-space-5);display:grid;gap:var(--gc-space-1)}
 .nf-chips{display:flex;flex-wrap:wrap;gap:var(--gc-space-2);margin:0;max-width:none}
 .nf-chips code{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}

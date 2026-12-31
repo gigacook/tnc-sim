@@ -1,7 +1,7 @@
 {
   "name": "tnc426-simulator-tools",
   "private": true,
-  "version": "0.12.2",
+  "version": "0.13.0",
   "description": "Build + QA tooling for the single-file simulator (build.py), the Tauri 2 shell (desktop/) and the browser regression suite (tests/ui/). Not shipped.",
   "license": "MIT",
   "scripts": {

@@ -97,6 +97,17 @@ gc-footer-bar { display: block; }
 .nf-steps li+li::before{content:"→";color:var(--gc-ink-2)}
 .nf-steps li>*{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
 .nf-steps li>b{border:0;padding:0}
+.nr{list-style:none;margin:0;padding:0;display:grid;gap:var(--gc-space-4);max-width:none;counter-reset:nr}
+.nr>li{counter-increment:nr;border:1px solid var(--gc-line);border-radius:var(--gc-radius-md);padding:var(--gc-space-4);display:grid;gap:var(--gc-space-3)}
+.nr h3{margin:0;font:600 var(--gc-text-md)/var(--gc-leading-md) var(--gc-font-sans)}
+.nr h3::before{content:counter(nr) ". "}
+.nr dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:var(--gc-space-1) var(--gc-space-3)}
+.nr dt{color:var(--gc-ink-2)}
+.nr dd{margin:0}
+.nr-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--gc-space-3);max-width:30rem}
+.nr-pair figure{margin:0;display:grid;gap:var(--gc-space-1)}
+.nr-pair img{width:100%;height:auto;border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm)}
+.nr-pair figcaption{color:var(--gc-ink-2);font-size:var(--gc-text-sm)}
 .nf-round{margin:0;padding-left:var(--gc-space-5);display:grid;gap:var(--gc-space-1)}
 .nf-chips{display:flex;flex-wrap:wrap;gap:var(--gc-space-2);margin:0;max-width:none}
 .nf-chips code{border:1px solid var(--gc-line);border-radius:var(--gc-radius-sm);padding:var(--gc-space-1) var(--gc-space-2)}
@@ -175,9 +186,9 @@ gc-footer-bar { display: block; }
           <form class="gc-fb__form" action="https://github.com/gigacook/tnc-sim/issues/new" method="get">
             <input type="hidden" name="title" value="Synpunkter: TNC 426/430">
             <div class="gc-field">
-              <label class="gc-label" for="gc-fb-7">Vad ska vi veta?</label>
-              <textarea class="gc-textarea" id="gc-fb-7" name="body" rows="3" required aria-describedby="gc-fb-7-help"></textarea>
-              <p class="gc-help" data-notice id="gc-fb-7-help">Blir ett öppet ärende på GitHub: alla kan läsa det.</p>
+              <label class="gc-label" for="gc-fb-8">Vad ska vi veta?</label>
+              <textarea class="gc-textarea" id="gc-fb-8" name="body" rows="3" required aria-describedby="gc-fb-8-help"></textarea>
+              <p class="gc-help" data-notice id="gc-fb-8-help">Blir ett öppet ärende på GitHub: alla kan läsa det.</p>
             </div>
             <button type="submit" class="gc-btn gc-btn--secondary">Skicka</button>
           </form>

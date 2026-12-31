@@ -140,7 +140,7 @@ export const PLAY = [
 ];
 
 /* ---------- the static site: every folder of docs/ that holds a page (a new page is covered by being there) ---------- */
-const DEEP = new Set(['', '404.html', 'help/', 'news/', 'news/speed/', 'news/version-0-12-2/', 'terms/', 'privacy/', 'ai-policy/', 'sales/', 'cert/', 'verify/', 'account/', 'calc/', 'calc/power/', 'material/', 'material/aluminium/', 'klartext/', 'klartext/l/', 'klartext/cycle-200/']);
+const DEEP = new Set(['', '404.html', 'help/', 'news/', 'news/speed/', 'news/version-0-13-0/', 'terms/', 'privacy/', 'ai-policy/', 'sales/', 'cert/', 'verify/', 'account/', 'calc/', 'calc/power/', 'material/', 'material/aluminium/', 'klartext/', 'klartext/l/', 'klartext/cycle-200/']);
 export function sitePages() {
   const docs = join(ROOT, 'docs'), out = [];
   (function walk(rel) {
