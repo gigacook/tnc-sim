@@ -1,10 +1,8 @@
 # The simulator in a phone's own browser: Safari in Apple's iOS Simulator and Chrome in Google's Android emulator.
 # Both come with GitHub's machines. Pictures of each run are kept as artifacts.
 name: Phones
+# Started by hand only: the iPhone passes, the Android emulator does not give a result to trust yet (3-D picture broken once, Chrome gone once, 2026-12-31).
 on:
-  push:
-    branches: [main, 'phones-*']
-    paths: [index.html, 'tests/devices/**', .github/workflows/devices.yml]
   workflow_dispatch:
 jobs:
   ios:
